@@ -27,7 +27,8 @@ Die App läuft im **Demo-Modus** ohne Backend: Konto, Sessions, Fotos und Einste
 | `src/screens/signup/` | Konto anlegen als Wizard: E-Mail, Passwort, Benutzername (Live-Prüfung), Name, Geburtsdatum (ab 16), Stadt, Profilbild, Zustimmung, Code, Einführung, Standort |
 | `src/domain/account.ts` | Prüfregeln für die Registrierung |
 | `src/legal.ts` | Impressum-Angaben zentral (vor dem Start ausfüllen) |
-| `supabase/migrations/` | Schema mit `check_in()`, Nachtrag, Zurücknehmen, „Nein“-Pause und Row Level Security |
+| `supabase/migrations/` | `0001` Konten, Sessions, Freunde, Nachtrag, Zurücknehmen, „Nein“-Pause, Row Level Security · `0002` Ortsauflösung mit PostGIS und `check_in()` |
+| `supabase/tests/` | Test der Migration in einer nachgebauten Supabase-Umgebung mit vorhandener Tresenschicht (`run.sh`) |
 
 ## Regeln
 
@@ -39,6 +40,23 @@ Die App läuft im **Demo-Modus** ohne Backend: Konto, Sessions, Fotos und Einste
 | GPS-Genauigkeit | höchstens 100 m, ohne Standort kein Check-in |
 | Nachtrag | bis 24 Std., Ort aus der Sammlung, keine Badge-Wertung für neue Länder |
 | Mindestalter | 16 |
+
+## Datenbank im selben Supabase-Projekt wie Tresenschicht
+
+Popstop legt alles ins eigene Schema `popstop` und ändert nichts in `public`, wo Tresenschicht liegt: keine gemeinsamen Tabellen, keine Fremdschlüssel in beide Richtungen, kein Trigger auf `auth.users`. `create schema popstop` hat kein `if not exists`, ein zweiter Lauf bricht also ab, statt etwas zu überschreiben. `supabase/tests/run.sh` prüft das gegen eine nachgebaute Umgebung (Tabellen mit gleichen Namen, Daten, Rechte und Funktionen in `public` bleiben bitgleich).
+
+**Einrichten**
+1. Vorher eine Sicherung ziehen (Dashboard → Database → Backups oder `pg_dump`).
+2. Im SQL Editor `0001_popstop_schema.sql` ausführen, später `0002_popstop_places.sql`.
+3. Unter Project Settings → API → *Exposed schemas* `popstop` hinzufügen. Ohne das erreicht die App das Schema nicht.
+4. In der App `createClient(url, key, { db: { schema: 'popstop' } })` verwenden.
+
+**Was trotzdem gemeinsam bleibt: die Anmeldung (`auth.users`)**
+- Dieselbe E-Mail und dasselbe Passwort melden sich in beiden Apps an. Ein Popstop-Konto ist damit technisch auch ein Konto für Tresenschicht.
+- Tresenschicht ist ab 18, Popstop ab 16. Prüft Tresenschicht nur die Anmeldung und nicht ein eigenes Profil, könnte sich eine 16-Jährige dort anmelden. Das vor dem Start in Tresenschicht prüfen.
+- Hat Tresenschicht einen Trigger auf `auth.users`, legt eine Popstop-Registrierung dort ein Profil an. Prüfen mit `select tgname from pg_trigger where tgrelid = 'auth.users'::regclass and not tgisinternal;`.
+- Einstellungen unter Authentication (E-Mail-Vorlagen, Weiterleitungs-URLs, Passwortregeln, Bestätigungspflicht) gelten für das ganze Projekt.
+- „Konto löschen“ in Popstop (`popstop.delete_my_data()`) entfernt nur die Popstop-Daten, nicht das Anmeldekonto.
 
 ## Noch offen
 
