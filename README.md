@@ -47,7 +47,7 @@ Popstop legt alles ins eigene Schema `popstop` und ändert nichts in `public`, w
 
 **Einrichten**
 1. Vorher eine Sicherung ziehen (Dashboard → Database → Backups oder `pg_dump`).
-2. Im SQL Editor `0001_popstop_schema.sql` ausführen, später `0002_popstop_places.sql`.
+2. Im SQL Editor `0001_popstop_schema.sql` ausführen, danach `0002_popstop_places.sql`. Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
 3. Unter Project Settings → API → *Exposed schemas* `popstop` hinzufügen. Ohne das erreicht die App das Schema nicht.
 4. In der App `createClient(url, key, { db: { schema: 'popstop' } })` verwenden.
 

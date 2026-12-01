@@ -1,26 +1,29 @@
 -- Popstop, Teil 2: Ortsauflösung mit PostGIS. Erst ausführen, wenn Teil 1 durch ist.
--- Legt nur Dinge im Schema popstop an. Die Erweiterung PostGIS kommt ins Schema "extensions"
--- (falls Tresenschicht sie schon installiert hat, passiert hier nichts).
+-- Legt nur Dinge im Schema popstop an. PostGIS wird nur installiert, falls es im Projekt noch fehlt
+-- (dann ins Schema "extensions"). Liegt es schon da, z. B. in "public", wird das genutzt, nichts verschoben.
 
 create extension if not exists postgis with schema extensions;
 
--- Ländergrenzen (Natural Earth) und Städte/Regionen weltweit: Import folgt separat.
-alter table popstop.countries add column geom extensions.geography(MultiPolygon);
+-- Typen und Funktionen von PostGIS über den Suchpfad finden, egal in welchem Schema es installiert ist.
+set search_path = popstop, extensions, public;
 
-create table popstop.places (
+-- Ländergrenzen (Natural Earth) und Städte/Regionen weltweit: Import folgt separat.
+alter table popstop.countries add column if not exists geom geography(MultiPolygon);
+
+create table if not exists popstop.places (
   id bigserial primary key,
   country_code char(2) not null references popstop.countries,
   region text not null,
   city text not null,
-  geom extensions.geography(Point) not null,
+  geom geography(Point) not null,
   unique (country_code, region, city)
 );
-create index on popstop.places using gist (geom);
+create index if not exists places_geom_idx on popstop.places using gist (geom);
 alter table popstop.places enable row level security;   -- keine Policy: nur die Funktion unten liest
 
 -- Check-in: Sperre 20 Min., Genauigkeit ≤ 100 m, Ortsauflösung auf dem Server, Position wird verworfen.
-create function popstop.check_in(lat double precision, lon double precision, accuracy int)
-returns popstop.sessions language plpgsql security definer set search_path = popstop, extensions, pg_temp as $$
+create or replace function popstop.check_in(lat double precision, lon double precision, accuracy int)
+returns popstop.sessions language plpgsql security definer set search_path = popstop, extensions, public, pg_temp as $$
 declare
   uid uuid := auth.uid();
   last_live timestamptz;
@@ -49,3 +52,5 @@ end $$;
 
 revoke all on function popstop.check_in(double precision, double precision, int) from public;
 grant execute on function popstop.check_in(double precision, double precision, int) to authenticated;
+
+reset search_path;
