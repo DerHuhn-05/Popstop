@@ -15,10 +15,10 @@ export function demoFriendSessions(now: number): Session[] {
     id, userId, at: now - hoursAgo * H, createdAt: now - hoursAgo * H, late: false, place,
     details: { ...emptyDetails(), ...d },
   });
-  const hh = { countryCode: 'DE', country: 'Deutschland', region: 'Hamburg', city: 'Hamburg' };
-  const k = { countryCode: 'DE', country: 'Deutschland', region: 'Nordrhein-Westfalen', city: 'Köln' };
-  const l = { countryCode: 'PT', country: 'Portugal', region: 'Lissabon', city: 'Lissabon' };
-  const p = { countryCode: 'FR', country: 'Frankreich', region: 'Île-de-France', city: 'Paris' };
+  const hh = { countryCode: 'DE', country: 'Deutschland', region: 'Hamburg', city: 'Hamburg', lat: 53.551, lon: 9.993 };
+  const k = { countryCode: 'DE', country: 'Deutschland', region: 'Nordrhein-Westfalen', city: 'Köln', lat: 50.933, lon: 6.95 };
+  const l = { countryCode: 'PT', country: 'Portugal', region: 'Lissabon', city: 'Lissabon', lat: 38.717, lon: -9.133 };
+  const p = { countryCode: 'FR', country: 'Frankreich', region: 'Île-de-France', city: 'Paris', lat: 48.853, lon: 2.349 };
   return [
     mk('d1', 'f-ana', 1.5, l, { vibes: ['Filmabend', 'Gemütlich'], placeType: 'Kino', flavor: 'Süß', rating: 4, occasion: 'Dune: Teil drei' }),
     mk('d2', 'f-tim', 5, k, { vibes: ['Sportfieber'], placeType: 'Stadion/Arena', flavor: 'Salzig', rating: 3, size: 'Groß', price: { amount: 6.5, currency: 'EUR' } }),

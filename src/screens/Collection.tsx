@@ -9,12 +9,13 @@ import { Icon } from '../components/Icon';
 import { SessionCard } from './SessionCard';
 import { DetailsForm } from './DetailsForm';
 import { fmtDate, fmtMoney } from '../lib/format';
+import { MapView } from '../components/map/MapView';
 
-const TABS = ['Länder', 'Städte', 'Ort-Arten', 'Sessions', 'Statistik'] as const;
+const TABS = ['Karte', 'Länder', 'Städte', 'Ort-Arten', 'Sessions', 'Statistik'] as const;
 type Tab = (typeof TABS)[number];
 
 export function Collection() {
-  const [tab, setTab] = useState<Tab>('Länder');
+  const [tab, setTab] = useState<Tab>('Karte');
   return (
     <main className="screen">
       <Header title="Sammlung" />
@@ -25,6 +26,7 @@ export function Collection() {
           </button>
         ))}
       </div>
+      {tab === 'Karte' && <CollectionMap />}
       {tab === 'Länder' && <Countries />}
       {tab === 'Städte' && <Cities />}
       {tab === 'Ort-Arten' && <PlaceTypes />}
@@ -46,6 +48,20 @@ function Progress({ value, max, label }: { value: number; max: number; label: st
       <div className="progress" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
         <span style={{ width: `${max ? Math.min(100, (value / max) * 100) : 0}%` }} />
       </div>
+    </div>
+  );
+}
+
+function CollectionMap() {
+  const sessions = useStore((s) => s.sessions);
+  const list = useMemo(() => cities(sessions), [sessions]);
+  const n = new Set(sessions.map((s) => s.place.countryCode)).size;
+  return (
+    <div className="stack-3">
+      <MapView cities={list} height={420} label="Deine Sammlung" />
+      <p className="t-subhead muted">
+        <span className="t-counter">{n}</span> von {COUNTRY_TOTAL} Ländern, <span className="t-counter">{list.length}</span> {list.length === 1 ? 'Stadt' : 'Städte'}. Tipp auf ein Land oder einen Punkt.
+      </p>
     </div>
   );
 }

@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { type Comment, addComment, blockUser, deleteComment, removeFriend, setReaction, toggleLike, useStore } from '../data/store';
 import { REACTIONS } from '../domain/options';
 import type { Profile } from '../domain/types';
-import { statsOf } from '../domain/stats';
+import { cities, statsOf } from '../domain/stats';
+import { MapView } from '../components/map/MapView';
 import { Header, Empty, Chip, Sheet } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { SessionCard } from './SessionCard';
@@ -138,7 +139,9 @@ function FeedItem({ sessionId, author }: { sessionId: string; author?: Profile }
 
 function FriendProfile({ friend, onDone }: { friend: Profile; onDone: () => void }) {
   const all = useStore((s) => s.friendSessions);
-  const st = useMemo(() => statsOf(all.filter((x) => x.userId === friend.id)), [all, friend.id]);
+  const theirs = useMemo(() => all.filter((x) => x.userId === friend.id), [all, friend.id]);
+  const st = useMemo(() => statsOf(theirs), [theirs]);
+  const theirCities = useMemo(() => cities(theirs), [theirs]);
   return (
     <div className="stack-6">
       <div className="profile-head">
@@ -166,6 +169,7 @@ function FriendProfile({ friend, onDone }: { friend: Profile; onDone: () => void
           <span className="t-footnote muted">Sessions</span>
         </div>
       </div>
+      <MapView cities={theirCities} height={240} label={`Sammlung von @${friend.username}`} />
       <div className="stack-3">
         <button
           className="btn btn-secondary"

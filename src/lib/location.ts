@@ -33,6 +33,25 @@ export async function reverseGeocode(lat: number, lon: number): Promise<Place | 
   };
 }
 
+/**
+ * Mittelpunkt der Stadt für die Karte. Gespeichert wird nur dieser Punkt, nie die eigene Position.
+ * Mit Backend kommt er aus popstop.places; im Demo-Modus aus einer Photon-Suche nach der Stadt.
+ * Klappt das nicht, auf etwa 5 km gerundet.
+ */
+export async function cityCenter(place: Place, lat: number, lon: number): Promise<{ lat: number; lon: number }> {
+  const round = (v: number) => Math.round(v * 20) / 20;
+  try {
+    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(place.city)}&lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&limit=1&lang=de&osm_tag=place`;
+    const res = await fetch(url);
+    const p = (await res.json())?.features?.[0];
+    const [clon, clat] = p?.geometry?.coordinates ?? [];
+    if (typeof clat === 'number' && String(p.properties?.countrycode).toUpperCase() === place.countryCode) return { lat: clat, lon: clon };
+  } catch {
+    /* gerundet weiter */
+  }
+  return { lat: round(lat), lon: round(lon) };
+}
+
 export async function locate(): Promise<LocateResult> {
   if (!('geolocation' in navigator)) return { ok: false, reason: 'unsupported' };
   let pos: GeolocationPosition;
@@ -47,7 +66,8 @@ export async function locate(): Promise<LocateResult> {
   try {
     const place = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
     if (!place) return { ok: false, reason: 'resolve', accuracy };
-    return { ok: true, place, accuracy };
+    const center = await cityCenter(place, pos.coords.latitude, pos.coords.longitude);
+    return { ok: true, place: { ...place, ...center }, accuracy };
   } catch {
     return { ok: false, reason: 'resolve', accuracy };
   }

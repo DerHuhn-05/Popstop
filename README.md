@@ -14,6 +14,31 @@ npm test         # Regeln, Badges, Statistik
 npm run build    # PWA nach dist/ (für GitHub Pages)
 ```
 
+## Veröffentlichen (GitHub Pages)
+
+`.github/workflows/deploy.yml` baut die App bei jedem Push und veröffentlicht `dist/`. **Einmalig nötig:** im Repo unter *Settings → Pages → Build and deployment → Source* „GitHub Actions“ wählen. Steht dort „Deploy from a branch“, liefert Pages die Quelldateien aus; `index.html` lädt dann `/src/main.tsx`, das der Browser nicht ausführen kann, und die Seite bleibt leer.
+
+## Karte
+
+Die Karte (Sammlung → Karte, Freundesprofil) nutzt keine fremden Kacheln: `public/data/countries.geojson` sind die Ländergrenzen aus Natural Earth 1:50m, vereinfacht auf 221 KB (`node scripts/build-map-data.mjs`). Gesammelte Länder in `butter`, Städte als `ultra`-Punkte, beim Herauszoomen mit Zahl zusammengefasst; Farben folgen hell, dunkel und hohem Kontrast. Gespeichert und gezeigt wird je Stadt nur ihr Mittelpunkt, nie die eigene Position. MapLibre lädt erst, wenn die Karte zu sehen ist.
+
+## Orte importieren
+
+`scripts/import-places.mjs` füllt `popstop.countries` (239 Länder, Natural Earth 1:10m) und `popstop.places` (rund 133.000 Orte ab 1000 Einwohnern aus GeoNames, 98,7 % mit Region, deutsche Namen für große Städte).
+
+```bash
+node scripts/import-places.mjs --dry-run
+```
+
+```bash
+DATABASE_URL='postgresql://…' SUPABASE_CA=pfad/zu/prod-ca-2021.crt node scripts/import-places.mjs
+```
+
+- `DATABASE_URL`: Supabase → *Connect* → Session pooler.
+- `SUPABASE_CA`: Supabase → *Database → Settings → SSL Configuration* → Zertifikat herunterladen. Die Verbindung wird damit geprüft.
+- Läuft in einer Transaktion (bei Fehler ändert sich nichts) und lässt sich wiederholen.
+- Regionen: `scripts/data/regions.json`, räumlich zugeordnet (`scripts/build-regions.mjs`), weil gleiche Schlüssel in GeoNames und Natural Earth Verschiedenes meinen (FR.11 = Île-de-France bzw. Aude).
+
 Die App läuft im **Demo-Modus** ohne Backend: Konto, Sessions, Fotos und Einstellungen liegen im lokalen Speicher des Browsers. Ohne Standortfreigabe lässt sich im Demo-Modus ein Ort simulieren.
 
 ## Aufbau
@@ -27,7 +52,7 @@ Die App läuft im **Demo-Modus** ohne Backend: Konto, Sessions, Fotos und Einste
 | `src/screens/signup/` | Konto anlegen als Wizard: E-Mail, Passwort, Benutzername (Live-Prüfung), Name, Geburtsdatum (ab 16), Stadt, Profilbild, Zustimmung, Code, Einführung, Standort |
 | `src/domain/account.ts` | Prüfregeln für die Registrierung |
 | `src/legal.ts` | Impressum-Angaben zentral (vor dem Start ausfüllen) |
-| `supabase/migrations/` | `0001` Konten, Sessions, Freunde, Nachtrag, Zurücknehmen, „Nein“-Pause, Row Level Security · `0002` Ortsauflösung mit PostGIS und `check_in()` |
+| `supabase/migrations/` | `0001` Konten, Sessions, Freunde, Nachtrag, Zurücknehmen, „Nein“-Pause, Row Level Security · `0002` PostGIS, Orte, `check_in()` · `0003` Stadt je Session, Einwohnerzahl, bessere Ortswahl, `city_points()` für die Karte |
 | `supabase/tests/` | Test der Migration in einer nachgebauten Supabase-Umgebung mit vorhandener Tresenschicht (`run.sh`) |
 
 ## Regeln
@@ -47,7 +72,7 @@ Popstop legt alles ins eigene Schema `popstop` und ändert nichts in `public`, w
 
 **Einrichten**
 1. Vorher eine Sicherung ziehen (Dashboard → Database → Backups oder `pg_dump`).
-2. Im SQL Editor `0001_popstop_schema.sql` ausführen, danach `0002_popstop_places.sql`. Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
+2. Im SQL Editor `0001_popstop_schema.sql`, `0002_popstop_places.sql` und `0003_popstop_map.sql` nacheinander ausführen, danach die Orte importieren (siehe oben). Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
 3. Unter Project Settings → API → *Exposed schemas* `popstop` hinzufügen. Ohne das erreicht die App das Schema nicht.
 4. In der App `createClient(url, key, { db: { schema: 'popstop' } })` verwenden.
 
@@ -61,6 +86,5 @@ Popstop legt alles ins eigene Schema `popstop` und ändert nichts in `public`, w
 ## Noch offen
 
 - Backend anbinden: Supabase-Auth (`signUp` und `verifyOtp` im Wizard; bis dahin zeigt der Code-Schritt den Code als Vorschau an), Anmelden mit bestehendem Konto, Passwort vergessen, Daten über das Schema in `supabase/migrations`, Ortsauflösung serverseitig.
-- Karte mit MapLibre im Popstop-Skin (Länder in `butter-soft`, Städte als `ultra`-Punkte), Freundeskarte.
 - Web Push, Freundschaftsanfragen per Suche, gemeinsame Session, Prüfbereich für Admins.
 - Englische Sprache, Impressum-Angaben, rechtliche Prüfung.

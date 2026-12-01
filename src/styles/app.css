@@ -353,3 +353,20 @@ details.card p { margin-top: var(--space-2); }
 @media (prefers-reduced-motion: reduce) {
   .step-fwd, .step-back, .wizard-art { animation-name: fade !important; }
 }
+
+/* ---------- Karte ---------- */
+.map-frame { border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-card); background: var(--kernel); }
+:root[data-theme="contrast"] .map-frame { box-shadow: inset 0 0 0 1.5px var(--line); }
+.world-map { width: 100%; }
+.map-skeleton { border-radius: var(--radius-lg); background: var(--butter-soft); animation: pulse 1.6s ease-in-out infinite; }
+.map-fallback { display: grid; place-items: center; padding: var(--space-6); text-align: center; border-radius: var(--radius-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.map-count { pointer-events: none; color: var(--on-ultra); font: 700 13px/1 var(--font-numeric); font-variant-numeric: tabular-nums; }
+.map-popup .maplibregl-popup-content { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--ink); color: var(--kernel); font: 500 15px/20px var(--font-text); box-shadow: var(--shadow-float); }
+.map-popup .maplibregl-popup-tip { display: none; }
+.world-map .maplibregl-ctrl-group { border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-card); background: var(--surface); }
+.world-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.world-map .maplibregl-ctrl-attrib, .world-map .maplibregl-ctrl-attrib.maplibregl-compact { font-size: 11px; background: var(--surface); color: var(--ink-muted); }
+.world-map .maplibregl-ctrl-attrib-button { background-color: var(--surface); }
+.world-map .maplibregl-ctrl-attrib a { color: var(--ink-muted); }
+:root[data-theme="dark"] .world-map .maplibregl-ctrl-group button .maplibregl-ctrl-icon, :root[data-theme="dark"] .world-map .maplibregl-ctrl-attrib-button { filter: invert(1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="contrast"]) .world-map .maplibregl-ctrl-group button .maplibregl-ctrl-icon, :root:not([data-theme="light"]):not([data-theme="contrast"]) .world-map .maplibregl-ctrl-attrib-button { filter: invert(1); } }

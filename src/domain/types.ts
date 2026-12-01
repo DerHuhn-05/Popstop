@@ -3,6 +3,9 @@ export type Place = {
   country: string;
   region: string;
   city: string;
+  /** Mittelpunkt der Stadt (nicht die eigene Position), für die Karte. */
+  lat?: number;
+  lon?: number;
 };
 
 export type DetailRatings = {

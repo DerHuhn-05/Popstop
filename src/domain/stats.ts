@@ -15,6 +15,8 @@ export type CityEntry = {
   sessions: number;
   first: number;
   last: number;
+  lat?: number;
+  lon?: number;
 };
 
 export type CountryEntry = { countryCode: string; country: string; continent?: ContinentCode; sessions: number; first: number };
@@ -40,8 +42,12 @@ export function cities(sessions: Session[]): CityEntry[] {
       e.sessions++;
       e.first = Math.min(e.first, s.at);
       e.last = Math.max(e.last, s.at);
+      if (e.lat === undefined && s.place.lat !== undefined) [e.lat, e.lon] = [s.place.lat, s.place.lon];
     } else {
-      m.set(k, { key: k, city: s.place.city, region: s.place.region, countryCode: s.place.countryCode, country: s.place.country, sessions: 1, first: s.at, last: s.at });
+      m.set(k, {
+        key: k, city: s.place.city, region: s.place.region, countryCode: s.place.countryCode, country: s.place.country,
+        sessions: 1, first: s.at, last: s.at, lat: s.place.lat, lon: s.place.lon,
+      });
     }
   }
   return [...m.values()].sort((a, b) => b.sessions - a.sessions || b.last - a.last);

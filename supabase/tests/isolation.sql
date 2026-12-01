@@ -8,6 +8,7 @@ create table auth.users (id uuid primary key default gen_random_uuid(), email te
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub', true), '')::uuid $$;
 grant usage on schema auth to authenticated, anon;
 grant execute on function auth.uid() to authenticated, anon;
+create schema extensions;  -- gibt es in Supabase immer
 
 create schema t;  -- Testhelfer
 create function t.fails(q text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then return true; end $$;
@@ -107,3 +108,12 @@ select 'daten-loeschen|' || (select (select count(*) from (select popstop.delete
 reset role;
 select 'anmeldekonto-bleibt|' || (select count(*) = 1 from auth.users where id = :'LEA');
 select 'tresenschicht-weiterhin-unveraendert|' || (t.fingerprint() = (select fp from t.before));
+
+\echo --- Teil 2 und 3 (PostGIS, Karte)
+\i migrations/0002_popstop_places.sql
+\i migrations/0003_popstop_map.sql
+\i migrations/0003_popstop_map.sql
+select 'tresenschicht-nach-teil-2-und-3-unveraendert|' || (t.fingerprint() = (select fp from t.before));
+select 'public-weiterhin-nur-eigene-tabellen|' || (select count(*) = 3 from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'v'));
+select 'kartenpunkte-nur-fuer-angemeldete|' || not has_function_privilege('anon', 'popstop.city_points(uuid)', 'execute');
+

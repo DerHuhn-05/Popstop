@@ -21,11 +21,11 @@ type Step =
   | { k: 'done'; result: Extract<CheckInResult, { ok: true }> };
 
 const DEMO_PLACES: Place[] = [
-  { countryCode: 'DE', country: 'Deutschland', region: 'Berlin', city: 'Berlin' },
-  { countryCode: 'PT', country: 'Portugal', region: 'Lissabon', city: 'Lissabon' },
-  { countryCode: 'JP', country: 'Japan', region: 'Tokio', city: 'Tokio' },
-  { countryCode: 'US', country: 'Vereinigte Staaten', region: 'New York', city: 'New York' },
-  { countryCode: 'BR', country: 'Brasilien', region: 'Rio de Janeiro', city: 'Rio de Janeiro' },
+  { countryCode: 'DE', country: 'Deutschland', region: 'Berlin', city: 'Berlin', lat: 52.524, lon: 13.411 },
+  { countryCode: 'PT', country: 'Portugal', region: 'Lissabon', city: 'Lissabon', lat: 38.717, lon: -9.133 },
+  { countryCode: 'JP', country: 'Japan', region: 'Tokio', city: 'Tokio', lat: 35.69, lon: 139.692 },
+  { countryCode: 'US', country: 'Vereinigte Staaten', region: 'New York', city: 'New York', lat: 40.714, lon: -74.006 },
+  { countryCode: 'BR', country: 'Brasilien', region: 'Rio de Janeiro', city: 'Rio de Janeiro', lat: -22.903, lon: -43.208 },
 ];
 
 function headline(r: Extract<CheckInResult, { ok: true }>): string {
@@ -298,7 +298,7 @@ function LatePicker({ sessions, onPick }: { sessions: Session[]; onPick: (p: Pla
       <button
         className="btn btn-primary btn-lg"
         disabled={!valid || !chosen}
-        onClick={() => chosen && onPick({ countryCode: chosen.countryCode, country: chosen.country, region: chosen.region, city: chosen.city }, at)}
+        onClick={() => chosen && onPick({ countryCode: chosen.countryCode, country: chosen.country, region: chosen.region, city: chosen.city, lat: chosen.lat, lon: chosen.lon }, at)}
       >
         Nachtragen
       </button>
