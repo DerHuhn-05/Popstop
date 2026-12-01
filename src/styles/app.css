@@ -300,3 +300,56 @@ details.card p { margin-top: var(--space-2); }
   .btn:active, .chip:active, .popcorn-btn:active, .is-tappable:active { transform: none !important; }
   .sheet[open], .toast, .ask-art, .pop-burst, .welcome-art, .badge-pop li { animation-name: fade !important; }
 }
+
+/* ---------- Konto anlegen (Wizard) ---------- */
+.avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.avatar-xxl { width: 120px; height: 120px; font-size: 44px; font-family: var(--font-display); }
+.avatar-pick { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+
+.wizard { max-width: 520px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) var(--space-4) 0; }
+.wizard-top { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) 0; }
+.wizard-progress { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
+.phases { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-1); width: 100%; }
+.phase { height: 6px; border-radius: var(--radius-pill); background: var(--butter-soft); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.phase span { display: block; height: 100%; border-radius: inherit; background: var(--butter); transition: width var(--dur-smooth) var(--ease-spring); }
+.wizard-step { flex: 1; display: flex; flex-direction: column; }
+.wizard-body { flex: 1; padding: var(--space-8) 0 var(--space-6); }
+.wizard-body h1:focus { outline: none; }
+.wizard-actions {
+  position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-4) 0 calc(env(safe-area-inset-bottom) + var(--space-4));
+  background: linear-gradient(to bottom, transparent, var(--kernel) var(--space-4));
+}
+.step-fwd { animation: step-fwd var(--dur-smooth) var(--ease-spring); }
+.step-back { animation: step-back var(--dur-smooth) var(--ease-spring); }
+@keyframes step-fwd { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes step-back { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+.wizard-art { display: grid; place-items: center; width: 120px; height: 120px; border-radius: var(--radius-xl); background: var(--butter); color: #17141C; animation: pop var(--dur-pop) var(--ease-pop); }
+
+.input-lg { min-height: 56px; font-size: 19px; }
+.input-with-btn { position: relative; }
+.input-with-btn .input { padding-right: 96px; }
+.input-with-btn .link { position: absolute; right: var(--space-3); top: 50%; transform: translateY(-50%); }
+.input-prefix { position: relative; }
+.input-prefix > span { position: absolute; left: var(--space-4); top: 50%; transform: translateY(-50%); color: var(--ink-muted); font-size: 19px; }
+.input-prefix .input { padding-left: 36px; }
+.code-input { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: 28px; letter-spacing: 0.5em; text-align: center; }
+.code-actions { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); }
+.link:disabled { color: var(--ink-muted); cursor: default; }
+.link.inline { display: inline; text-align: left; min-height: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+.checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.checks li { display: flex; align-items: center; gap: var(--space-2); color: var(--ink-muted); }
+.checks li.is-ok { color: var(--success); }
+.checks li.is-ok .t-subhead { color: var(--ink); }
+.checkmark { flex: none; }
+.uname-status { min-height: 20px; }
+.uname-status .success { display: inline-flex; align-items: center; gap: var(--space-1); }
+
+.consent { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong); cursor: pointer; transition: box-shadow var(--dur-snappy), background-color var(--dur-snappy); }
+.consent.is-checked { background: var(--ultra-soft); box-shadow: inset 0 0 0 2px var(--ultra); }
+.consent input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--ultra); flex: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .step-fwd, .step-back, .wizard-art { animation-name: fade !important; }
+}

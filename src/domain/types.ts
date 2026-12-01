@@ -48,6 +48,9 @@ export type Profile = {
   firstName: string;
   lastName: string;
   city: string;
+  avatar?: string; // verkleinertes Profilbild (data URL)
+  email?: string;
+  birthDate?: string; // YYYY-MM-DD, nur für die Altersprüfung
 };
 
 export function emptyDetails(): SessionDetails {

@@ -117,8 +117,21 @@ export function startDemo() {
   });
 }
 
-export function register(p: Omit<Profile, 'id'>) {
-  set({ ...state, demo: false, account: { ...p, id: 'me' }, friends: DEMO_FRIENDS, friendSessions: demoFriendSessions(Date.now()) });
+/** Konto anlegen. Ohne Backend nur auf diesem Gerät; das Passwort wird nicht gespeichert. */
+export function register(p: Omit<Profile, 'id'>, opts: { onboarded?: boolean } = {}) {
+  set({
+    ...state,
+    demo: false,
+    onboarded: opts.onboarded ?? state.onboarded,
+    account: { ...p, id: 'me' },
+    friends: DEMO_FRIENDS,
+    friendSessions: demoFriendSessions(Date.now()),
+  });
+}
+
+/** Benutzernamen, die schon vergeben sind (im Demo-Modus: die Beispiel-Freunde). */
+export function takenUsernames(): string[] {
+  return DEMO_FRIENDS.map((f) => f.username);
 }
 
 export function finishOnboarding() {

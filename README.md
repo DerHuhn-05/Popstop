@@ -24,6 +24,8 @@ Die App läuft im **Demo-Modus** ohne Backend: Konto, Sessions, Fotos und Einste
 | `src/domain/` | Regeln (`rules.ts`), 24 Badges (`badges.ts`), Sammlung und Statistik (`stats.ts`), Kontinente und Währungen (`geo.ts`), Auswahllisten (`options.ts`) |
 | `src/data/store.ts` | lokaler Speicher für den Demo-Modus, gleiche Schnittstelle wie später Supabase |
 | `src/screens/` | Start, Check-in, Sammlung, Freunde/Feed, Badges, Profil, Rechtliches, Onboarding |
+| `src/screens/signup/` | Konto anlegen als Wizard: E-Mail, Passwort, Benutzername (Live-Prüfung), Name, Geburtsdatum (ab 16), Stadt, Profilbild, Zustimmung, Code, Einführung, Standort |
+| `src/domain/account.ts` | Prüfregeln für die Registrierung |
 | `src/legal.ts` | Impressum-Angaben zentral (vor dem Start ausfüllen) |
 | `supabase/migrations/` | Schema mit `check_in()`, Nachtrag, Zurücknehmen, „Nein“-Pause und Row Level Security |
 
@@ -40,7 +42,7 @@ Die App läuft im **Demo-Modus** ohne Backend: Konto, Sessions, Fotos und Einste
 
 ## Noch offen
 
-- Backend anbinden: Supabase-Auth (E-Mail, Passwort, Bestätigungscode), Daten über das Schema in `supabase/migrations`, Ortsauflösung serverseitig.
+- Backend anbinden: Supabase-Auth (`signUp` und `verifyOtp` im Wizard; bis dahin zeigt der Code-Schritt den Code als Vorschau an), Anmelden mit bestehendem Konto, Passwort vergessen, Daten über das Schema in `supabase/migrations`, Ortsauflösung serverseitig.
 - Karte mit MapLibre im Popstop-Skin (Länder in `butter-soft`, Städte als `ultra`-Punkte), Freundeskarte.
 - Web Push, Freundschaftsanfragen per Suche, gemeinsame Session, Prüfbereich für Admins.
 - Englische Sprache, Impressum-Angaben, rechtliche Prüfung.

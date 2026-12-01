@@ -166,3 +166,11 @@ export function Toggle({ label, checked, onChange, hint }: { label: string; chec
     </label>
   );
 }
+
+export function Avatar({ name, src, size = 'md' }: { name: string; src?: string; size?: 'md' | 'lg' | 'xl' | 'xxl' }) {
+  return (
+    <span className={`avatar${size === 'md' ? '' : ` avatar-${size}`}`} aria-hidden="true">
+      {src ? <img src={src} alt="" /> : (name || '?')[0]?.toUpperCase()}
+    </span>
+  );
+}

@@ -4,7 +4,8 @@ import {
   type NotificationPrefs, type Theme,
 } from '../data/store';
 import { statsOf } from '../domain/stats';
-import { Header, Sheet, Toggle } from '../components/ui';
+import { Avatar, Header, Sheet, Toggle } from '../components/ui';
+import { squareAvatar } from '../lib/image';
 import { Icon } from '../components/Icon';
 import { locate, LOCATE_ERRORS } from '../lib/location';
 import { Legal, type LegalPage } from './Legal';
@@ -62,7 +63,7 @@ export function ProfileScreen() {
     <main className="screen">
       <Header title="Profil" />
       <div className="profile-head">
-        <span className="avatar avatar-xl">{(account.firstName || account.username)[0]?.toUpperCase()}</span>
+        <Avatar name={account.firstName || account.username} src={account.avatar} size="xl" />
         <div>
           <h2 className="t-title-2">
             {account.firstName} {account.lastName}
@@ -167,7 +168,7 @@ export function ProfileScreen() {
 
 function EditProfile({ onDone }: { onDone: () => void }) {
   const a = useStore((s) => s.account)!;
-  const [f, setF] = useState({ firstName: a.firstName, lastName: a.lastName, city: a.city });
+  const [f, setF] = useState({ firstName: a.firstName, lastName: a.lastName, city: a.city, avatar: a.avatar });
   return (
     <form
       className="stack-6"
@@ -178,6 +179,27 @@ function EditProfile({ onDone }: { onDone: () => void }) {
       }}
     >
       <h2 className="t-title-2">Profil bearbeiten</h2>
+      <div className="avatar-pick">
+        <Avatar name={f.firstName || a.username} src={f.avatar} size="xxl" />
+        <label className="btn btn-secondary">
+          <Icon name="camera" size={20} />
+          Profilbild ändern
+          <input
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (file) setF({ ...f, avatar: await squareAvatar(file).catch(() => f.avatar) });
+            }}
+          />
+        </label>
+        {f.avatar && (
+          <button type="button" className="btn btn-quiet" onClick={() => setF({ ...f, avatar: undefined })}>
+            Profilbild entfernen
+          </button>
+        )}
+      </div>
       {(['firstName', 'lastName', 'city'] as const).map((k) => (
         <label key={k} className="field">
           <span className="t-headline">{{ firstName: 'Vorname', lastName: 'Nachname', city: 'Stadt' }[k]}</span>
