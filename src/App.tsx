@@ -1,0 +1,85 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getState, useStore } from './data/store';
+import { shouldAsk } from './domain/rules';
+import { Icon, type IconName } from './components/Icon';
+import { Toast } from './components/ui';
+import { Home } from './screens/Home';
+import { Collection } from './screens/Collection';
+import { Feed } from './screens/Feed';
+import { Badges } from './screens/Badges';
+import { ProfileScreen } from './screens/Profile';
+import { Welcome, Onboarding } from './screens/Welcome';
+import { CheckInFlow, type FlowMode } from './screens/CheckInFlow';
+
+type Tab = 'start' | 'collection' | 'friends' | 'badges' | 'profile';
+const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'start', label: 'Start', icon: 'popcorn' },
+  { id: 'collection', label: 'Sammlung', icon: 'globe' },
+  { id: 'friends', label: 'Freunde', icon: 'friends' },
+  { id: 'badges', label: 'Badges', icon: 'badge' },
+  { id: 'profile', label: 'Profil', icon: 'user' },
+];
+
+function useTheme() {
+  const theme = useStore((s) => s.settings.theme);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'system') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', theme);
+  }, [theme]);
+}
+
+export function App() {
+  useTheme();
+  const account = useStore((s) => s.account);
+  const onboarded = useStore((s) => s.onboarded);
+  const [tab, setTab] = useState<Tab>('start');
+  const [flow, setFlow] = useState<FlowMode | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const editing = useRef(false);
+  const setEditing = useCallback((v: boolean) => {
+    editing.current = v;
+  }, []);
+
+  // „Isst du gerade Popcorn?“ bei jedem Öffnen, solange keine Sperre läuft.
+  useEffect(() => {
+    if (!account || !onboarded) return;
+    const ask = () => {
+      const s = getState();
+      if (document.visibilityState === 'visible' && !flow && shouldAsk({ sessions: s.sessions, prompt: s.prompt, now: Date.now(), editing: editing.current })) {
+        setFlow('ask');
+      }
+    };
+    ask();
+    document.addEventListener('visibilitychange', ask);
+    return () => document.removeEventListener('visibilitychange', ask);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account?.id, onboarded]);
+
+  const closeToast = useCallback(() => setToast(null), []);
+
+  if (!account) return <Welcome />;
+  if (!onboarded) return <Onboarding />;
+
+  return (
+    <div className="app">
+      <div className="content" key={tab}>
+        {tab === 'start' && <Home onCheckIn={setFlow} onOpenFeed={() => setTab('friends')} />}
+        {tab === 'collection' && <Collection />}
+        {tab === 'friends' && <Feed />}
+        {tab === 'badges' && <Badges />}
+        {tab === 'profile' && <ProfileScreen />}
+      </div>
+      <nav className="tabbar" aria-label="Hauptnavigation">
+        {TABS.map((t) => (
+          <button key={t.id} className={`tab${tab === t.id ? ' is-active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+            <Icon name={t.icon} size={22} selected={tab === t.id} />
+            <span>{t.label}</span>
+          </button>
+        ))}
+      </nav>
+      {flow && <CheckInFlow mode={flow} onClose={() => setFlow(null)} onEditingChange={setEditing} onToast={setToast} />}
+      {toast && <Toast onDone={closeToast}>{toast}</Toast>}
+    </div>
+  );
+}

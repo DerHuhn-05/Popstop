@@ -1,0 +1,14 @@
+{
+  "name": "Popstop",
+  "short_name": "Popstop",
+  "description": "Popcorn sammeln, überall auf der Welt.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFBF3",
+  "theme_color": "#FFC83D",
+  "icons": [
+    { "src": "icons/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

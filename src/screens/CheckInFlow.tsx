@@ -1,0 +1,307 @@
+// „Isst du gerade Popcorn?“ → Ja: Standort → Stadt, Region, Land → Sammlung → freiwillig Vibe & Co.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Place, Profile, Session, SessionDetails } from '../domain/types';
+import { Sheet } from '../components/ui';
+import { Icon } from '../components/Icon';
+import { DetailsForm } from './DetailsForm';
+import { checkIn, sayNo, undoCheckIn, updateDetails, useStore, StorageFullError, type CheckInResult } from '../data/store';
+import { locate, LOCATE_ERRORS } from '../lib/location';
+import { canUndo, formatCountdown, RULES } from '../domain/rules';
+import { currencyOf } from '../domain/geo';
+import { cities } from '../domain/stats';
+import type { BadgeDef } from '../domain/badges';
+
+export type FlowMode = 'ask' | 'button' | 'late';
+
+type Step =
+  | { k: 'ask' }
+  | { k: 'locating' }
+  | { k: 'error'; msg: string }
+  | { k: 'late' }
+  | { k: 'done'; result: Extract<CheckInResult, { ok: true }> };
+
+const DEMO_PLACES: Place[] = [
+  { countryCode: 'DE', country: 'Deutschland', region: 'Berlin', city: 'Berlin' },
+  { countryCode: 'PT', country: 'Portugal', region: 'Lissabon', city: 'Lissabon' },
+  { countryCode: 'JP', country: 'Japan', region: 'Tokio', city: 'Tokio' },
+  { countryCode: 'US', country: 'Vereinigte Staaten', region: 'New York', city: 'New York' },
+  { countryCode: 'BR', country: 'Brasilien', region: 'Rio de Janeiro', city: 'Rio de Janeiro' },
+];
+
+function headline(r: Extract<CheckInResult, { ok: true }>): string {
+  const { novelty: n, session: s } = r;
+  if (n.newCountry && !s.late) return `Pop! ${s.place.country} ist neu in deiner Sammlung.`;
+  if (n.newCity) return `Pop! ${s.place.city} ist neu in deiner Sammlung.`;
+  return `Dein ${n.nthHere}. Popcorn in ${s.place.city}.`;
+}
+
+export function CheckInFlow({ mode, onClose, onEditingChange, onToast }: {
+  mode: FlowMode;
+  onClose: () => void;
+  onEditingChange: (editing: boolean) => void;
+  onToast: (t: string) => void;
+}) {
+  const demo = useStore((s) => s.demo);
+  const friends = useStore((s) => s.friends);
+  const sessions = useStore((s) => s.sessions);
+  const [step, setStep] = useState<Step>(mode === 'late' ? { k: 'late' } : mode === 'button' ? { k: 'locating' } : { k: 'ask' });
+  const [details, setDetails] = useState<SessionDetails | null>(null);
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    onEditingChange(step.k === 'done');
+  }, [step.k, onEditingChange]);
+
+  const finish = (r: CheckInResult) => {
+    if (r.ok) {
+      setStep({ k: 'done', result: r });
+      setDetails(r.session.details);
+    } else if (r.reason === 'cooldown') {
+      setStep({ k: 'error', msg: `Nächster Check-in in ${formatCountdown(r.waitMs ?? 0)}.` });
+    } else {
+      setStep({ k: 'error', msg: `Nachtragen geht nur bis ${RULES.lateMaxH} Stunden später.` });
+    }
+  };
+
+  const run = async () => {
+    setStep({ k: 'locating' });
+    const res = await locate();
+    if (!res.ok) return setStep({ k: 'error', msg: LOCATE_ERRORS[res.reason] });
+    finish(checkIn({ place: res.place, accuracy: res.accuracy }));
+  };
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    if (mode === 'button') run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const close = () => {
+    onEditingChange(false);
+    onClose();
+  };
+
+  const save = () => {
+    if (step.k === 'done' && details) {
+      try {
+        const b = updateDetails(step.result.session.id, details);
+        if (b.length) onToast(`Badge erreicht: ${b.map((x) => x.name).join(', ')}`);
+        else onToast('Eingecheckt');
+      } catch (e) {
+        onToast(e instanceof StorageFullError ? 'Speicher voll. Entferne ein Foto und versuch es noch mal.' : 'Speichern hat nicht geklappt.');
+        return;
+      }
+    }
+    close();
+  };
+
+  const title = step.k === 'done' ? 'Eingecheckt' : step.k === 'late' ? 'Hatte vorhin Popcorn' : 'Popcorn einchecken';
+
+  return (
+    <Sheet open onClose={step.k === 'done' ? save : close} title={title} dismissable={step.k !== 'locating'}>
+      {step.k === 'ask' && (
+        <div className="ask">
+          <div className="ask-art" aria-hidden="true">
+            <Icon name="popcorn" size={72} selected />
+          </div>
+          <h2 className="t-title-1">Isst du gerade Popcorn?</h2>
+          <div className="stack-3">
+            <button className="btn btn-primary btn-lg" onClick={run} autoFocus>
+              Ja, einchecken
+            </button>
+            <button
+              className="btn btn-secondary"
+              onClick={() => {
+                sayNo();
+                close();
+              }}
+            >
+              Nein
+            </button>
+          </div>
+          <p className="t-footnote muted">Nach einem Nein fragen wir {RULES.noPauseMin / 60} Stunden nicht mehr.</p>
+        </div>
+      )}
+
+      {step.k === 'locating' && (
+        <div className="ask" aria-live="polite">
+          <div className="pulse" aria-hidden="true">
+            <Icon name="pin" size={48} />
+          </div>
+          <h2 className="t-title-2">Wo bist du gerade?</h2>
+          <p className="t-subhead muted">Wir lösen deinen Standort in Stadt, Region und Land auf. Die genaue Position speichern wir nicht.</p>
+        </div>
+      )}
+
+      {step.k === 'error' && (
+        <div className="ask">
+          <h2 className="t-title-2">Kein Check-in</h2>
+          <p className="t-body">{step.msg}</p>
+          <div className="stack-3">
+            <button className="btn btn-primary" onClick={run}>
+              Noch mal versuchen
+            </button>
+            {demo && <DemoPlacePicker onPick={(p) => finish(checkIn({ place: p, accuracy: 15 }))} />}
+          </div>
+        </div>
+      )}
+
+      {step.k === 'late' && <LatePicker sessions={sessions} onPick={(place, at) => finish(checkIn({ place, at, late: true }))} />}
+
+      {step.k === 'done' && details && (
+        <DoneStep
+          result={step.result}
+          now={now}
+          details={details}
+          setDetails={setDetails}
+          friends={friends}
+          badges={step.result.badges}
+          onUndo={() => {
+            if (undoCheckIn(step.result.session.id)) {
+              onToast('Check-in zurückgenommen');
+              close();
+            }
+          }}
+          onSave={save}
+        />
+      )}
+    </Sheet>
+  );
+}
+
+function DoneStep({ result, now, details, setDetails, friends, badges, onUndo, onSave }: {
+  result: Extract<CheckInResult, { ok: true }>;
+  now: number;
+  details: SessionDetails;
+  setDetails: (d: SessionDetails) => void;
+  friends: Profile[];
+  badges: BadgeDef[];
+  onUndo: () => void;
+  onSave: () => void;
+}) {
+  const s = result.session;
+  const undoable = canUndo(s, now);
+  const undoLeft = s.createdAt + RULES.undoMin * 60_000 - now;
+  return (
+    <div className="stack-6">
+      <div className="done-head">
+        <div className="pop-burst" aria-hidden="true">
+          <Icon name="check-in" size={56} selected />
+          <span className="kernel k1" />
+          <span className="kernel k2" />
+          <span className="kernel k3" />
+        </div>
+        <h2 className="t-title-2">{headline(result)}</h2>
+        <p className="t-subhead muted">
+          {s.place.city}, {s.place.region !== s.place.city ? `${s.place.region}, ` : ''}
+          {s.place.country}
+          {s.late && ' · Nachtrag'}
+        </p>
+        {badges.length > 0 && (
+          <ul className="badge-pop" aria-label="Neu erreichte Badges">
+            {badges.map((b) => (
+              <li key={b.id} className="pill pill-ultra">
+                <Icon name="badge" size={18} /> {b.name}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <DetailsForm value={details} onChange={setDetails} currency={currencyOf(s.place.countryCode)} friends={friends} />
+      <div className="sheet-actions">
+        <button className="btn btn-primary btn-lg" onClick={onSave}>
+          Fertig
+        </button>
+        {undoable && (
+          <button className="btn btn-quiet" onClick={onUndo}>
+            Fehlklick? Zurücknehmen ({formatCountdown(undoLeft)})
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DemoPlacePicker({ onPick }: { onPick: (p: Place) => void }) {
+  return (
+    <details className="demo-box">
+      <summary className="t-subhead">Demo: Ort simulieren</summary>
+      <p className="t-footnote muted">Nur im Demo-Modus. In der echten App gibt es ohne Standort keinen Check-in.</p>
+      <div className="chips">
+        {DEMO_PLACES.map((p) => (
+          <button key={p.city} className="chip" onClick={() => onPick(p)}>
+            {p.city}
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+function toLocalInput(ms: number) {
+  const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60_000);
+  return d.toISOString().slice(0, 16);
+}
+
+function LatePicker({ sessions, onPick }: { sessions: Session[]; onPick: (p: Place, at: number) => void }) {
+  const places = useMemo(() => cities(sessions), [sessions]);
+  const [key, setKey] = useState(places[0]?.key ?? '');
+  const now = Date.now();
+  const [when, setWhen] = useState(toLocalInput(now - 60 * 60_000));
+  const at = new Date(when).getTime();
+  const valid = Number.isFinite(at) && at <= now && now - at <= RULES.lateMaxH * 3_600_000;
+  const chosen = places.find((p) => p.key === key);
+
+  if (!places.length)
+    return (
+      <div className="ask">
+        <h2 className="t-title-2">Noch nichts zum Nachtragen</h2>
+        <p className="t-body">Nachtragen geht mit einem Ort aus deiner Sammlung. Check zuerst einmal live ein.</p>
+      </div>
+    );
+
+  return (
+    <div className="stack-6">
+      <h2 className="t-title-2">Hatte vorhin Popcorn</h2>
+      <p className="t-subhead muted">
+        Bis {RULES.lateMaxH} Stunden später. Ohne GPS, mit einem Ort aus deiner Sammlung. Neue Länder zählen dabei nicht für Badges.
+      </p>
+      <label className="field">
+        <span className="t-headline">Wo?</span>
+        <select className="input" value={key} onChange={(e) => setKey(e.target.value)}>
+          {places.map((p) => (
+            <option key={p.key} value={p.key}>
+              {p.city}, {p.country}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        <span className="t-headline">Wann?</span>
+        <input
+          className="input"
+          type="datetime-local"
+          value={when}
+          min={toLocalInput(now - RULES.lateMaxH * 3_600_000)}
+          max={toLocalInput(now)}
+          onChange={(e) => setWhen(e.target.value)}
+        />
+        {!valid && <span className="t-footnote danger">Wähle einen Zeitpunkt in den letzten {RULES.lateMaxH} Stunden.</span>}
+      </label>
+      <button
+        className="btn btn-primary btn-lg"
+        disabled={!valid || !chosen}
+        onClick={() => chosen && onPick({ countryCode: chosen.countryCode, country: chosen.country, region: chosen.region, city: chosen.city }, at)}
+      >
+        Nachtragen
+      </button>
+    </div>
+  );
+}

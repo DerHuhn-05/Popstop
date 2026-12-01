@@ -1,0 +1,55 @@
+export type Place = {
+  countryCode: string; // ISO 3166-1 alpha-2, upper case
+  country: string;
+  region: string;
+  city: string;
+};
+
+export type DetailRatings = {
+  crisp?: number;
+  fresh?: number;
+  taste?: number;
+  butter?: number;
+  value?: number;
+};
+
+export type Photo = { id: string; dataUrl: string; alt?: string };
+
+export type SessionDetails = {
+  vibes: string[];
+  placeType?: string;
+  flavor?: string;
+  rating?: number;
+  ratings?: DetailRatings;
+  size?: string;
+  origin?: string;
+  price?: { amount: number; currency: string };
+  duds?: string;
+  occasion?: string;
+  note?: string;
+  friends: string[]; // usernames
+  photos: Photo[];
+};
+
+export type Session = {
+  id: string;
+  userId: string;
+  at: number; // when the popcorn was eaten (ms)
+  createdAt: number; // when the check-in was made (ms)
+  late: boolean; // Nachtrag: chosen place, no GPS, no badge credit for new countries
+  place: Place;
+  accuracy?: number; // metres, only for GPS check-ins
+  details: SessionDetails;
+};
+
+export type Profile = {
+  id: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  city: string;
+};
+
+export function emptyDetails(): SessionDetails {
+  return { vibes: [], friends: [], photos: [] };
+}
