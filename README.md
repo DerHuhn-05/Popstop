@@ -60,8 +60,8 @@ Die App läuft im **Demo-Modus** ohne Backend: Konto, Sessions, Fotos und Einste
 | `src/domain/` | Regeln (`rules.ts`), 24 Badges (`badges.ts`), Sammlung und Statistik (`stats.ts`), Kontinente und Währungen (`geo.ts`), Auswahllisten (`options.ts`) |
 | `src/data/store.ts` | lokaler Speicher für den Demo-Modus, gleiche Schnittstelle wie später Supabase |
 | `src/screens/` | Start, Check-in, Sammlung, Freunde/Feed, Badges, Profil, Rechtliches, Onboarding |
-| `src/screens/signup/` | Konto anlegen als Wizard: E-Mail, Passwort, Benutzername (Live-Prüfung), Name, Geburtsdatum (ab 16), Stadt, Profilbild, Zustimmung, Code, Einführung, Standort |
-| `src/domain/account.ts` | Prüfregeln für die Registrierung |
+| `src/screens/signup/` | Konto anlegen als Wizard in 4 Schritten: **Zugang** (E-Mail, Passwort, Benutzername mit Live-Prüfung) · **Profil** (Vor- und Nachname, Geburtsdatum ab 16, Stadt, Profilbild, drei Zustimmungen) · **Bestätigen** (Code aus der E-Mail) · **Los geht's** (Einführung, Standort). Alle Fehler eines Schritts erscheinen zusammen, der Fokus springt zum ersten. |
+| `src/domain/account.ts`, `src/domain/signup.ts` | Prüfregeln für die Registrierung (einzeln und je Wizard-Schritt) |
 | `src/legal.ts` | Impressum-Angaben zentral (vor dem Start ausfüllen) |
 | `supabase/migrations/` | `0001` Konten, Sessions, Freunde, Nachtrag, Zurücknehmen, „Nein“-Pause, Row Level Security · `0002` PostGIS, Orte, `check_in()` · `0003` Stadt je Session, Einwohnerzahl, bessere Ortswahl, `city_points()` für die Karte · `0004` Freunde finden und anfragen, Sperren, Likes, Reaktionen, Kommentare, Merkliste, Markierungen, Meldungen, Mitteilungseinstellungen, Speicher für Fotos und Profilbilder |
 | `supabase/tests/` | Test der Migration in einer nachgebauten Supabase-Umgebung mit vorhandener Tresenschicht (`run.sh`) |

@@ -1,12 +1,14 @@
-// Konto anlegen als Wizard: eine Frage pro Bildschirm, Fortschritt oben, „Weiter“ unten.
-// Ablauf: Zugang → Profil → Bestätigen → Los geht's. Das Konto entsteht erst am Ende.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+// Konto anlegen als Wizard in vier Schritten, mehrere Felder je Schritt, Fortschritt oben, „Weiter“ unten.
+//   1 Zugang:      E-Mail, Passwort, Benutzername
+//   2 Profil:      Vor- und Nachname, Geburtsdatum, Stadt, Profilbild, drei Zustimmungen
+//   3 Bestätigen:  Code aus der E-Mail
+//   4 Los geht's:  Einführung und Standort
+// Fehler erscheinen für alle Felder eines Schritts zusammen, der Fokus springt zum ersten. Das Konto entsteht erst am Ende.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { register, takenUsernames } from '../../data/store';
-import {
-  birthError, CODE_LENGTH, PASSWORD_MIN, emailError, MIN_AGE, nameError, newCode, normalizeUsername, passwordChecks, passwordError,
-  RESEND_SECONDS, RESERVED_USERNAMES, USERNAME_MAX, usernameError,
-} from '../../domain/account';
-import { Icon, Mark } from '../../components/Icon';
+import { CODE_LENGTH, MIN_AGE, PASSWORD_MIN, RESEND_SECONDS, RESERVED_USERNAMES, USERNAME_MAX, newCode, normalizeUsername, passwordChecks, usernameError } from '../../domain/account';
+import { ACCESS_ORDER, PROFILE_ORDER, accessErrors, firstInvalid, profileErrors } from '../../domain/signup';
+import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/ui';
 import { Legal, type LegalPage } from '../Legal';
 import { getPosition } from '../../lib/location';
@@ -31,45 +33,32 @@ const EMPTY: Draft = {
   consentAge: false, consentPrivacy: false, consentTerms: false,
 };
 
-type StepId = 'email' | 'password' | 'username' | 'name' | 'birth' | 'city' | 'photo' | 'consent' | 'code' | 'intro' | 'location' | 'done';
+type StepId = 'access' | 'profile' | 'code' | 'start';
 type Phase = 'Zugang' | 'Profil' | 'Bestätigen' | "Los geht's";
 
 const STEPS: { id: StepId; phase: Phase }[] = [
-  { id: 'email', phase: 'Zugang' },
-  { id: 'password', phase: 'Zugang' },
-  { id: 'username', phase: 'Profil' },
-  { id: 'name', phase: 'Profil' },
-  { id: 'birth', phase: 'Profil' },
-  { id: 'city', phase: 'Profil' },
-  { id: 'photo', phase: 'Profil' },
-  { id: 'consent', phase: 'Bestätigen' },
+  { id: 'access', phase: 'Zugang' },
+  { id: 'profile', phase: 'Profil' },
   { id: 'code', phase: 'Bestätigen' },
-  { id: 'intro', phase: "Los geht's" },
-  { id: 'location', phase: "Los geht's" },
-  { id: 'done', phase: "Los geht's" },
+  { id: 'start', phase: "Los geht's" },
 ];
-const PHASES: Phase[] = ['Zugang', 'Profil', 'Bestätigen', "Los geht's"];
 const idx = (id: StepId) => STEPS.findIndex((s) => s.id === id);
 
-// Entwurf übersteht ein Neuladen (ohne Passwort und Code).
+// Der Entwurf (ohne Passwort und Code) übersteht ein Neuladen. Danach geht es wieder bei Schritt 1 los,
+// die Angaben sind schon ausgefüllt, nur das Passwort muss neu eingegeben werden.
 const DRAFT_KEY = 'popstop:signup';
-function loadDraft(): { draft: Draft; step: number } {
+function loadDraft(): Draft {
   try {
     const raw = sessionStorage.getItem(DRAFT_KEY);
-    if (raw) {
-      const v = JSON.parse(raw);
-      // Ohne Passwort zurück zum Passwort-Schritt; den Code gibt es nach dem Neuladen nicht mehr.
-      const step = Math.min(v.step ?? 0, idx('password'));
-      return { draft: { ...EMPTY, ...v.draft }, step };
-    }
+    if (raw) return { ...EMPTY, ...JSON.parse(raw).draft };
   } catch {
     /* ignore */
   }
-  return { draft: EMPTY, step: 0 };
+  return EMPTY;
 }
-function saveDraft(draft: Draft, step: number) {
+function saveDraft(draft: Draft) {
   try {
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ draft, step }));
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ draft }));
   } catch {
     /* ignore */
   }
@@ -85,35 +74,32 @@ function clearDraft() {
 type UsernameState = { status: 'idle' | 'checking' | 'free' | 'taken' | 'invalid'; for: string; msg?: string };
 
 export function SignupWizard({ onCancel }: { onCancel: () => void }) {
-  const initial = useMemo(loadDraft, []);
-  const [draft, setDraft] = useState<Draft>(initial.draft);
-  const [step, setStep] = useState(initial.step);
+  const [draft, setDraft] = useState<Draft>(loadDraft);
+  const [step, setStep] = useState(0);
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [code, setCode] = useState<{ value: string; sentAt: number } | null>(null);
   const [codeInput, setCodeInput] = useState('');
   const [codeError, setCodeError] = useState<string | undefined>();
-  const [touched, setTouched] = useState(false);
+  const [attempted, setAttempted] = useState(false);
   const [uname, setUname] = useState<UsernameState>({ status: 'idle', for: '' });
+  const [wantNext, setWantNext] = useState(false);
   const [legal, setLegal] = useState<LegalPage | null>(null);
   const [busy, setBusy] = useState(false);
-  // Aus der Zusammenfassung heraus bearbeiten: danach direkt zurück zur Zusammenfassung.
-  const [editing, setEditing] = useState(false);
   const [now, setNow] = useState(Date.now());
   const headRef = useRef<HTMLHeadingElement>(null);
 
   const id = STEPS[step].id;
   const phase = STEPS[step].phase;
   const up = (p: Partial<Draft>) => setDraft((d) => ({ ...d, ...p }));
+  const normalized = normalizeUsername(draft.username);
 
-  useEffect(() => saveDraft(draft, step), [draft, step]);
+  useEffect(() => saveDraft(draft), [draft]);
   useEffect(() => {
-    setTouched(false);
-    // Fokus auf die Überschrift, wenn der Schritt kein Eingabefeld hat (Screenreader hören den neuen Schritt).
-    if (!document.activeElement || document.activeElement === document.body || !(document.activeElement instanceof HTMLInputElement)) {
-      headRef.current?.focus();
-    }
+    setAttempted(false);
+    // Hat der Schritt kein Eingabefeld mit Autofokus, hören Screenreader trotzdem den neuen Schritt.
+    if (!(document.activeElement instanceof HTMLInputElement)) headRef.current?.focus();
   }, [step]);
   useEffect(() => {
     if (id !== 'code') return;
@@ -123,38 +109,31 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
 
   // Benutzername live prüfen (kurz verzögert, wie eine Server-Abfrage).
   useEffect(() => {
-    const u = normalizeUsername(draft.username);
-    if (!u) return setUname({ status: 'idle', for: '' });
-    const err = usernameError(u);
-    if (err) return setUname({ status: 'invalid', for: u, msg: err });
-    setUname({ status: 'checking', for: u });
+    if (!normalized) return setUname({ status: 'idle', for: '' });
+    const err = usernameError(normalized);
+    if (err) return setUname({ status: 'invalid', for: normalized, msg: err });
+    setUname({ status: 'checking', for: normalized });
     const t = setTimeout(() => {
-      const taken = [...RESERVED_USERNAMES, ...takenUsernames()].includes(u);
-      setUname({ status: taken ? 'taken' : 'free', for: u, msg: taken ? `@${u} ist schon vergeben.` : undefined });
+      const taken = [...RESERVED_USERNAMES, ...takenUsernames()].includes(normalized);
+      setUname({ status: taken ? 'taken' : 'free', for: normalized, msg: taken ? `@${normalized} ist schon vergeben.` : undefined });
     }, 400);
     return () => clearTimeout(t);
-  }, [draft.username]);
+  }, [normalized]);
 
-  const error: string | undefined = (() => {
-    switch (id) {
-      case 'email': return emailError(draft.email);
-      case 'password': return passwordError(password, draft.email);
-      case 'username':
-        if (uname.status === 'checking' || uname.for !== normalizeUsername(draft.username)) return 'Einen Moment, wir prüfen den Namen.';
-        return uname.status === 'free' ? undefined : uname.msg ?? usernameError(draft.username);
-      case 'name': return nameError(draft.firstName, 'Vornamen') ?? (draft.lastName.length > 50 ? 'Höchstens 50 Zeichen.' : undefined);
-      case 'birth': return birthError(draft.birth);
-      case 'city': return draft.city.trim() ? undefined : 'Bitte gib deine Stadt ein.';
-      case 'consent':
-        return draft.consentAge && draft.consentPrivacy && draft.consentTerms ? undefined : 'Bitte bestätige alle drei Punkte.';
-      case 'code': return codeInput.length === CODE_LENGTH ? undefined : `Gib die ${CODE_LENGTH} Ziffern aus der E-Mail ein.`;
-      default: return undefined;
-    }
-  })();
+  // Fehler je Feld. Sie erscheinen, sobald man in diesem Schritt einmal „Weiter“ getippt hat.
+  const aErr = accessErrors({ email: draft.email, password, username: draft.username });
+  const accessAll: Partial<Record<'email' | 'password' | 'username', string>> = { ...aErr, ...(uname.status === 'taken' && !aErr.username ? { username: uname.msg } : {}) };
+  const pErr = profileErrors(draft);
+  const show = <K extends string>(errors: Partial<Record<K, string>>, k: K) => (attempted ? errors[k] : undefined);
 
   const go = (to: number) => {
     setDir(to > step ? 'fwd' : 'back');
     setStep(to);
+  };
+
+  const fail = (key: string) => {
+    setAttempted(true);
+    requestAnimationFrame(() => document.getElementById('f-' + key)?.focus());
   };
 
   const sendCode = () => {
@@ -168,7 +147,7 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
   const finish = () => {
     register(
       {
-        username: normalizeUsername(draft.username),
+        username: normalized,
         firstName: draft.firstName.trim(),
         lastName: draft.lastName.trim(),
         city: draft.city.trim(),
@@ -182,38 +161,47 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
   };
 
   const next = async () => {
-    setTouched(true);
-    if (error) return;
-    if (editing && step < idx('consent')) {
-      setEditing(false);
-      // Neue E-Mail ohne Passwort? Dann zuerst das Passwort.
-      if (!password) return go(idx('password'));
-      return go(idx('consent'));
+    if (id === 'access') {
+      const bad = firstInvalid(accessAll, ACCESS_ORDER);
+      if (bad) return fail(bad);
+      // Name noch in Prüfung: kurz warten und dann von selbst weiter.
+      if (uname.status === 'checking' || uname.for !== normalized) return setWantNext(true);
+      return go(step + 1);
     }
-    if (id === 'consent') {
+    if (id === 'profile') {
+      const bad = firstInvalid(pErr, PROFILE_ORDER);
+      if (bad) return fail(bad);
       sendCode();
       return go(step + 1);
     }
     if (id === 'code') {
+      if (codeInput.length !== CODE_LENGTH) {
+        setCodeError(`Gib die ${CODE_LENGTH} Ziffern aus der E-Mail ein.`);
+        return document.getElementById('f-code')?.focus();
+      }
       if (codeInput !== code?.value) {
         setCodeError('Der Code stimmt nicht. Prüf die E-Mail oder fordere einen neuen an.');
-        return;
+        return document.getElementById('f-code')?.focus();
       }
       return go(step + 1);
     }
-    if (id === 'location') {
-      setBusy(true);
-      try {
-        await getPosition(10_000);
-      } catch {
-        /* Ablehnen ist erlaubt; dann gibt es eben keinen Check-in */
-      }
-      setBusy(false);
-      return go(step + 1);
+    // Start: Standort erlauben und los
+    setBusy(true);
+    try {
+      await getPosition(10_000);
+    } catch {
+      /* Ablehnen ist erlaubt; dann gibt es eben keinen Check-in */
     }
-    if (id === 'done') return finish();
-    go(step + 1);
+    setBusy(false);
+    finish();
   };
+
+  // Hat man „Weiter“ getippt, während der Name noch geprüft wurde: sobald das Ergebnis da ist, weiter.
+  useEffect(() => {
+    if (!wantNext || uname.status === 'checking' || uname.for !== normalized) return;
+    setWantNext(false);
+    next();
+  });
 
   const back = () => {
     if (step === 0) {
@@ -224,23 +212,17 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
       }
       return;
     }
-    if (editing) {
-      setEditing(false);
-      return go(idx('consent'));
-    }
-    // Nach der Bestätigung per Code gibt es kein Zurück in die Formularschritte (siehe canGoBack).
-    if (id === 'code') return go(idx('consent'));
     go(step - 1);
   };
 
-  const canGoBack = id !== 'intro';
+  const canGoBack = id !== 'start'; // nach der Bestätigung gibt es kein Zurück mehr
   const resendIn = code ? Math.max(0, RESEND_SECONDS - Math.floor((now - code.sentAt) / 1000)) : 0;
-  const showError = touched && error;
 
-  const primaryLabel: Record<StepId, string> = editing && step < idx('consent') ? Object.fromEntries(STEPS.map((x) => [x.id, 'Übernehmen'])) as Record<StepId, string> : {
-    email: editing ? 'Übernehmen' : 'Weiter', password: 'Weiter', username: 'Weiter', name: 'Weiter', birth: 'Weiter', city: 'Weiter',
-    photo: draft.avatar ? 'Weiter' : 'Ohne Foto weiter', consent: 'Konto anlegen', code: 'Bestätigen',
-    intro: 'Weiter', location: busy ? 'Einen Moment …' : 'Standort erlauben', done: "Los geht's",
+  const primaryLabel: Record<StepId, string> = {
+    access: wantNext ? 'Einen Moment …' : 'Weiter',
+    profile: 'Konto anlegen',
+    code: 'Bestätigen',
+    start: busy ? 'Einen Moment …' : 'Standort erlauben',
   };
 
   return (
@@ -255,15 +237,11 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
         )}
         <div className="wizard-progress">
           <div className="phases" aria-hidden="true">
-            {PHASES.map((p) => {
-              const steps = STEPS.filter((s) => s.phase === p);
-              const doneCount = steps.filter((s) => idx(s.id) < step).length + (phase === p ? 0.5 : 0);
-              return (
-                <span key={p} className={`phase${phase === p ? ' is-current' : ''}`}>
-                  <span style={{ width: `${Math.min(100, (doneCount / steps.length) * 100)}%` }} />
-                </span>
-              );
-            })}
+            {STEPS.map((s, i) => (
+              <span key={s.id} className={`phase${i === step ? ' is-current' : ''}`}>
+                <span style={{ width: i < step ? '100%' : i === step ? '50%' : '0%' }} />
+              </span>
+            ))}
           </div>
           <span className="t-caption muted" aria-live="polite">
             Schritt {step + 1} von {STEPS.length} · {phase}
@@ -282,140 +260,128 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
         }}
       >
         <div className="wizard-body">
-          {id === 'email' && (
-            <Step headRef={headRef} title="Wie lautet deine E-Mail-Adresse?" sub="Dorthin schicken wir dir gleich einen Code zum Bestätigen.">
-              <Field label="E-Mail-Adresse" error={showError ? error : undefined}>
+          {id === 'access' && (
+            <Step headRef={headRef} title="Dein Zugang" sub="Mit E-Mail und Passwort meldest du dich an. Wir schicken dir gleich einen Code zum Bestätigen.">
+              <Field id="email" label="E-Mail-Adresse" error={show(accessAll, 'email')}>
                 <input
-                  className="input input-lg" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoFocus
-                  value={draft.email} onChange={(e) => up({ email: e.target.value })} aria-invalid={!!showError}
+                  id="f-email" className="input input-lg" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoFocus
+                  value={draft.email} onChange={(e) => up({ email: e.target.value })} aria-invalid={!!show(accessAll, 'email')} aria-describedby="e-email"
                 />
               </Field>
-            </Step>
-          )}
 
-          {id === 'password' && (
-            <Step headRef={headRef} title="Leg ein Passwort fest" sub={`Damit meldest du dich an. Mindestens ${PASSWORD_MIN} Zeichen.`}>
-              <Field label="Passwort" error={showError ? error : undefined}>
+              <Field id="password" label="Passwort" hint={`Mindestens ${PASSWORD_MIN} Zeichen.`} error={show(accessAll, 'password')}>
                 <div className="input-with-btn">
                   <input
-                    className="input input-lg" type={showPw ? 'text' : 'password'} autoComplete="new-password" autoFocus
-                    value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!showError} aria-describedby="pw-checks"
+                    id="f-password" className="input input-lg" type={showPw ? 'text' : 'password'} autoComplete="new-password"
+                    value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!show(accessAll, 'password')} aria-describedby="h-password e-password pw-checks"
                   />
                   <button type="button" className="link" onClick={() => setShowPw(!showPw)} aria-pressed={showPw}>
                     {showPw ? 'Verbergen' : 'Zeigen'}
                   </button>
                 </div>
+                <ul className="checks" id="pw-checks">
+                  {passwordChecks(password, draft.email).map((c) => (
+                    <li key={c.id} className={c.ok ? 'is-ok' : ''}>
+                      <CheckMark ok={c.ok} />
+                      <span className={c.required ? 't-subhead' : 't-subhead muted'}>{c.label}</span>
+                    </li>
+                  ))}
+                </ul>
               </Field>
-              <ul className="checks" id="pw-checks">
-                {passwordChecks(password, draft.email).map((c) => (
-                  <li key={c.id} className={c.ok ? 'is-ok' : ''}>
-                    <CheckMark ok={c.ok} />
-                    <span className={c.required ? 't-subhead' : 't-subhead muted'}>{c.label}</span>
-                  </li>
-                ))}
-              </ul>
-            </Step>
-          )}
 
-          {id === 'username' && (
-            <Step headRef={headRef} title="Wähl deinen Benutzernamen" sub="So finden dich Freunde. Alle sehen ihn, auch ohne Freundschaft.">
-              <Field label="Benutzername" error={touched && uname.status !== 'free' && uname.status !== 'checking' ? error : undefined}>
+              <Field id="username" label="Benutzername" hint="So finden dich Freunde. Alle sehen ihn, auch ohne Freundschaft.">
                 <div className="input-prefix">
                   <span aria-hidden="true">@</span>
                   <input
-                    className="input input-lg" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus
+                    id="f-username" className="input input-lg" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
                     maxLength={USERNAME_MAX + 1} value={draft.username} onChange={(e) => up({ username: e.target.value.replace(/\s/g, '') })}
-                    aria-invalid={uname.status === 'taken' || (touched && uname.status === 'invalid')} aria-describedby="uname-status"
+                    aria-invalid={uname.status === 'taken' || (attempted && uname.status === 'invalid')} aria-describedby="h-username uname-status"
                   />
                 </div>
-              </Field>
-              <p id="uname-status" className="t-subhead uname-status" aria-live="polite">
-                {uname.status === 'checking' && <span className="muted">Prüfe @{uname.for} …</span>}
-                {uname.status === 'free' && (
-                  <span className="success">
-                    <CheckMark ok /> @{uname.for} ist frei.
-                  </span>
-                )}
-                {uname.status === 'taken' && <span className="danger">{uname.msg}</span>}
-                {uname.status === 'invalid' && !touched && <span className="muted">{uname.msg}</span>}
-                {uname.status === 'idle' && <span className="muted">3 bis 24 Zeichen: Kleinbuchstaben, Ziffern, Punkt, Unterstrich.</span>}
-              </p>
-            </Step>
-          )}
-
-          {id === 'name' && (
-            <Step headRef={headRef} title="Wie heißt du?" sub="Deinen Namen sehen nur Freunde.">
-              <Field label="Vorname" error={showError ? error : undefined}>
-                <input className="input input-lg" autoComplete="given-name" autoFocus value={draft.firstName} onChange={(e) => up({ firstName: e.target.value })} aria-invalid={!!showError} />
-              </Field>
-              <Field label="Nachname (optional)">
-                <input className="input input-lg" autoComplete="family-name" value={draft.lastName} onChange={(e) => up({ lastName: e.target.value })} />
+                <p id="uname-status" className="t-subhead uname-status" aria-live="polite">
+                  {uname.status === 'checking' && <span className="muted">Prüfe @{uname.for} …</span>}
+                  {uname.status === 'free' && (
+                    <span className="success">
+                      <CheckMark ok /> @{uname.for} ist frei.
+                    </span>
+                  )}
+                  {uname.status === 'taken' && <span className="danger">{uname.msg}</span>}
+                  {uname.status === 'invalid' && <span className={attempted ? 'danger' : 'muted'}>{uname.msg}</span>}
+                  {uname.status === 'idle' && <span className={attempted ? 'danger' : 'muted'}>{attempted ? accessAll.username : '3 bis 24 Zeichen: Kleinbuchstaben, Ziffern, Punkt, Unterstrich.'}</span>}
+                </p>
               </Field>
             </Step>
           )}
 
-          {id === 'birth' && (
-            <Step headRef={headRef} title="Wann hast du Geburtstag?" sub={`Popstop ist ab ${MIN_AGE} Jahren. Dein Geburtsdatum sieht niemand.`}>
-              <Field label="Geburtsdatum" error={showError ? error : undefined}>
+          {id === 'profile' && (
+            <Step headRef={headRef} title="Über dich" sub="Fast geschafft: ein paar Angaben zu dir, dann bestätigst du alles per Code.">
+              <div className="stack-3">
+                <div className="field-row">
+                  <Field id="firstName" label="Vorname" error={show(pErr, 'firstName')}>
+                    <input
+                      id="f-firstName" className="input input-lg" autoComplete="given-name" autoFocus value={draft.firstName}
+                      onChange={(e) => up({ firstName: e.target.value })} aria-invalid={!!show(pErr, 'firstName')} aria-describedby="e-firstName"
+                    />
+                  </Field>
+                  <Field id="lastName" label="Nachname (optional)" error={show(pErr, 'lastName')}>
+                    <input
+                      id="f-lastName" className="input input-lg" autoComplete="family-name" value={draft.lastName}
+                      onChange={(e) => up({ lastName: e.target.value })} aria-invalid={!!show(pErr, 'lastName')} aria-describedby="e-lastName"
+                    />
+                  </Field>
+                </div>
+                <p className="t-footnote muted">Deinen Namen sehen nur Freunde.</p>
+              </div>
+
+              <Field id="birth" label="Geburtsdatum" hint={`Popstop ist ab ${MIN_AGE} Jahren. Dein Geburtsdatum sieht niemand.`} error={show(pErr, 'birth')}>
                 <input
-                  className="input input-lg" type="date" autoComplete="bday" autoFocus
-                  max={new Date().toISOString().slice(0, 10)} value={draft.birth} onChange={(e) => up({ birth: e.target.value })} aria-invalid={!!showError}
+                  id="f-birth" className="input input-lg" type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)}
+                  value={draft.birth} onChange={(e) => up({ birth: e.target.value })} aria-invalid={!!show(pErr, 'birth')} aria-describedby="h-birth e-birth"
                 />
               </Field>
-            </Step>
-          )}
 
-          {id === 'city' && (
-            <Step headRef={headRef} title="Wo wohnst du?" sub="Deine Stadt sehen nur Freunde. Gesammelt wird trotzdem überall.">
-              <Field label="Stadt" error={showError ? error : undefined}>
-                <input className="input input-lg" autoComplete="address-level2" autoFocus value={draft.city} onChange={(e) => up({ city: e.target.value })} aria-invalid={!!showError} />
+              <Field id="city" label="Stadt" hint="Deine Stadt sehen nur Freunde. Gesammelt wird trotzdem überall." error={show(pErr, 'city')}>
+                <input
+                  id="f-city" className="input input-lg" autoComplete="address-level2" value={draft.city}
+                  onChange={(e) => up({ city: e.target.value })} aria-invalid={!!show(pErr, 'city')} aria-describedby="h-city e-city"
+                />
               </Field>
-            </Step>
-          )}
 
-          {id === 'photo' && (
-            <Step headRef={headRef} title="Zeig dich" sub="Ein Profilbild ist freiwillig. Alle sehen es, auch ohne Freundschaft.">
-              <div className="avatar-pick">
-                <span className="avatar avatar-xxl">
-                  {draft.avatar ? <img src={draft.avatar} alt="Dein Profilbild" /> : (draft.firstName || draft.username || '?')[0]?.toUpperCase()}
-                </span>
-                <label className="btn btn-secondary">
-                  <Icon name="camera" size={20} />
-                  {draft.avatar ? 'Anderes Foto wählen' : 'Foto hinzufügen'}
-                  <input
-                    type="file" accept="image/*" hidden
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (f) {
-                        try {
-                          up({ avatar: await squareAvatar(f) });
-                        } catch {
-                          /* nicht lesbares Bild */
+              <div className="field">
+                <span className="t-headline" id="l-avatar">Profilbild (freiwillig)</span>
+                <span className="t-footnote muted">Alle sehen es, auch ohne Freundschaft.</span>
+                <div className="avatar-row">
+                  <span className="avatar avatar-lg">
+                    {draft.avatar ? <img src={draft.avatar} alt="Dein Profilbild" /> : (draft.firstName || draft.username || '?')[0]?.toUpperCase()}
+                  </span>
+                  <label className="btn btn-secondary btn-sm">
+                    <Icon name="camera" size={18} />
+                    {draft.avatar ? 'Anderes Foto wählen' : 'Foto hinzufügen'}
+                    <input
+                      type="file" accept="image/*" hidden aria-labelledby="l-avatar"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (f) {
+                          try {
+                            up({ avatar: await squareAvatar(f) });
+                          } catch {
+                            /* nicht lesbares Bild */
+                          }
                         }
-                      }
-                    }}
-                  />
-                </label>
-                {draft.avatar && (
-                  <button type="button" className="btn btn-quiet" onClick={() => up({ avatar: undefined })}>
-                    Foto entfernen
-                  </button>
-                )}
+                      }}
+                    />
+                  </label>
+                  {draft.avatar && (
+                    <button type="button" className="btn btn-quiet btn-sm" onClick={() => up({ avatar: undefined })}>
+                      Entfernen
+                    </button>
+                  )}
+                </div>
               </div>
-            </Step>
-          )}
 
-          {id === 'consent' && (
-            <Step headRef={headRef} title="Fast geschafft" sub="Bitte lies und bestätige.">
-              <Summary
-                draft={draft}
-                onEdit={(s) => {
-                  setEditing(true);
-                  go(idx(s));
-                }}
-              />
-              <div className="stack-3">
-                <Consent checked={draft.consentAge} onChange={(v) => up({ consentAge: v })}>
+              <fieldset className="field consent-group" aria-describedby="e-consent">
+                <legend className="sr-only">Zustimmungen</legend>
+                <Consent id="f-consent" checked={draft.consentAge} onChange={(v) => up({ consentAge: v })}>
                   Ich bin mindestens {MIN_AGE} Jahre alt.
                 </Consent>
                 <Consent checked={draft.consentPrivacy} onChange={(v) => up({ consentPrivacy: v })}>
@@ -428,26 +394,30 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
                 <Consent checked={draft.consentTerms} onChange={(v) => up({ consentTerms: v })}>
                   Ich halte mich an die{' '}
                   <button type="button" className="link inline" onClick={() => setLegal('terms')}>
-                    Nutzungsbedingungen und Community-Regeln
-                  </button>
-                  .
+                    Nutzungsbedingungen
+                  </button>{' '}
+                  und Community-Regeln.
                 </Consent>
-              </div>
-              {showError && <p className="t-footnote danger">{error}</p>}
+                {show(pErr, 'consent') && (
+                  <span className="t-footnote danger" id="e-consent" role="alert">
+                    {show(pErr, 'consent')}
+                  </span>
+                )}
+              </fieldset>
             </Step>
           )}
 
           {id === 'code' && (
             <Step headRef={headRef} title="Schau in dein Postfach" sub={`Wir haben einen Code mit ${CODE_LENGTH} Ziffern an ${draft.email.trim()} geschickt.`}>
-              <Field label="Bestätigungscode" error={codeError ?? (showError ? error : undefined)}>
+              <Field id="code" label="Bestätigungscode" error={codeError}>
                 <input
-                  className="input input-lg code-input" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={CODE_LENGTH}
+                  id="f-code" className="input input-lg code-input" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={CODE_LENGTH}
                   value={codeInput}
                   onChange={(e) => {
                     setCodeError(undefined);
                     setCodeInput(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH));
                   }}
-                  aria-invalid={!!codeError}
+                  aria-invalid={!!codeError} aria-describedby="e-code"
                 />
               </Field>
               {code && (
@@ -459,22 +429,15 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
                 <button type="button" className="link" disabled={resendIn > 0} onClick={sendCode}>
                   {resendIn > 0 ? `Neuen Code in ${resendIn} s` : 'Neuen Code anfordern'}
                 </button>
-                <button
-                  type="button"
-                  className="link muted"
-                  onClick={() => {
-                    setEditing(true);
-                    go(idx('email'));
-                  }}
-                >
+                <button type="button" className="link muted" onClick={() => go(idx('access'))}>
                   E-Mail ändern
                 </button>
               </div>
             </Step>
           )}
 
-          {id === 'intro' && (
-            <Step headRef={headRef} title="So funktioniert Popstop">
+          {id === 'start' && (
+            <Step headRef={headRef} title={`Willkommen, @${normalized}!`} sub="So funktioniert Popstop. Ohne Standort gibt es keinen Check-in, erlaube ihn „beim Verwenden der App“.">
               <ul className="points">
                 {INTRO_POINTS.map((p) => (
                   <li key={p.title}>
@@ -488,26 +451,17 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
                   </li>
                 ))}
               </ul>
-            </Step>
-          )}
-
-          {id === 'location' && (
-            <Step headRef={headRef} title="Wo isst du Popcorn?" sub="Ohne Standort gibt es keinen Check-in. Erlaube ihn „beim Verwenden der App“." art={<Icon name="pin" size={64} />}>
               <p className="t-footnote muted">Nach Mitteilungen fragen wir erst nach deinem ersten Check-in.</p>
             </Step>
-          )}
-
-          {id === 'done' && (
-            <Step headRef={headRef} title={`Willkommen, @${normalizeUsername(draft.username)}!`} sub="Dein Konto steht. Jetzt fehlt nur noch Popcorn." art={<Mark size={72} color="var(--ink)" />} />
           )}
         </div>
 
         <div className="wizard-actions">
-          <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>
+          <button type="submit" className="btn btn-primary btn-lg" disabled={busy || wantNext}>
             {primaryLabel[id]}
           </button>
-          {id === 'location' && (
-            <button type="button" className="btn btn-quiet" onClick={() => go(step + 1)}>
+          {id === 'start' && (
+            <button type="button" className="btn btn-quiet" onClick={finish} disabled={busy}>
               Später
             </button>
           )}
@@ -521,14 +475,9 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
   );
 }
 
-function Step({ title, sub, art, children, headRef }: { title: string; sub?: string; art?: ReactNode; children?: ReactNode; headRef: React.RefObject<HTMLHeadingElement> }) {
+function Step({ title, sub, children, headRef }: { title: string; sub?: string; children?: ReactNode; headRef: React.RefObject<HTMLHeadingElement> }) {
   return (
     <div className="stack-6">
-      {art && (
-        <div className="wizard-art" aria-hidden="true">
-          {art}
-        </div>
-      )}
       <div className="stack-3">
         <h1 className="t-title-1" tabIndex={-1} ref={headRef}>
           {title}
@@ -540,24 +489,32 @@ function Step({ title, sub, art, children, headRef }: { title: string; sub?: str
   );
 }
 
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+/** Ein Feld mit Beschriftung, Hinweis und Fehler. Das Eingabefeld hat die id „f-<id>“. */
+function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: string; error?: string; children: ReactNode }) {
   return (
-    <label className="field">
-      <span className="t-headline">{label}</span>
+    <div className="field">
+      <label className="t-headline" htmlFor={`f-${id}`}>
+        {label}
+      </label>
+      {hint && (
+        <span className="t-footnote muted field-hint" id={`h-${id}`}>
+          {hint}
+        </span>
+      )}
       {children}
       {error && (
-        <span className="t-footnote danger" role="alert">
+        <span className="t-footnote danger" id={`e-${id}`} role="alert">
           {error}
         </span>
       )}
-    </label>
+    </div>
   );
 }
 
-function Consent({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+function Consent({ id, checked, onChange, children }: { id?: string; checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
   return (
     <label className={`consent${checked ? ' is-checked' : ''}`}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span className="t-subhead">{children}</span>
     </label>
   );
@@ -572,30 +529,5 @@ function CheckMark({ ok }: { ok: boolean }) {
         <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
       )}
     </svg>
-  );
-}
-
-function Summary({ draft, onEdit }: { draft: Draft; onEdit: (s: StepId) => void }) {
-  const rows: [string, string, StepId][] = [
-    ['E-Mail', draft.email.trim(), 'email'],
-    ['Benutzername', '@' + normalizeUsername(draft.username), 'username'],
-    ['Name', `${draft.firstName} ${draft.lastName}`.trim(), 'name'],
-    ['Geburtsdatum', draft.birth ? new Date(draft.birth + 'T00:00:00').toLocaleDateString('de-DE') : '', 'birth'],
-    ['Stadt', draft.city, 'city'],
-  ];
-  return (
-    <ul className="list card">
-      {rows.map(([l, v, s]) => (
-        <li key={l} className="row">
-          <span className="grow">
-            <span className="t-footnote muted block">{l}</span>
-            <span className="t-body">{v}</span>
-          </span>
-          <button type="button" className="link" onClick={() => onEdit(s)} aria-label={`${l} ändern`}>
-            Ändern
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }
