@@ -42,8 +42,6 @@ const STEPS: { id: StepId; phase: Phase }[] = [
   { id: 'code', phase: 'Bestätigen' },
   { id: 'finish', phase: 'Abschluss' },
 ];
-export const WIZARD_STEPS = 5; // der fünfte Schritt („Los geht's“) ist das Onboarding nach dem Anlegen
-const idx = (id: StepId) => STEPS.findIndex((s) => s.id === id);
 
 // Der Entwurf (ohne Passwort und Code) übersteht ein Neuladen. Danach geht es wieder bei Schritt 1 los,
 // die Angaben sind schon ausgefüllt, nur das Passwort muss neu eingegeben werden.
@@ -81,7 +79,9 @@ type UsernameState = { status: 'idle' | 'checking' | 'free' | 'taken' | 'invalid
 export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resume?: { email: string } }) {
   const [draft, setDraft] = useState<Draft>(() => (resume ? { ...loadDraft(), email: resume.email } : loadDraft()));
   const [step, setStep] = useState(resume ? 1 : 0);
-  const [verified, setVerified] = useState(Boolean(resume)); // schon angemeldet: kein Code nötig
+  const [verified, setVerified] = useState(Boolean(resume)); // schon angemeldet
+  // Ohne Bestätigungs-Mail (Vorschau, oder das Projekt verlangt keine) gibt es keinen Code-Schritt.
+  const [noCode, setNoCode] = useState(!AUTH_CONFIGURED || Boolean(resume));
   const [serverError, setServerError] = useState<string | undefined>();
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
   const [password, setPassword] = useState('');
@@ -98,12 +98,22 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
   const [now, setNow] = useState(Date.now());
   const headRef = useRef<HTMLHeadingElement>(null);
 
-  const id = STEPS[step].id;
-  const phase = STEPS[step].phase;
+  const steps = noCode ? STEPS.filter((x) => x.id !== 'code') : STEPS;
+  const total = steps.length + 1; // der letzte Schritt („Los geht's“) ist das Onboarding nach dem Anlegen
+  const idx = (sid: StepId) => steps.findIndex((x) => x.id === sid);
+  const id = steps[step].id;
+  const phase = steps[step].phase;
   const up = (p: Partial<Draft>) => setDraft((d) => ({ ...d, ...p }));
   const normalized = normalizeUsername(draft.username);
 
   useEffect(() => saveDraft(draft), [draft]);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('popstop:steps', String(total));
+    } catch {
+      /* ignore */
+    }
+  }, [total]);
   useEffect(() => {
     setAttempted(false);
     // Hat der Schritt kein Eingabefeld mit Autofokus, hören Screenreader trotzdem den neuen Schritt.
@@ -208,16 +218,16 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
           setServerError(r.message);
           return fail('email');
         }
-        setVerified(r.verified); // das Projekt verlangt keine Bestätigung: ohne Code weiter
+        setVerified(r.verified);
+        setNoCode(r.verified); // das Projekt verlangt keine Bestätigung: kein Code-Schritt
       }
       return go(step + 1);
     }
     if (id === 'profile') {
       const bad = firstInvalid(pErr, PROFILE_ORDER);
       if (bad) return fail(bad);
-      if (verified) return go(idx('finish'));
-      if (!AUTH_CONFIGURED) await sendCode(); // mit Backend hat signUp() den Code schon verschickt
-      else setCode({ value: '', sentAt: Date.now() });
+      if (noCode) return go(idx('finish'));
+      setCode({ value: '', sentAt: Date.now() }); // signUp() hat den Code schon verschickt
       return go(step + 1);
     }
     if (id === 'code') {
@@ -267,7 +277,7 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
       }
       return;
     }
-    go(id === 'finish' && verified ? idx('profile') : step - 1); // der Code ist schon bestätigt
+    go(id === 'finish' && verified && !noCode ? idx('profile') : step - 1); // der Code ist schon bestätigt
   };
 
   const resendIn = code ? Math.max(0, RESEND_SECONDS - Math.floor((now - code.sentAt) / 1000)) : 0;
@@ -287,14 +297,14 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
         </button>
         <div className="wizard-progress">
           <div className="phases" aria-hidden="true">
-            {Array.from({ length: WIZARD_STEPS }, (_, i) => STEPS[i] ?? { id: 'start' }).map((s, i) => (
-              <span key={s.id} className={`phase${i === step ? ' is-current' : ''}`}>
+            {Array.from({ length: total }, (_, i) => i).map((i) => (
+              <span key={i} className={`phase${i === step ? ' is-current' : ''}`}>
                 <span style={{ width: i <= step ? '100%' : '0%' }} />
               </span>
             ))}
           </div>
           <span className="t-caption muted" aria-live="polite">
-            Schritt {step + 1} von {WIZARD_STEPS} · {phase}
+            Schritt {step + 1} von {total} · {phase}
           </span>
         </div>
         <span className="icon-btn" aria-hidden="true" />

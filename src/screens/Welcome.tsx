@@ -75,7 +75,14 @@ export function Welcome() {
 /** Schritt 5 von 5 nach dem Anlegen des Kontos (und Einführung im Demo-Modus): kurze Erklärung und Standort. */
 export function Onboarding() {
   const account = useStore((st) => st.account);
+  const demo = useStore((st) => st.demo);
   const [busy, setBusy] = useState(false);
+  let total = 5;
+  try {
+    total = Number(sessionStorage.getItem('popstop:steps')) || 5;
+  } catch {
+    /* ignore */
+  }
   const allow = async () => {
     setBusy(true);
     try {
@@ -92,13 +99,13 @@ export function Onboarding() {
         <span className="icon-btn" aria-hidden="true" />
         <div className="wizard-progress">
           <div className="phases" aria-hidden="true">
-            {[0, 1, 2, 3, 4].map((i) => (
+            {Array.from({ length: demo ? 1 : total }, (_, i) => i).map((i) => (
               <span key={i} className="phase">
                 <span style={{ width: '100%' }} />
               </span>
             ))}
           </div>
-          <span className="t-caption muted">Schritt 5 von 5 · Los geht's</span>
+          <span className="t-caption muted">{demo ? "Los geht's" : `Schritt ${total} von ${total} · Los geht's`}</span>
         </div>
         <span className="icon-btn" aria-hidden="true" />
       </header>

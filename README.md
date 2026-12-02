@@ -135,7 +135,7 @@ Ohne die Variablen läuft die App wie bisher als lokale Vorschau.
 **Was du einrichten musst**
 1. In GitHub unter Settings → Secrets and variables → Actions → *Variables*: `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` (anon, nie `service_role`).
 2. In Supabase unter Authentication → URL Configuration: *Site URL* und *Redirect URLs* auf die GitHub-Pages-Adresse der App setzen.
-3. Authentication → Emails: Vorlage „Confirm signup“ und „Reset password“ so ändern, dass der Code (`{{ .Token }}`) in der Mail steht, nicht nur der Link. Die Vorlagen gelten für das ganze Projekt, also auch für Tresenschicht.
+3. **Bestätigungs-Code, ja oder nein?** Die App kommt mit beidem zurecht. Schaltest du unter Authentication → Sign In / Providers → Email die Option *Confirm email* **aus**, legt die Registrierung das Konto sofort an, und der Code-Schritt entfällt (4 statt 5 Schritte). Die Einstellung gilt für das ganze Projekt, also auch für Tresenschicht. Ohne Bestätigung kann man sich mit einer fremden oder falsch getippten Adresse anmelden, und „Passwort vergessen“ erreicht dann nicht die richtige Person. Bleibt die Bestätigung an, müssen die Vorlagen „Confirm signup“ und „Reset password“ den Code (`{{ .Token }}`) enthalten, und *Email OTP Length* muss 6 sein.
 4. Für echten Mailversand einen eigenen SMTP-Anbieter eintragen (Authentication → SMTP). Der eingebaute Versand ist stark begrenzt.
 
 **Wichtig:** Angemeldet werden Konto und Profil. Die Plopp-Momente, Freunde und Badges liegen in der App noch **auf dem Gerät** (`localStorage`) und werden noch nicht mit der Datenbank abgeglichen. Auf einem zweiten Gerät beginnt man mit leerer Sammlung. Der Abgleich ist der nächste große Baustein.
