@@ -5,7 +5,7 @@ import { appUrl, getClient } from './supabase';
 
 export type AuthCode =
   | 'exists' | 'invalid_credentials' | 'not_confirmed' | 'bad_code' | 'rate_limit' | 'weak_password'
-  | 'username_taken' | 'invalid_username' | 'no_session' | 'network' | 'not_configured' | 'unknown';
+  | 'username_taken' | 'signup_blocked' | 'invalid_username' | 'no_session' | 'network' | 'not_configured' | 'unknown';
 
 export type AuthFailure = { ok: false; code: AuthCode; message: string };
 export type Result<T extends object = object> = ({ ok: true } & T) | AuthFailure;
@@ -18,6 +18,7 @@ const MESSAGES: Record<AuthCode, string> = {
   rate_limit: 'Zu viele Anfragen. Warte ein paar Minuten und versuch es dann noch mal.',
   weak_password: 'Dieses Passwort ist zu schwach. Nimm ein längeres oder weniger häufiges.',
   username_taken: 'Dieser Benutzername ist schon vergeben.',
+  signup_blocked: 'Das Konto konnte nicht angelegt werden: Beim Speichern des neuen Kontos schlägt in der Datenbank eine Regel fehl (vermutlich ein Trigger auf auth.users aus einer anderen App im selben Projekt). Das muss in Supabase behoben werden.',
   invalid_username: 'Dieser Benutzername ist nicht erlaubt.',
   no_session: 'Du bist nicht angemeldet. Melde dich noch mal an.',
   network: 'Keine Verbindung zum Server. Prüf dein Netz und versuch es noch mal.',
@@ -54,6 +55,7 @@ function mapErrorBase(e: unknown): AuthFailure {
   const code = String(err?.code ?? '');
   const msg = String(err?.message ?? '');
   if (msg === 'not_configured') return fail('not_configured');
+  if (/database error saving new user/i.test(msg)) return fail('signup_blocked');
   if (err?.name === 'AuthRetryableFetchError' || e instanceof TypeError || err?.status === 0 || /failed to fetch|networkerror|load failed/i.test(msg)) return fail('network');
   // Datenbank-Fehler aus create_profile() und den Regeln
   if (msg === 'not_authenticated') return fail('no_session');
@@ -110,7 +112,7 @@ export async function usernameAvailable(name: string): Promise<boolean | null> {
 export function signUp(email: string, password: string): Promise<Result<{ verified: boolean }>> {
   return guarded(async () => {
     const c = await getClient();
-    const { data, error } = await c.auth.signUp({ email: normalizeEmail(email), password, options: { emailRedirectTo: appUrl() } });
+    const { data, error } = await c.auth.signUp({ email: normalizeEmail(email), password, options: { emailRedirectTo: appUrl(), data: { app: 'popstop' } } });
     if (error) return mapError(error);
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return fail('exists');
     return { ok: true, verified: Boolean(data.session) };
