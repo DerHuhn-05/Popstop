@@ -1,0 +1,259 @@
+// Anmeldung, Registrierung und Profil gegen Supabase. Jede Funktion liefert { ok: true, … } oder
+// { ok: false, code, message } mit deutscher Meldung, wirft nie.
+import type { Profile } from '../domain/types';
+import { appUrl, getClient } from './supabase';
+
+export type AuthCode =
+  | 'exists' | 'invalid_credentials' | 'not_confirmed' | 'bad_code' | 'rate_limit' | 'weak_password'
+  | 'username_taken' | 'too_young' | 'invalid_username' | 'no_session' | 'network' | 'not_configured' | 'unknown';
+
+export type AuthFailure = { ok: false; code: AuthCode; message: string };
+export type Result<T extends object = object> = ({ ok: true } & T) | AuthFailure;
+
+const MESSAGES: Record<AuthCode, string> = {
+  exists: 'Mit dieser E-Mail gibt es schon ein Konto, vielleicht bei einer anderen App im selben Projekt. Melde dich damit an.',
+  invalid_credentials: 'E-Mail oder Passwort stimmt nicht.',
+  not_confirmed: 'Diese E-Mail ist noch nicht bestätigt.',
+  bad_code: 'Der Code stimmt nicht oder ist abgelaufen. Fordere einen neuen an.',
+  rate_limit: 'Zu viele Anfragen. Warte ein paar Minuten und versuch es dann noch mal.',
+  weak_password: 'Dieses Passwort ist zu schwach. Nimm ein längeres oder weniger häufiges.',
+  username_taken: 'Dieser Benutzername ist schon vergeben.',
+  too_young: 'Popstop ist ab 16 Jahren.',
+  invalid_username: 'Dieser Benutzername ist nicht erlaubt.',
+  no_session: 'Du bist nicht angemeldet. Melde dich noch mal an.',
+  network: 'Keine Verbindung zum Server. Prüf dein Netz und versuch es noch mal.',
+  not_configured: 'Die Anmeldung ist in dieser Version nicht eingerichtet.',
+  unknown: 'Das hat nicht geklappt. Versuch es noch mal.',
+};
+
+export const fail = (code: AuthCode): AuthFailure => ({ ok: false, code, message: MESSAGES[code] });
+
+/** Supabase-Fehler (Auth, Datenbank, Netz) auf unsere Codes abbilden. */
+export function mapError(e: unknown): AuthFailure {
+  const err = e as { code?: string; status?: number; name?: string; message?: string } | null;
+  const code = String(err?.code ?? '');
+  const msg = String(err?.message ?? '');
+  if (msg === 'not_configured') return fail('not_configured');
+  if (err?.name === 'AuthRetryableFetchError' || e instanceof TypeError || err?.status === 0 || /failed to fetch|networkerror|load failed/i.test(msg)) return fail('network');
+  // Datenbank-Fehler aus create_profile() und den Regeln
+  if (msg === 'too_young') return fail('too_young');
+  if (msg === 'not_authenticated') return fail('no_session');
+  if (code === '23505' && /username/.test(msg)) return fail('username_taken');
+  if (code === '23514' || code === '22P02') return fail('invalid_username');
+  switch (code) {
+    case 'over_email_send_rate_limit':
+    case 'over_request_rate_limit':
+      return fail('rate_limit');
+    case 'invalid_credentials': return fail('invalid_credentials');
+    case 'email_not_confirmed': return fail('not_confirmed');
+    case 'otp_expired': return fail('bad_code');
+    case 'weak_password': return fail('weak_password');
+    case 'user_already_exists':
+    case 'email_exists':
+      return fail('exists');
+  }
+  if (err?.status === 429 || /rate limit/i.test(msg)) return fail('rate_limit');
+  if (/invalid login credentials/i.test(msg)) return fail('invalid_credentials');
+  if (/token has expired or is invalid|invalid token/i.test(msg)) return fail('bad_code');
+  if (/email not confirmed/i.test(msg)) return fail('not_confirmed');
+  return fail('unknown');
+}
+
+/** Führt einen Aufruf aus und macht aus jeder Ausnahme einen Fehler-Wert. */
+async function guarded<T extends object>(run: () => Promise<Result<T>>): Promise<Result<T>> {
+  try {
+    return await run();
+  } catch (e) {
+    return mapError(e);
+  }
+}
+
+export const normalizeEmail = (v: string) => v.trim().toLowerCase();
+
+// ---------- Registrierung ----------
+
+/** Ist der Benutzername frei? null, wenn es sich nicht klären lässt (dann nicht blockieren, der Server prüft beim Anlegen). */
+export async function usernameAvailable(name: string): Promise<boolean | null> {
+  try {
+    const c = await getClient();
+    const { data, error } = await c.rpc('username_available', { p_username: name });
+    return error || typeof data !== 'boolean' ? null : data;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Konto anlegen: Supabase schickt den Code per E-Mail. `verified: true`, wenn das Projekt keine Bestätigung verlangt
+ * (dann gibt es keine Mail und keinen Code). Gibt es die E-Mail schon (auch von einer anderen App im Projekt),
+ * meldet Supabase aus Datenschutzgründen keinen Fehler, sondern ein Konto ohne Identitäten: Das erkennen wir.
+ */
+export function signUp(email: string, password: string): Promise<Result<{ verified: boolean }>> {
+  return guarded(async () => {
+    const c = await getClient();
+    const { data, error } = await c.auth.signUp({ email: normalizeEmail(email), password, options: { emailRedirectTo: appUrl() } });
+    if (error) return mapError(error);
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return fail('exists');
+    return { ok: true, verified: Boolean(data.session) };
+  });
+}
+
+export function resendSignupCode(email: string): Promise<Result> {
+  return guarded(async () => {
+    const c = await getClient();
+    const { error } = await c.auth.resend({ type: 'signup', email: normalizeEmail(email), options: { emailRedirectTo: appUrl() } });
+    return error ? mapError(error) : { ok: true };
+  });
+}
+
+/** Code aus der Bestätigungs-Mail prüfen. Danach ist man angemeldet. */
+export function verifySignupCode(email: string, token: string): Promise<Result> {
+  return guarded(async () => {
+    const c = await getClient();
+    const { data, error } = await c.auth.verifyOtp({ email: normalizeEmail(email), token: token.trim(), type: 'signup' });
+    if (error) return mapError(error);
+    return data.session ? { ok: true } : fail('bad_code');
+  });
+}
+
+// ---------- Anmelden, Abmelden, Passwort vergessen ----------
+
+export function signIn(email: string, password: string): Promise<Result> {
+  return guarded(async () => {
+    const c = await getClient();
+    const { error } = await c.auth.signInWithPassword({ email: normalizeEmail(email), password });
+    return error ? mapError(error) : { ok: true };
+  });
+}
+
+export async function signOut(): Promise<void> {
+  try {
+    const c = await getClient();
+    await c.auth.signOut();
+  } catch {
+    /* offline: die lokale Sitzung wird trotzdem gelöscht */
+  }
+}
+
+/** Schickt eine Mail mit Code. Supabase antwortet auch bei unbekannter Adresse mit Erfolg (kein Rückschluss auf Konten). */
+export function requestPasswordReset(email: string): Promise<Result> {
+  return guarded(async () => {
+    const c = await getClient();
+    const { error } = await c.auth.resetPasswordForEmail(normalizeEmail(email), { redirectTo: appUrl() });
+    return error ? mapError(error) : { ok: true };
+  });
+}
+
+/** Code aus der Mail „Passwort zurücksetzen“ prüfen und das neue Passwort setzen. Danach ist man angemeldet. */
+export function resetPasswordWithCode(email: string, token: string, newPassword: string): Promise<Result> {
+  return guarded(async () => {
+    const c = await getClient();
+    const verified = await c.auth.verifyOtp({ email: normalizeEmail(email), token: token.trim(), type: 'recovery' });
+    if (verified.error) return mapError(verified.error);
+    const { error } = await c.auth.updateUser({ password: newPassword });
+    return error ? mapError(error) : { ok: true };
+  });
+}
+
+/** Wer ist gerade angemeldet? null: niemand. */
+export async function currentUser(): Promise<Result<{ user: { id: string; email: string } | null }>> {
+  return guarded(async () => {
+    const c = await getClient();
+    const { data, error } = await c.auth.getSession();
+    if (error) return mapError(error);
+    const u = data.session?.user;
+    return { ok: true, user: u ? { id: u.id, email: u.email ?? '' } : null };
+  });
+}
+
+/** Meldet, wenn die Sitzung endet (abgelaufen, in einem anderen Tab abgemeldet). Gibt die Abmelde-Funktion zurück. */
+export async function onSignedOut(cb: () => void): Promise<() => void> {
+  try {
+    const c = await getClient();
+    const { data } = c.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') cb();
+    });
+    return () => data.subscription.unsubscribe();
+  } catch {
+    return () => {};
+  }
+}
+
+// ---------- Profil ----------
+
+type ProfileRow = { id: string; username: string; first_name: string; last_name: string; city: string; avatar_path: string | null };
+const toProfile = (r: ProfileRow): Profile => ({ id: r.id, username: r.username, firstName: r.first_name, lastName: r.last_name, city: r.city });
+
+async function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result));
+    fr.onerror = () => reject(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+
+/** Eigenes Profil laden, samt Profilbild (falls vorhanden). null: noch kein Popstop-Profil. */
+export function loadProfile(userId: string): Promise<Result<{ profile: Profile | null }>> {
+  return guarded(async () => {
+    const c = await getClient();
+    const { data, error } = await c.from('profiles').select('id, username, first_name, last_name, city, avatar_path').eq('id', userId).maybeSingle();
+    if (error) return mapError(error);
+    if (!data) return { ok: true, profile: null };
+    const profile = toProfile(data as ProfileRow);
+    const path = (data as ProfileRow).avatar_path;
+    if (path) {
+      try {
+        const file = await c.storage.from('popstop-avatars').download(path);
+        if (file.data) profile.avatar = await blobToDataUrl(file.data);
+      } catch {
+        /* ohne Bild weiter */
+      }
+    }
+    return { ok: true, profile };
+  });
+}
+
+export type NewProfile = { username: string; firstName: string; lastName: string; city: string; birth: string };
+
+/** Popstop-Profil anlegen (Funktion create_profile(), prüft Alter und Namen auf dem Server). */
+export function createProfile(p: NewProfile): Promise<Result<{ profile: Profile }>> {
+  return guarded(async () => {
+    const c = await getClient();
+    const { data, error } = await c.rpc('create_profile', {
+      p_username: p.username, p_first_name: p.firstName, p_last_name: p.lastName, p_city: p.city, p_birth: p.birth,
+    });
+    if (error) return mapError(error);
+    return { ok: true, profile: toProfile(data as ProfileRow) };
+  });
+}
+
+/** Profilbild hochladen (Ordner = eigene ID) und im Profil eintragen. */
+export function uploadAvatar(userId: string, dataUrl: string): Promise<Result> {
+  return guarded(async () => {
+    const c = await getClient();
+    const blob = await (await fetch(dataUrl)).blob();
+    const path = `${userId}/avatar.jpg`;
+    const up = await c.storage.from('popstop-avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
+    if (up.error) return mapError(up.error);
+    const { error } = await c.from('profiles').update({ avatar_path: path }).eq('id', userId);
+    return error ? mapError(error) : { ok: true };
+  });
+}
+
+export function saveProfile(userId: string, p: { firstName: string; lastName: string; city: string }): Promise<Result> {
+  return guarded(async () => {
+    const c = await getClient();
+    const { error } = await c.from('profiles').update({ first_name: p.firstName, last_name: p.lastName, city: p.city }).eq('id', userId);
+    return error ? mapError(error) : { ok: true };
+  });
+}
+
+/** Alle Popstop-Daten löschen (nicht das Anmeldekonto, das auch andere Apps im Projekt nutzen können). */
+export function deleteMyData(): Promise<Result> {
+  return guarded(async () => {
+    const c = await getClient();
+    const { error } = await c.rpc('delete_my_data');
+    return error ? mapError(error) : { ok: true };
+  });
+}

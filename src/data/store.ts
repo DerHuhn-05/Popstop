@@ -35,6 +35,8 @@ export const HAS_BACKEND = false;
 export type State = {
   v: 1;
   account: Profile | null;
+  /** true: Das Konto liegt in der Datenbank (echte Anmeldung). Sessions, Freunde und Fotos liegen noch nur lokal. */
+  cloud: boolean;
   demo: boolean;
   onboarded: boolean;
   sessions: Session[];
@@ -57,6 +59,7 @@ const KEY = 'popstop:v1';
 const defaults = (): State => ({
   v: 1,
   account: null,
+  cloud: false,
   demo: false,
   onboarded: false,
   sessions: [],
@@ -167,6 +170,21 @@ export function updateProfile(p: Partial<Profile>) {
 
 export function logout() {
   set({ ...state, account: null });
+}
+
+/**
+ * Nach einer echten Anmeldung (Supabase). Gehört der lokale Speicher einer anderen Person (oder nur der Vorschau),
+ * wird er nicht übernommen: Beispieldaten und fremde Sessions haben in einem echten Konto nichts verloren.
+ */
+export function signInCloud(profile: Profile, email: string) {
+  const same = state.cloud && state.account?.id === profile.id;
+  const base: State = same ? state : { ...defaults(), settings: state.settings };
+  set({ ...base, cloud: true, demo: false, onboarded: true, account: { ...profile, email } });
+}
+
+/** Abmelden bei einem echten Konto: alle persönlichen Daten vom Gerät entfernen (nur die Ansicht bleibt). */
+export function signOutCloud() {
+  set({ ...defaults(), settings: state.settings });
 }
 
 /** Konto löschen: alle Daten sofort entfernen. */
@@ -295,6 +313,7 @@ export const userById = (id: string): Profile | undefined => ALL_DEMO_USERS.find
 
 /** Alle, die ich finden darf: nicht ich selbst, nicht gesperrt. */
 function findable(): Profile[] {
+  if (state.cloud) return []; // Beispielnutzer gibt es nur in der Vorschau
   return ALL_DEMO_USERS.filter((u) => u.username !== state.account?.username && !state.blocked.includes(u.id));
 }
 

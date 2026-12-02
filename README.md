@@ -94,6 +94,15 @@ Popstop legt alles ins eigene Schema `popstop` und ändert nichts in `public`, w
 - Einstellungen unter Authentication (E-Mail-Vorlagen, Weiterleitungs-URLs, Passwortregeln, Bestätigungspflicht) gelten für das ganze Projekt.
 - „Konto löschen“ in Popstop (`popstop.delete_my_data()`) entfernt nur die Popstop-Daten, nicht das Anmeldekonto.
 
+## Anmeldung mit Supabase (vorbereitet, noch nicht in der Oberfläche)
+
+`src/lib/supabase.ts` und `src/lib/auth.ts` sind die Anbindung für Registrieren, Code-Bestätigung, Anmelden, Passwort zurücksetzen und Profil (`create_profile`, Profilbild). `src/lib/session.ts` klärt nach dem Anmelden, ob schon ein Popstop-Profil existiert (ein Konto aus einer anderen App im selben Projekt hat noch keins). Alles bleibt **aus**, bis diese Build-Variablen gesetzt sind (GitHub: Settings → Secrets and variables → Actions → Variables):
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+Die Anmeldung ist unter einem eigenen Speicherschlüssel (`popstop-auth`) abgelegt, damit sie nicht mit einer anderen App unter derselben Adresse geteilt wird. Migration `0005` ergänzt die Namensprüfung vor der Anmeldung und sperrt reservierte Namen auch auf dem Server. Was noch fehlt: Anmelden- und „Passwort vergessen“-Bildschirme und der Wizard-Anschluss (bis dahin zeigt der Code-Schritt den Code als Vorschau an).
+
 ## Noch offen
 
 - App an Supabase anbinden (die Tabellen und Funktionen stehen, die App nutzt noch lokale Beispieldaten): Supabase-Auth (`signUp` und `verifyOtp` im Wizard; bis dahin zeigt der Code-Schritt den Code als Vorschau an), Anmelden mit bestehendem Konto, Passwort vergessen, Daten über das Schema in `supabase/migrations`, Ortsauflösung serverseitig.

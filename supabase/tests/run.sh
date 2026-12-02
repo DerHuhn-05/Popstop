@@ -22,6 +22,13 @@ elif echo "$err" | grep -q 'already exists'; then
 else
   echo "FEHLER: zweiter Lauf von 0004 brach aus anderem Grund ab: $err"; exit 1
 fi
+if err=$(psql -q -1 -v ON_ERROR_STOP=1 -f migrations/0005_popstop_signup.sql 2>&1 >/dev/null); then
+  echo "FEHLER: zweiter Lauf von 0005 hätte abbrechen müssen"; exit 1
+elif echo "$err" | grep -q 'already exists'; then
+  echo "zweiter Lauf von 0005 bricht ab (already exists): ok"
+else
+  echo "FEHLER: zweiter Lauf von 0005 brach aus anderem Grund ab: $err"; exit 1
+fi
 export PGDATABASE=popstop_test
 
 # Zweiter Lauf: muss in der Transaktion am ersten Befehl abbrechen, ohne etwas zu verändern.

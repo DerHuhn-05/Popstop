@@ -55,6 +55,7 @@ create table t.before as select t.fingerprint() fp;
 \i migrations/0002_popstop_places.sql
 \i migrations/0003_popstop_map.sql
 \i migrations/0004_popstop_social.sql
+\i migrations/0005_popstop_signup.sql
 
 -- Nutzer: Lea (L), Tim (T), Ana (A), Zed (Z, Admin), Fremd (F: nur Tresenschicht-Konto, kein Popstop-Profil),
 -- ab1 (U1) und a_1 (U2) für die Suche mit Sonderzeichen
@@ -92,7 +93,7 @@ insert into popstop.sessions (id, user_id, at, created_at, country_code, region,
 \set S3 'a0000000-0000-0000-0000-000000000003'
 
 \echo --- Tresenschicht bleibt unberührt
-select 'tresenschicht-unveraendert-nach-0001-bis-0004|' || (t.fingerprint() = (select fp from t.before));
+select 'tresenschicht-unveraendert-nach-0001-bis-0005|' || (t.fingerprint() = (select fp from t.before));
 select 'public-hat-nur-die-zwei-tresenschicht-tabellen|' || ((select count(*) from pg_class c where relnamespace = 'public'::regnamespace and relkind in ('r', 'v') and not exists (select 1 from pg_depend d where d.objid = c.oid and d.deptype = 'e')) = 2);
 select 'storage-nur-zwei-neue-buckets|' || ((select count(*) from storage.buckets where id like 'popstop-%') = 2 and (select count(*) from storage.buckets) = 3);
 select 'storage-regeln-mit-popstop-praefix|' || ((select count(*) from pg_policies where schemaname = 'storage' and policyname like 'popstop\_%') = 5);
@@ -327,6 +328,26 @@ select t.as_user(:'A') as _ \gset
 select 'nicht-freund-sieht-foto-nicht|' || (t.rows($$select * from storage.objects where bucket_id = 'popstop-photos'$$) = 0);
 select 'alle-mit-profil-sehen-profilbild|' || (t.rows($$select * from storage.objects where bucket_id = 'popstop-avatars'$$) = 1);
 select 'tresenschicht-storage-weiter-lesbar|' || (t.rows($$select * from storage.objects where bucket_id = 'tresenschicht'$$) = 1);
+
+\echo --- Registrierung (0005)
+reset role;
+select 'anon-hat-keine-tabellenrechte-in-popstop|' || ((select count(*) from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'popstop') = 0);
+set role anon;
+select 'anon-namenspruefung-frei|' || (popstop.username_available('freiername') and popstop.username_available(' @FreierName '));
+select 'anon-namenspruefung-vergeben|' || (not popstop.username_available('lea') and not popstop.username_available('@Lea') and not popstop.username_available(' TIM '));
+select 'anon-namenspruefung-reserviert-und-ungueltig|' || (not popstop.username_available('admin') and not popstop.username_available('Popstop') and not popstop.username_available('ab') and not popstop.username_available('.punkt') and not popstop.username_available('ende_') and not popstop.username_available('mit leer') and not popstop.username_available(null));
+select 'anon-darf-sonst-nichts|' || (not t.ok($$select * from popstop.search_users('li')$$) and not t.ok($$select popstop.request_friend('lea')$$) and not t.ok('select * from popstop.profiles') and not t.ok('select * from popstop.public_profiles') and not t.ok($$select popstop.create_profile('x1x', 'X', '', '', date '2000-01-01')$$));
+reset role;
+insert into auth.users (id, email) values ('88888888-8888-8888-8888-888888888888', 'neu@x');
+set role authenticated;
+select t.as_user('88888888-8888-8888-8888-888888888888') as _ \gset
+select 'reservierter-name-auch-serverseitig-abgelehnt|' || (not t.ok($$select popstop.create_profile('admin', 'A', '', '', date '2000-01-01')$$) and not t.ok($$select popstop.create_profile('Popstop', 'A', '', '', date '2000-01-01')$$));
+select 'name-mit-punkt-am-rand-abgelehnt|' || (not t.ok($$select popstop.create_profile('.neu', 'A', '', '', date '2000-01-01')$$) and not t.ok($$select popstop.create_profile('neu_', 'A', '', '', date '2000-01-01')$$));
+select 'vergebener-name-meldet-eindeutigkeit|' || (t.err($$select popstop.create_profile('lea', 'A', '', '', date '2000-01-01')$$) like '%profiles_username_key%');
+select 'gueltiges-profil-ok|' || ((select username from popstop.create_profile('Neu.Er', 'Neu', '', '', date '2000-01-01')) = 'neu.er');
+reset role;
+select 'name-danach-nicht-mehr-frei|' || (select not popstop.username_available('neu.er'));
+set role authenticated;
 
 \echo --- Konto löschen
 select t.as_user(:'T') as _ \gset
