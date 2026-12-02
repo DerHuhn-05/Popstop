@@ -10,6 +10,8 @@ import { Badges } from './screens/Badges';
 import { ProfileScreen } from './screens/Profile';
 import { Welcome, Onboarding } from './screens/Welcome';
 import { CheckInFlow, type FlowMode } from './screens/CheckInFlow';
+import { InviteSheet } from './screens/FriendRequests';
+import { captureInvite, clearInvite } from './lib/invite';
 
 type Tab = 'start' | 'collection' | 'friends' | 'badges' | 'profile';
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -36,6 +38,8 @@ export function App() {
   const [tab, setTab] = useState<Tab>('start');
   const [flow, setFlow] = useState<FlowMode | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [invite, setInvite] = useState<string | null>(() => captureInvite());
+  const openAsks = useStore((s) => s.requestsIn.length + s.tags.filter((t) => t.status === 'pending').length);
   const editing = useRef(false);
   const setEditing = useCallback((v: boolean) => {
     editing.current = v;
@@ -73,11 +77,26 @@ export function App() {
       <nav className="tabbar" aria-label="Hauptnavigation">
         {TABS.map((t) => (
           <button key={t.id} className={`tab${tab === t.id ? ' is-active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
-            <Icon name={t.icon} size={22} selected={tab === t.id} />
-            <span>{t.label}</span>
+            <span className="tab-icon">
+              <Icon name={t.icon} size={22} selected={tab === t.id} />
+              {t.id === 'friends' && openAsks > 0 && <span className="tab-badge" aria-hidden="true">{openAsks}</span>}
+            </span>
+            <span>
+              {t.label}
+              {t.id === 'friends' && openAsks > 0 && <span className="sr-only"> ({openAsks} offen)</span>}
+            </span>
           </button>
         ))}
       </nav>
+      {invite && (
+        <InviteSheet
+          username={invite}
+          onClose={() => {
+            clearInvite();
+            setInvite(null);
+          }}
+        />
+      )}
       {flow && <CheckInFlow mode={flow} onClose={() => setFlow(null)} onEditingChange={setEditing} onToast={setToast} />}
       {toast && <Toast onDone={closeToast}>{toast}</Toast>}
     </div>

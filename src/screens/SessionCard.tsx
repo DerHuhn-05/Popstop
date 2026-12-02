@@ -52,7 +52,12 @@ export function SessionCard({ session: s, author, children, onClick }: { session
           ))}
         </div>
       )}
-      {d.friends.length > 0 && <p className="t-footnote muted">mit {d.friends.map((f) => '@' + f).join(', ')}</p>}
+      {d.friends.length > 0 && (
+        <p className="t-footnote muted">
+          {author ? 'mit' : 'Markiert:'} {d.friends.map((f) => '@' + f).join(', ')}
+          {!author && ' (wartet auf Bestätigung)'}
+        </p>
+      )}
       {children}
     </Tag>
   );

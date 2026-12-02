@@ -9,7 +9,7 @@ import { squareAvatar } from '../lib/image';
 import { Icon } from '../components/Icon';
 import { locate, LOCATE_ERRORS } from '../lib/location';
 import { Legal, type LegalPage } from './Legal';
-import { DEMO_FRIENDS } from '../data/demo';
+import { userById } from '../data/store';
 
 const THEMES: [Theme, string][] = [
   ['system', 'System'],
@@ -150,7 +150,7 @@ export function ProfileScreen() {
               <ul className="list card">
                 {blocked.map((id) => (
                   <li key={id} className="row">
-                    <span className="grow">@{DEMO_FRIENDS.find((f) => f.id === id)?.username ?? id}</span>
+                    <span className="grow">@{userById(id)?.username ?? id}</span>
                     <button className="link" onClick={() => unblockUser(id)}>
                       Entsperren
                     </button>

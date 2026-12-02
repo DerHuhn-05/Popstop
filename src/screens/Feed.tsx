@@ -7,6 +7,7 @@ import { MapView } from '../components/map/MapView';
 import { Header, Empty, Chip, Sheet } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { SessionCard } from './SessionCard';
+import { FindFriends, RequestsSection } from './FriendRequests';
 
 const PAGE = 30;
 const NONE: string[] = [];
@@ -20,6 +21,7 @@ export function Feed() {
   const [page, setPage] = useState(1);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [shared, setShared] = useState(false);
+  const [finding, setFinding] = useState(false);
   const sorted = useMemo(() => [...sessions].sort((a, b) => b.at - a.at), [sessions]);
 
   const share = async () => {
@@ -36,8 +38,21 @@ export function Feed() {
 
   return (
     <main className="screen">
-      <Header title="Freunde" right={<button className="btn btn-secondary btn-sm" onClick={share}>Profil teilen</button>} />
-      {shared && <p className="t-footnote success">Link zum Profil ist bereit.</p>}
+      <Header title="Freunde" />
+      <div className="friend-actions">
+        <button className="btn btn-primary btn-sm" onClick={() => setFinding(true)}>
+          <Icon name="friends" size={18} /> Freunde finden
+        </button>
+        <button className="btn btn-secondary btn-sm" onClick={share}>
+          <Icon name="share" size={18} /> Profil teilen
+        </button>
+      </div>
+      {shared && (
+        <p className="t-footnote success" role="status">
+          Der Link „Füg mich hinzu: @{account?.username}“ ist kopiert oder geteilt.
+        </p>
+      )}
+      <RequestsSection />
       <div className="friend-row" aria-label="Deine Freunde">
         {friends.map((f) => (
           <button key={f.id} className="friend" onClick={() => setProfile(f)}>
@@ -60,6 +75,7 @@ export function Feed() {
           )}
         </div>
       )}
+      <FindFriends open={finding} onClose={() => setFinding(false)} />
       <Sheet open={!!profile} onClose={() => setProfile(null)} title="Profil">
         {profile && <FriendProfile friend={profile} onDone={() => setProfile(null)} />}
       </Sheet>

@@ -370,3 +370,22 @@ details.card p { margin-top: var(--space-2); }
 .world-map .maplibregl-ctrl-attrib a { color: var(--ink-muted); }
 :root[data-theme="dark"] .world-map .maplibregl-ctrl-group button .maplibregl-ctrl-icon, :root[data-theme="dark"] .world-map .maplibregl-ctrl-attrib-button { filter: invert(1); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="contrast"]) .world-map .maplibregl-ctrl-group button .maplibregl-ctrl-icon, :root:not([data-theme="light"]):not([data-theme="contrast"]) .world-map .maplibregl-ctrl-attrib-button { filter: invert(1); } }
+
+/* ---------- Freunde: Suche, Anfragen, Markierungen ---------- */
+.friend-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.friend-actions .btn { gap: var(--space-2); }
+.request-actions { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+/* Anfragen und Markierungen: Text in voller Breite, die Knöpfe darunter */
+.request-row.stacked { display: grid; grid-template-columns: auto 1fr; align-items: start; column-gap: var(--space-3); row-gap: var(--space-2); }
+.request-row.stacked .avatar { margin-top: 2px; }
+.request-row.stacked .request-actions { grid-column: 2; }
+.inline-icon { display: inline-flex; align-items: center; gap: var(--space-1); }
+.note-ok { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--butter-soft); color: var(--ink); }
+.invite-banner { padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--ultra-soft); color: var(--ink); }
+.tab { position: relative; }
+.tab-icon { position: relative; display: inline-flex; }
+.tab-badge { position: absolute; top: -6px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--ultra); color: var(--on-ultra); font: 700 11px/18px var(--font-numeric); text-align: center; box-shadow: 0 0 0 2px var(--ink); }
+.tab.is-active .tab-badge { box-shadow: 0 0 0 2px var(--butter); }
+:root[data-theme="dark"] .tab-badge { box-shadow: 0 0 0 2px var(--surface); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="contrast"]) .tab-badge { box-shadow: 0 0 0 2px var(--surface); } }
+input[type="search"]::-webkit-search-cancel-button { display: none; }

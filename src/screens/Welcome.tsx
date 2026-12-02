@@ -6,6 +6,7 @@ import { Sheet } from '../components/ui';
 import { getPosition } from '../lib/location';
 import { SignupWizard } from './signup/SignupWizard';
 import { INTRO_POINTS } from './signup/points';
+import { peekInvite } from '../lib/invite';
 
 export function Welcome() {
   const [mode, setMode] = useState<'start' | 'register'>(() => {
@@ -24,6 +25,11 @@ export function Welcome() {
       </div>
       <h1 className="wordmark-xl">Popstop</h1>
       <p className="t-body muted">Popcorn sammeln, überall auf der Welt.</p>
+      {peekInvite() && (
+        <p className="invite-banner t-subhead" role="status">
+          <strong>@{peekInvite()}</strong> hat dich zu Popstop eingeladen. Leg ein Konto an, dann kannst du die Anfrage schicken.
+        </p>
+      )}
       <div className="stack-3 welcome-actions">
         <button className="btn btn-primary btn-lg" onClick={() => setMode('register')}>
           Konto anlegen

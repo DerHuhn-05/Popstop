@@ -18,6 +18,17 @@ npm run build    # PWA nach dist/ (für GitHub Pages)
 
 `.github/workflows/deploy.yml` baut die App bei jedem Push und veröffentlicht `dist/`. **Einmalig nötig:** im Repo unter *Settings → Pages → Build and deployment → Source* „GitHub Actions“ wählen. Steht dort „Deploy from a branch“, liefert Pages die Quelldateien aus; `index.html` lädt dann `/src/main.tsx`, das der Browser nicht ausführen kann, und die Seite bleibt leer.
 
+## Freunde, Markierungen, Meldungen (Migration 0004)
+
+- **Suche und Anfragen:** `search_users()` findet nur den Anfang eines Benutzernamens (ab 2 Zeichen, höchstens 20 Treffer, keine Namen oder Städte). Anfragen laufen über `request_friend()`, `respond_friend()`, `cancel_request()` und `end_friendship()`; direkt in die Tabelle schreiben geht nicht. Höchstens 50 offene Anfragen. Hat die andere Seite schon angefragt, entsteht sofort die Freundschaft. Gesperrte sind nicht zu finden und sehen dieselbe Meldung wie bei einem unbekannten Namen.
+- **Link „Füg mich hinzu“:** `#add=benutzername` wird beim Start gemerkt (übersteht Konto anlegen und Einführung) und danach als Anfrage angeboten (`src/lib/invite.ts`).
+- **Gemeinsame Session:** `tag_friends()` markiert Freunde (nur eigene Session, höchstens 10, bis 24 Std. nach dem Popcorn). Die Markierten sehen eine Anfrage; `respond_tag()` legt bei „Übernehmen“ die Session als Nachtrag für sie an (Ort und Zeit des Originals, ohne Badge für neue Länder, keine Sperre). Freunde sehen nur bestätigte Markierungen.
+- **Meldungen:** `report_content()` für Sessions und Kommentare, Prüfbereich nur für Admins (`admin_reports()`, `resolve_report()`). Admins trägst du im SQL Editor ein: `insert into popstop.admins values ('<user-id>');`. „Entfernen“ löscht Kommentare bzw. Fotos, Notiz und Anlass einer Session. **Die Bilddateien selbst bleiben im Storage** und müssen dort von Hand gelöscht werden (SQL löscht nur den Verweis); `admin_reports()` nennt die Pfade.
+- **Storage:** zwei private Buckets, `popstop-photos` (Fotos, 2 MB, nur du und deine Freunde) und `popstop-avatars` (Profilbilder, 512 KB, alle mit Popstop-Profil). Pfade: `<user-id>/<session-id>/<datei>` und `<user-id>/avatar.jpg`. Das sind die einzigen Dinge außerhalb von `popstop`: Buckets und Regeln auf `storage.objects` mit Präfix `popstop_`. Hat Tresenschicht eine Storage-Regel ohne `bucket_id`-Bedingung, würde sie auch hier greifen. Prüfen mit `select policyname, qual from pg_policies where schemaname = 'storage';`.
+- **Konto löschen:** `delete_my_data()` entfernt alle Popstop-Daten (Likes, Kommentare, Markierungen, Meldungen …) per Kaskade, **nicht** die Dateien im Storage und nicht das Anmeldekonto.
+- **Absicherung gegenüber Teil 1:** `are_friends()` verrät nur noch Beziehungen, an denen man selbst beteiligt ist (vorher ließen sich Freundschaften beliebiger Dritter abfragen), und `public_profiles` zeigt nur Nutzern mit Popstop-Profil etwas (vorher auch reinen Tresenschicht-Konten).
+- **Bekannte Lücken:** Wer abgelehnt wird, kann sofort wieder anfragen (dagegen hilft Sperren). Benutzernamen lassen sich über die Suche abgrasen, nicht aber über eine Liste. Es gibt keine Begrenzung der Anfragen pro Zeit.
+
 ## Karte
 
 Die Karte (Sammlung → Karte, Freundesprofil) nutzt keine fremden Kacheln: `public/data/countries.geojson` sind die Ländergrenzen aus Natural Earth 1:50m, vereinfacht auf 221 KB (`node scripts/build-map-data.mjs`). Gesammelte Länder in `butter`, Städte als `ultra`-Punkte, beim Herauszoomen mit Zahl zusammengefasst; Farben folgen hell, dunkel und hohem Kontrast. Gespeichert und gezeigt wird je Stadt nur ihr Mittelpunkt, nie die eigene Position. MapLibre lädt erst, wenn die Karte zu sehen ist.
@@ -52,7 +63,7 @@ Die App läuft im **Demo-Modus** ohne Backend: Konto, Sessions, Fotos und Einste
 | `src/screens/signup/` | Konto anlegen als Wizard: E-Mail, Passwort, Benutzername (Live-Prüfung), Name, Geburtsdatum (ab 16), Stadt, Profilbild, Zustimmung, Code, Einführung, Standort |
 | `src/domain/account.ts` | Prüfregeln für die Registrierung |
 | `src/legal.ts` | Impressum-Angaben zentral (vor dem Start ausfüllen) |
-| `supabase/migrations/` | `0001` Konten, Sessions, Freunde, Nachtrag, Zurücknehmen, „Nein“-Pause, Row Level Security · `0002` PostGIS, Orte, `check_in()` · `0003` Stadt je Session, Einwohnerzahl, bessere Ortswahl, `city_points()` für die Karte |
+| `supabase/migrations/` | `0001` Konten, Sessions, Freunde, Nachtrag, Zurücknehmen, „Nein“-Pause, Row Level Security · `0002` PostGIS, Orte, `check_in()` · `0003` Stadt je Session, Einwohnerzahl, bessere Ortswahl, `city_points()` für die Karte · `0004` Freunde finden und anfragen, Sperren, Likes, Reaktionen, Kommentare, Merkliste, Markierungen, Meldungen, Mitteilungseinstellungen, Speicher für Fotos und Profilbilder |
 | `supabase/tests/` | Test der Migration in einer nachgebauten Supabase-Umgebung mit vorhandener Tresenschicht (`run.sh`) |
 
 ## Regeln
@@ -72,7 +83,7 @@ Popstop legt alles ins eigene Schema `popstop` und ändert nichts in `public`, w
 
 **Einrichten**
 1. Vorher eine Sicherung ziehen (Dashboard → Database → Backups oder `pg_dump`).
-2. Im SQL Editor `0001_popstop_schema.sql`, `0002_popstop_places.sql` und `0003_popstop_map.sql` nacheinander ausführen, danach die Orte importieren (siehe oben). Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
+2. Im SQL Editor `0001_popstop_schema.sql`, `0002_popstop_places.sql` und `0003_popstop_map.sql` und `0004_popstop_social.sql` nacheinander ausführen, danach die Orte importieren (siehe oben). Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
 3. Unter Project Settings → API → *Exposed schemas* `popstop` hinzufügen. Ohne das erreicht die App das Schema nicht.
 4. In der App `createClient(url, key, { db: { schema: 'popstop' } })` verwenden.
 
@@ -85,6 +96,7 @@ Popstop legt alles ins eigene Schema `popstop` und ändert nichts in `public`, w
 
 ## Noch offen
 
-- Backend anbinden: Supabase-Auth (`signUp` und `verifyOtp` im Wizard; bis dahin zeigt der Code-Schritt den Code als Vorschau an), Anmelden mit bestehendem Konto, Passwort vergessen, Daten über das Schema in `supabase/migrations`, Ortsauflösung serverseitig.
-- Web Push, Freundschaftsanfragen per Suche, gemeinsame Session, Prüfbereich für Admins.
+- App an Supabase anbinden (die Tabellen und Funktionen stehen, die App nutzt noch lokale Beispieldaten): Supabase-Auth (`signUp` und `verifyOtp` im Wizard; bis dahin zeigt der Code-Schritt den Code als Vorschau an), Anmelden mit bestehendem Konto, Passwort vergessen, Daten über das Schema in `supabase/migrations`, Ortsauflösung serverseitig.
+- Web Push (Abo-Tabelle und Versand fehlen noch; die Einstellungen pro Art stehen in `notification_prefs`) und eine Mitteilungsliste in der App.
+- Oberfläche für den Prüfbereich (die Funktionen `admin_reports()` und `resolve_report()` stehen, Admins arbeiten bisher im SQL Editor) und für „Freunde markieren“ mit Bestätigung auf der Seite des Absenders (bisher nur als Auswahl im Formular).
 - Englische Sprache, Impressum-Angaben, rechtliche Prüfung.

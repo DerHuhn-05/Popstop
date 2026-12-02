@@ -7,7 +7,7 @@ import { cooldownLeft, noPauseUntil, canUndo, lateAllowed } from '../domain/rule
 import { newlyEarned, type BadgeDef } from '../domain/badges';
 import { noveltyOf, type Novelty } from '../domain/stats';
 import { uid } from '../lib/format';
-import { DEMO_FRIENDS, demoFriendSessions } from './demo';
+import { ALL_DEMO_USERS, DEMO_FRIENDS, allDemoSessions, demoFriendSessions } from './demo';
 
 export type Theme = 'system' | 'light' | 'dark' | 'contrast';
 
@@ -24,6 +24,14 @@ export type NotificationPrefs = {
 
 export type Comment = { id: string; userId: string; text: string; at: number };
 
+/** „friends“, „pending_out“ (ich habe angefragt), „pending_in“ (er/sie hat mich angefragt) oder „none“. */
+export type Relation = 'none' | 'pending_out' | 'pending_in' | 'friends';
+/** Ein Freund hat mich in seiner Session markiert (gemeinsame Session). */
+export type Tag = { sessionId: string; fromId: string; status: 'pending' | 'accepted' | 'declined' };
+
+/** Wird true, sobald die App an Supabase hängt. Bis dahin gibt es nur Beispielnutzer. */
+export const HAS_BACKEND = false;
+
 export type State = {
   v: 1;
   account: Profile | null;
@@ -39,6 +47,9 @@ export type State = {
   comments: Record<string, Comment[]>;
   wishlist: { key: string; label: string }[];
   blocked: string[];
+  requestsIn: string[]; // Nutzer-IDs, die mich angefragt haben
+  requestsOut: string[]; // Nutzer-IDs, die ich angefragt habe
+  tags: Tag[];
 };
 
 const KEY = 'popstop:v1';
@@ -61,6 +72,9 @@ const defaults = (): State => ({
   comments: {},
   wishlist: [],
   blocked: [],
+  requestsIn: [],
+  requestsOut: [],
+  tags: [],
 });
 
 function load(): State {
@@ -106,14 +120,23 @@ export function useStore<T>(select: (s: State) => T): T {
 
 // ---------- Konto ----------
 
+/** Beispieldaten für die Vorschau: drei Freunde, eine offene Anfrage von Mia, eine Markierung von Ana. */
+function seedSocial(now: number): Pick<State, 'friends' | 'friendSessions' | 'requestsIn' | 'requestsOut' | 'tags'> {
+  return {
+    friends: DEMO_FRIENDS,
+    friendSessions: demoFriendSessions(now),
+    requestsIn: ['u-mia'],
+    requestsOut: [],
+    tags: [{ sessionId: 'd1', fromId: 'f-ana', status: 'pending' }],
+  };
+}
+
 export function startDemo() {
-  const now = Date.now();
   set({
     ...state,
     demo: true,
     account: { id: 'me', username: 'du', firstName: 'Demo', lastName: '', city: '' },
-    friends: DEMO_FRIENDS,
-    friendSessions: demoFriendSessions(now),
+    ...seedSocial(Date.now()),
   });
 }
 
@@ -124,14 +147,13 @@ export function register(p: Omit<Profile, 'id'>, opts: { onboarded?: boolean } =
     demo: false,
     onboarded: opts.onboarded ?? state.onboarded,
     account: { ...p, id: 'me' },
-    friends: DEMO_FRIENDS,
-    friendSessions: demoFriendSessions(Date.now()),
+    ...seedSocial(Date.now()),
   });
 }
 
-/** Benutzernamen, die schon vergeben sind (im Demo-Modus: die Beispiel-Freunde). */
+/** Benutzernamen, die schon vergeben sind (in der Vorschau: die Beispielnutzer). */
 export function takenUsernames(): string[] {
-  return DEMO_FRIENDS.map((f) => f.username);
+  return ALL_DEMO_USERS.map((u) => u.username);
 }
 
 export function finishOnboarding() {
@@ -244,13 +266,129 @@ export function deleteComment(sessionId: string, commentId: string) {
   set({ ...state, comments: { ...state.comments, [sessionId]: (state.comments[sessionId] ?? []).filter((c) => c.id !== commentId) } });
 }
 
+/** Freundschaft beenden, ohne Benachrichtigung. Offene Markierungen dieses Freundes verfallen. */
 export function removeFriend(id: string) {
-  set({ ...state, friends: state.friends.filter((f) => f.id !== id), friendSessions: state.friendSessions.filter((s) => s.userId !== id) });
+  set({
+    ...state,
+    friends: state.friends.filter((f) => f.id !== id),
+    friendSessions: state.friendSessions.filter((s) => s.userId !== id),
+    tags: state.tags.filter((t) => !(t.fromId === id && t.status === 'pending')),
+  });
 }
 
 export function blockUser(id: string) {
   removeFriend(id);
-  set({ ...state, blocked: [...new Set([...state.blocked, id])] });
+  set({
+    ...state,
+    blocked: [...new Set([...state.blocked, id])],
+    requestsIn: state.requestsIn.filter((x) => x !== id),
+    requestsOut: state.requestsOut.filter((x) => x !== id),
+  });
+}
+
+// ---------- Freunde finden, Anfragen, gemeinsame Session ----------
+
+const MAX_PENDING_REQUESTS = 50;
+const normalizeName = (v: string) => v.trim().replace(/^@/, '').toLowerCase();
+
+export const userById = (id: string): Profile | undefined => ALL_DEMO_USERS.find((u) => u.id === id);
+
+/** Alle, die ich finden darf: nicht ich selbst, nicht gesperrt. */
+function findable(): Profile[] {
+  return ALL_DEMO_USERS.filter((u) => u.username !== state.account?.username && !state.blocked.includes(u.id));
+}
+
+export function relationOf(id: string): Relation {
+  if (state.friends.some((f) => f.id === id)) return 'friends';
+  if (state.requestsOut.includes(id)) return 'pending_out';
+  if (state.requestsIn.includes(id)) return 'pending_in';
+  return 'none';
+}
+
+/** Genau ein Benutzername, z. B. aus dem Einladungslink. */
+export function findUser(name: string): Profile | undefined {
+  const n = normalizeName(name);
+  return findable().find((u) => u.username === n);
+}
+
+/** Suche nach dem Anfang eines Benutzernamens: mindestens 2 Zeichen, höchstens 20 Treffer. */
+export function searchUsers(q: string): { user: Profile; relation: Relation }[] {
+  const t = normalizeName(q);
+  if (t.length < 2) return [];
+  return findable()
+    .filter((u) => u.username.startsWith(t))
+    .sort((a, b) => Number(b.username === t) - Number(a.username === t) || a.username.localeCompare(b.username))
+    .slice(0, 20)
+    .map((user) => ({ user, relation: relationOf(user.id) }));
+}
+
+function addFriend(id: string) {
+  const u = userById(id);
+  if (!u) return;
+  const have = new Set(state.friendSessions.map((s) => s.id));
+  set({
+    ...state,
+    friends: [...state.friends.filter((f) => f.id !== id), u],
+    friendSessions: [...state.friendSessions, ...allDemoSessions(Date.now()).filter((s) => s.userId === id && !have.has(s.id))],
+    requestsIn: state.requestsIn.filter((x) => x !== id),
+    requestsOut: state.requestsOut.filter((x) => x !== id),
+  });
+}
+
+export type RequestResult = { ok: true; relation: Relation } | { ok: false; reason: 'not_found' | 'self' | 'too_many' };
+
+/** Anfrage per Benutzername. Hat die andere Seite schon angefragt, sind beide Freunde. */
+export function requestFriend(username: string): RequestResult {
+  const n = normalizeName(username);
+  if (n === state.account?.username) return { ok: false, reason: 'self' };
+  const u = findUser(n);
+  if (!u) return { ok: false, reason: 'not_found' };
+  const rel = relationOf(u.id);
+  if (rel === 'friends' || rel === 'pending_out') return { ok: true, relation: rel };
+  if (rel === 'pending_in') {
+    addFriend(u.id);
+    return { ok: true, relation: 'friends' };
+  }
+  if (state.requestsOut.length >= MAX_PENDING_REQUESTS) return { ok: false, reason: 'too_many' };
+  set({ ...state, requestsOut: [...state.requestsOut, u.id] });
+  return { ok: true, relation: 'pending_out' };
+}
+
+/** Eine Anfrage an mich annehmen oder ablehnen. */
+export function respondFriend(id: string, accept: boolean) {
+  if (!state.requestsIn.includes(id)) return;
+  if (accept) addFriend(id);
+  else set({ ...state, requestsIn: state.requestsIn.filter((x) => x !== id) });
+}
+
+/** Eigene Anfrage zurückziehen. */
+export function cancelRequest(id: string) {
+  set({ ...state, requestsOut: state.requestsOut.filter((x) => x !== id) });
+}
+
+export type TagResult = { ok: true; session?: Session; badges: BadgeDef[] } | { ok: false; reason: 'none' | 'expired' };
+
+/**
+ * Markierung annehmen: legt die Session als Nachtrag an (Ort und Zeit des Originals, ohne GPS, ohne Badge-Wertung
+ * für neue Länder, löst keine Sperre aus). Nur bis 24 Std. nach dem Popcorn. Ablehnen: nichts wird angelegt.
+ */
+export function respondTag(sessionId: string, accept: boolean): TagResult {
+  const tag = state.tags.find((t) => t.sessionId === sessionId && t.status === 'pending');
+  if (!tag) return { ok: false, reason: 'none' };
+  const mark = (status: Tag['status']) => state.tags.map((t) => (t === tag ? { ...t, status } : t));
+  if (!accept) {
+    set({ ...state, tags: mark('declined') });
+    return { ok: true, badges: [] };
+  }
+  const src = state.friendSessions.find((s) => s.id === sessionId);
+  if (!src || !state.friends.some((f) => f.id === tag.fromId)) return { ok: false, reason: 'none' };
+  const now = Date.now();
+  if (!lateAllowed(src.at, now)) return { ok: false, reason: 'expired' };
+  const copy: Session = { id: uid(), userId: state.account?.id ?? 'me', at: src.at, createdAt: now, late: true, place: src.place, details: emptyDetails() };
+  const before = state.sessions;
+  const after = [copy, ...before];
+  set({ ...state, sessions: after, tags: mark('accepted') });
+  return { ok: true, session: copy, badges: newlyEarned(before, after) };
 }
 
 export function unblockUser(id: string) {
