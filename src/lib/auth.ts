@@ -121,6 +121,36 @@ export function signUp(email: string, password: string): Promise<Result<{ verifi
   });
 }
 
+/**
+ * Konto ohne Bestätigungs-Mail: Die Edge Function „popstop-signup“ legt es schon als bestätigt an, danach melden wir uns an.
+ * Gibt es die Funktion nicht (noch nicht bereitgestellt), läuft die normale Registrierung mit Code weiter.
+ */
+export function signUpInstant(email: string, password: string): Promise<Result<{ verified: boolean }>> {
+  return guarded(async () => {
+    const url = import.meta.env.VITE_SUPABASE_URL as string;
+    const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+    let res: Response | null = null;
+    try {
+      res = await fetch(`${url}/functions/v1/popstop-signup`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', apikey: key, authorization: `Bearer ${key}` },
+        body: JSON.stringify({ email: normalizeEmail(email), password }),
+      });
+    } catch {
+      res = null; // Funktion nicht erreichbar (z. B. Browser blockt): normale Registrierung versuchen
+    }
+    if (!res || res.status === 404 || res.status >= 500) return signUp(email, password);
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    if (res.status === 409) return fail('exists');
+    if (res.status === 429) return fail('rate_limit');
+    if (res.status === 400) return fail(body.error === 'weak_password' ? 'weak_password' : 'unknown');
+    if (!res.ok) return fail('unknown');
+    const signed = await signIn(email, password);
+    if (!signed.ok) return signed;
+    return { ok: true, verified: true };
+  });
+}
+
 export function resendSignupCode(email: string): Promise<Result> {
   return guarded(async () => {
     const c = await getClient();

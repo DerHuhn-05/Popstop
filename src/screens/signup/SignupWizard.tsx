@@ -7,7 +7,7 @@
 // Fehler erscheinen für alle Felder eines Schritts zusammen, der Fokus springt zum ersten. Das Konto entsteht erst in Schritt 4.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { register, showOnboarding, takenUsernames } from '../../data/store';
-import { createProfile, resendSignupCode, signUp, uploadAvatar, usernameAvailable, verifySignupCode } from '../../lib/auth';
+import { createProfile, resendSignupCode, signUpInstant, uploadAvatar, usernameAvailable, verifySignupCode } from '../../lib/auth';
 import { adoptSession } from '../../lib/session';
 import { AUTH_CONFIGURED } from '../../lib/supabase';
 import { CODE_LENGTH, RESEND_SECONDS, RESERVED_USERNAMES, USERNAME_MAX, newCode, normalizeUsername, passwordChecks, usernameError } from '../../domain/account';
@@ -212,7 +212,7 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
       if (AUTH_CONFIGURED) {
         setBusy(true);
         setServerError(undefined);
-        const r = await signUp(draft.email, password);
+        const r = await signUpInstant(draft.email, password);
         setBusy(false);
         if (!r.ok) {
           setServerError(r.message);
