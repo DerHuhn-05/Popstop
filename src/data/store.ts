@@ -52,6 +52,8 @@ export type State = {
   requestsIn: string[]; // Nutzer-IDs, die mich angefragt haben
   requestsOut: string[]; // Nutzer-IDs, die ich angefragt habe
   tags: Tag[];
+  /** Bekannte Nutzer bei echten Konten: Freunde, Anfragende, Suchtreffer (Namen für Anzeige und Suche). */
+  people: Profile[];
 };
 
 const KEY = 'popstop:v1';
@@ -78,6 +80,7 @@ const defaults = (): State => ({
   requestsIn: [],
   requestsOut: [],
   tags: [],
+  people: [],
 });
 
 function load(): State {
@@ -105,6 +108,39 @@ function set(next: State) {
     return;
   }
   listeners.forEach((l) => l());
+}
+
+/** Bei echten Konten: Änderung auch zum Server schicken (Modul wird erst bei Bedarf geladen). */
+function remote(run: (m: typeof import('../lib/sync')) => void) {
+  if (!state.cloud) return;
+  import('../lib/sync').then(run);
+}
+
+export type RemoteData = { sessions: Session[]; friendSessions: Session[]; friends: Profile[]; incoming: Profile[]; outgoing: Profile[]; blocked: Profile[] };
+
+const mergePeople = (...lists: Profile[][]): Profile[] => [...new Map(lists.flat().map((p) => [p.id, p])).values()];
+
+/** Stand vom Server übernehmen. Foto-Dateien bleiben vom Gerät (sie liegen noch nicht auf dem Server). */
+export function applyRemote(r: RemoteData) {
+  if (!state.cloud) return;
+  const photos = new Map(state.sessions.map((s) => [s.id, s.details.photos]));
+  const sessions = r.sessions.map((s) => ({ ...s, details: { ...s.details, photos: photos.get(s.id) ?? [] } }));
+  set({
+    ...state,
+    sessions,
+    friendSessions: r.friendSessions,
+    friends: r.friends,
+    requestsIn: r.incoming.map((p) => p.id),
+    requestsOut: r.outgoing.map((p) => p.id),
+    blocked: r.blocked.map((p) => p.id),
+    people: mergePeople(r.friends, r.incoming, r.outgoing, r.blocked, state.people),
+  });
+}
+
+/** Suchtreffer und andere bekannte Nutzer merken. */
+export function addPeople(list: Profile[]) {
+  if (!state.cloud || !list.length) return;
+  set({ ...state, people: mergePeople(list, state.people) });
 }
 
 export function getState(): State {
@@ -225,7 +261,7 @@ export function checkIn(input: { place: Place; accuracy?: number; late?: boolean
     if (wait > 0) return { ok: false, reason: 'cooldown', waitMs: wait };
   }
   const session: Session = {
-    id: uid(),
+    id: state.cloud ? crypto.randomUUID() : uid(),
     userId: state.account?.id ?? 'me',
     at,
     createdAt: now,
@@ -237,6 +273,7 @@ export function checkIn(input: { place: Place; accuracy?: number; late?: boolean
   const before = state.sessions;
   const after = [session, ...before];
   set({ ...state, sessions: after, prompt: {} });
+  remote((m) => m.pushCheckIn(session));
   return { ok: true, session, novelty: noveltyOf(before, session), badges: newlyEarned(before, after) };
 }
 
@@ -244,6 +281,7 @@ export function updateDetails(id: string, details: SessionDetails): BadgeDef[] {
   const before = state.sessions;
   const after = before.map((s) => (s.id === id ? { ...s, details } : s));
   set({ ...state, sessions: after });
+  remote((m) => m.pushDetails(id, details));
   return newlyEarned(before, after);
 }
 
@@ -251,15 +289,18 @@ export function undoCheckIn(id: string): boolean {
   const s = state.sessions.find((x) => x.id === id);
   if (!s || !canUndo(s, Date.now())) return false;
   set({ ...state, sessions: state.sessions.filter((x) => x.id !== id) });
+  remote((m) => m.pushUndo(id));
   return true;
 }
 
 export function deleteSession(id: string) {
   set({ ...state, sessions: state.sessions.filter((x) => x.id !== id) });
+  remote((m) => m.pushDelete(id));
 }
 
 export function sayNo() {
   set({ ...state, prompt: { noUntil: noPauseUntil(Date.now()) } });
+  remote((m) => m.pushSayNo());
 }
 
 // ---------- Freunde & Feed ----------
@@ -291,6 +332,7 @@ export function deleteComment(sessionId: string, commentId: string) {
 
 /** Freundschaft beenden, ohne Benachrichtigung. Offene Markierungen dieses Freundes verfallen. */
 export function removeFriend(id: string) {
+  remote((m) => m.pushEndFriendship(id));
   set({
     ...state,
     friends: state.friends.filter((f) => f.id !== id),
@@ -300,7 +342,13 @@ export function removeFriend(id: string) {
 }
 
 export function blockUser(id: string) {
-  removeFriend(id);
+  remote((m) => m.pushBlock(id));
+  set({
+    ...state,
+    friends: state.friends.filter((f) => f.id !== id),
+    friendSessions: state.friendSessions.filter((s) => s.userId !== id),
+    tags: state.tags.filter((t) => !(t.fromId === id && t.status === 'pending')),
+  });
   set({
     ...state,
     blocked: [...new Set([...state.blocked, id])],
@@ -314,12 +362,12 @@ export function blockUser(id: string) {
 const MAX_PENDING_REQUESTS = 50;
 const normalizeName = (v: string) => v.trim().replace(/^@/, '').toLowerCase();
 
-export const userById = (id: string): Profile | undefined => ALL_DEMO_USERS.find((u) => u.id === id);
+export const userById = (id: string): Profile | undefined => state.people.find((u) => u.id === id) ?? ALL_DEMO_USERS.find((u) => u.id === id);
 
 /** Alle, die ich finden darf: nicht ich selbst, nicht gesperrt. */
 function findable(): Profile[] {
-  if (state.cloud) return []; // Beispielnutzer gibt es nur in der Vorschau
-  return ALL_DEMO_USERS.filter((u) => u.username !== state.account?.username && !state.blocked.includes(u.id));
+  const pool = state.cloud ? state.people : ALL_DEMO_USERS; // Beispielnutzer gibt es nur in der Vorschau
+  return pool.filter((u) => u.username !== state.account?.username && !state.blocked.includes(u.id));
 }
 
 export function relationOf(id: string): Relation {
@@ -332,6 +380,7 @@ export function relationOf(id: string): Relation {
 /** Genau ein Benutzername, z. B. aus dem Einladungslink. */
 export function findUser(name: string): Profile | undefined {
   const n = normalizeName(name);
+  if (state.cloud && n.length >= 2) remote((m) => void m.searchRemote(n));
   return findable().find((u) => u.username === n);
 }
 
@@ -339,6 +388,7 @@ export function findUser(name: string): Profile | undefined {
 export function searchUsers(q: string): { user: Profile; relation: Relation }[] {
   const t = normalizeName(q);
   if (t.length < 2) return [];
+  if (state.cloud) remote((m) => void m.searchRemote(t)); // Treffer kommen vom Server und füllen den Zwischenspeicher
   return findable()
     .filter((u) => u.username.startsWith(t))
     .sort((a, b) => Number(b.username === t) - Number(a.username === t) || a.username.localeCompare(b.username))
@@ -371,22 +421,26 @@ export function requestFriend(username: string): RequestResult {
   if (rel === 'friends' || rel === 'pending_out') return { ok: true, relation: rel };
   if (rel === 'pending_in') {
     addFriend(u.id);
+    remote((m) => m.pushRequest(u.username));
     return { ok: true, relation: 'friends' };
   }
   if (state.requestsOut.length >= MAX_PENDING_REQUESTS) return { ok: false, reason: 'too_many' };
   set({ ...state, requestsOut: [...state.requestsOut, u.id] });
+  remote((m) => m.pushRequest(u.username));
   return { ok: true, relation: 'pending_out' };
 }
 
 /** Eine Anfrage an mich annehmen oder ablehnen. */
 export function respondFriend(id: string, accept: boolean) {
   if (!state.requestsIn.includes(id)) return;
+  remote((m) => m.pushRespond(id, accept));
   if (accept) addFriend(id);
   else set({ ...state, requestsIn: state.requestsIn.filter((x) => x !== id) });
 }
 
 /** Eigene Anfrage zurückziehen. */
 export function cancelRequest(id: string) {
+  remote((m) => m.pushCancel(id));
   set({ ...state, requestsOut: state.requestsOut.filter((x) => x !== id) });
 }
 
@@ -416,6 +470,7 @@ export function respondTag(sessionId: string, accept: boolean): TagResult {
 }
 
 export function unblockUser(id: string) {
+  remote((m) => m.pushUnblock(id));
   set({ ...state, blocked: state.blocked.filter((x) => x !== id) });
 }
 

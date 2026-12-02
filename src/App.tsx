@@ -85,6 +85,22 @@ export function App() {
     return () => off();
   }, []);
 
+  // Echtes Konto: Stand vom Server laden (beim Start und wenn die App wieder sichtbar wird) und Fehler beim Speichern melden.
+  const cloud = useStore((st) => st.cloud);
+  useEffect(() => {
+    if (!cloud || !account) return;
+    const load = () => import('./lib/sync').then((m) => m.refresh());
+    const onVisible = () => document.visibilityState === 'visible' && load();
+    const onError = (e: Event) => setToast((e as CustomEvent<string>).detail);
+    load();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('popstop:sync-error', onError);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('popstop:sync-error', onError);
+    };
+  }, [cloud, account?.id]);
+
   const closeToast = useCallback(() => setToast(null), []);
 
   // Weicher Wechsel zwischen den Reitern: der Bildschirm blendet über, die Leiste bleibt stehen.

@@ -115,7 +115,7 @@ Popstop legt alles ins eigene Schema `popstop` und ändert nichts in `public`, w
 
 **Einrichten**
 1. Vorher eine Sicherung ziehen (Dashboard → Database → Backups oder `pg_dump`).
-2. Im SQL Editor `0001_popstop_schema.sql`, `0002_popstop_places.sql` und `0003_popstop_map.sql` und `0004_popstop_social.sql`, `0005_popstop_signup.sql`, `0006_popstop_no_age.sql` und `0007_popstop_push.sql` nacheinander ausführen, danach die Orte importieren (siehe oben). Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
+2. Im SQL Editor `0001_popstop_schema.sql`, `0002_popstop_places.sql` und `0003_popstop_map.sql` und `0004_popstop_social.sql`, `0005_popstop_signup.sql`, `0006_popstop_no_age.sql`, `0007_popstop_push.sql` und `0008_popstop_sync.sql` nacheinander ausführen, danach die Orte importieren (siehe oben). Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
 3. Unter Project Settings → API → *Exposed schemas* `popstop` hinzufügen. Ohne das erreicht die App das Schema nicht.
 4. In der App `createClient(url, key, { db: { schema: 'popstop' } })` verwenden.
 
@@ -140,11 +140,11 @@ Ohne die Variablen läuft die App wie bisher als lokale Vorschau.
 
 **Fehler „Database error saving new user“ beim Registrieren:** Ein Trigger auf `auth.users` (meist aus Tresenschicht, zum Beispiel `handle_new_user`) schlägt fehl, weil er ein Profil mit Pflichtfeldern anlegen will, die Popstop nicht mitschickt. Popstop schickt bei der Registrierung `app: 'popstop'` in den Metadaten mit (`raw_user_meta_data`). Der Trigger muss dann überspringen, zum Beispiel am Anfang seiner Funktion: `if new.raw_user_meta_data ->> 'app' = 'popstop' then return new; end if;`. Den Trigger findest du mit `select tgname, pg_get_functiondef(tgfoid) from pg_trigger where tgrelid = 'auth.users'::regclass and not tgisinternal;`.
 
-**Wichtig:** Angemeldet werden Konto und Profil. Die Plopp-Momente, Freunde und Badges liegen in der App noch **auf dem Gerät** (`localStorage`) und werden noch nicht mit der Datenbank abgeglichen. Auf einem zweiten Gerät beginnt man mit leerer Sammlung. Der Abgleich ist der nächste große Baustein.
+**Datenabgleich (Migration 0008, `src/lib/sync.ts`):** Bei echten Konten werden Plopp-Momente (anlegen, Nachtrag, Details, löschen, zurücknehmen), die „Nein“-Pause, Freunde, Anfragen und Sperren mit der Datenbank abgeglichen. Die App schreibt zuerst lokal und schickt die Änderung der Reihe nach zum Server, danach lädt sie Feed und Freunde neu (`feed()` und `friend_overview()`). Der Ort wird auf dem Gerät aufgelöst, der Server bekommt nur Land, Region, Stadt und den Stadtmittelpunkt, nie die eigene Position. **Noch nur auf dem Gerät:** Likes, Reaktionen, Kommentare, Markierungen, Wunschliste und die Foto-Dateien.
 
 ## Noch offen
 
-- **Daten abgleichen:** Plopp-Momente, Freunde, Likes, Badges und Wunschliste mit der Datenbank synchronisieren (Tabellen und Funktionen stehen, die App liest und schreibt noch lokal). Dazu gehört die Ortsauflösung auf dem Server.
-- **Mitteilungen testen:** Der Versand-Job (`popstop-send-push`) ist noch nie gelaufen. Eine Mitteilungsliste in der App fehlt.
-- Oberfläche für den Prüfbereich (die Funktionen `admin_reports()` und `resolve_report()` stehen, Admins arbeiten bisher im SQL Editor) und für „Freunde markieren“ mit Bestätigung auf der Seite des Absenders (bisher nur als Auswahl im Formular).
+- **Abgleich, zweite Etappe:** Likes, Reaktionen, Kommentare, Markierungen („Freunde markieren“), Wunschliste und Fotos (Upload in den Bucket `popstop-photos`) mit der Datenbank abgleichen. Dazu gehört die Mitteilungsliste in der App.
+- **Mitteilungen testen:** Der Versand-Job (`popstop-send-push`) ist noch nie gelaufen. Mit dem Abgleich der Plopp-Momente und Anfragen lösen die Webhooks jetzt aus.
+- Oberfläche für den Prüfbereich (die Funktionen `admin_reports()` und `resolve_report()` stehen, Admins arbeiten bisher im SQL Editor).
 - Englische Sprache, Impressum-Angaben, rechtliche Prüfung (ohne Mindestalter: Einwilligung der Eltern bei Kindern unter 16 nach DSGVO klären).
