@@ -126,6 +126,17 @@ export function signUp(email: string, password: string): Promise<Result<{ verifi
  * Konto ohne Bestätigungs-Mail: Die Edge Function „popstop-signup“ legt es schon als bestätigt an, danach melden wir uns an.
  * Gibt es die Funktion nicht oder schlägt sie fehl, meldet die App die Ursache, statt einen Code zu verlangen.
  */
+/**
+ * Adresse der Funktion. Im Editor angelegte Funktionen bekommen von Supabase einen eigenen Kurznamen in der Adresse
+ * (zum Beispiel clever-server), der vom angezeigten Namen abweicht. Darum lässt sich die Adresse über die Variable
+ * VITE_SIGNUP_FUNCTION einstellen: entweder die ganze Adresse (aus der Liste kopiert) oder nur der Kurzname.
+ */
+function signupUrl(base: string): string {
+  const v = String(import.meta.env.VITE_SIGNUP_FUNCTION ?? '').trim();
+  if (/^https?:\/\//.test(v)) return v;
+  return `${base}/functions/v1/${v || 'popstop-signup'}`;
+}
+
 export function signUpInstant(email: string, password: string): Promise<Result<{ verified: boolean }>> {
   return guarded(async () => {
     const url = import.meta.env.VITE_SUPABASE_URL as string;
@@ -133,7 +144,7 @@ export function signUpInstant(email: string, password: string): Promise<Result<{
     let res: Response | null = null;
     let netErr = '';
     try {
-      res = await fetch(`${url}/functions/v1/popstop-signup`, {
+      res = await fetch(signupUrl(url), {
         method: 'POST',
         headers: { 'content-type': 'application/json', apikey: key, authorization: `Bearer ${key}` },
         body: JSON.stringify({ email: normalizeEmail(email), password }),
@@ -147,7 +158,7 @@ export function signUpInstant(email: string, password: string): Promise<Result<{
       console.error('[popstop signup] nicht erreichbar', netErr);
       return unavailable(`Funktion nicht erreichbar: ${netErr || 'Netzwerk oder CORS'}. In Supabase muss „Verify JWT“ der Funktion aus sein`);
     }
-    if (res.status === 404) return unavailable('Status 404: Eine Funktion mit dem Namen popstop-signup gibt es in diesem Projekt nicht');
+    if (res.status === 404) return unavailable('Status 404: Unter dieser Adresse gibt es keine Funktion. Die Adresse steht in Supabase in der Liste der Edge Functions und kommt in die GitHub-Variable VITE_SIGNUP_FUNCTION');
     if (res.status === 401) return unavailable('Status 401: In Supabase muss „Verify JWT“ der Funktion aus sein');
     if (res.status === 403) return unavailable('Status 403: Die Adresse dieser Seite ist in der Funktion nicht erlaubt (POPSTOP_ALLOWED_ORIGINS)');
     if (res.status >= 500) {
