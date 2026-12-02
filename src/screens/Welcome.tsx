@@ -5,11 +5,13 @@ import { Legal, type LegalPage } from './Legal';
 import { Sheet } from '../components/ui';
 import { getPosition } from '../lib/location';
 import { SignupWizard } from './signup/SignupWizard';
+import { Login } from './Login';
+import { AUTH_CONFIGURED } from '../lib/supabase';
 import { INTRO_POINTS } from './signup/points';
 import { peekInvite } from '../lib/invite';
 
 export function Welcome() {
-  const [mode, setMode] = useState<'start' | 'register'>(() => {
+  const [mode, setMode] = useState<'start' | 'register' | 'login' | 'profile'>(() => {
     try {
       return sessionStorage.getItem('popstop:signup') ? 'register' : 'start';
     } catch {
@@ -17,7 +19,19 @@ export function Welcome() {
     }
   });
   const [legal, setLegal] = useState<LegalPage | null>(null);
+  const [resumeEmail, setResumeEmail] = useState('');
   if (mode === 'register') return <SignupWizard onCancel={() => setMode('start')} />;
+  if (mode === 'profile') return <SignupWizard resume={{ email: resumeEmail }} onCancel={() => setMode('start')} />;
+  if (mode === 'login')
+    return (
+      <Login
+        onCancel={() => setMode('start')}
+        onNeedsProfile={(email) => {
+          setResumeEmail(email);
+          setMode('profile');
+        }}
+      />
+    );
   return (
     <main className="welcome">
       <div className="welcome-art" aria-hidden="true">
@@ -34,7 +48,12 @@ export function Welcome() {
         <button className="btn btn-primary btn-lg" onClick={() => setMode('register')}>
           Konto anlegen
         </button>
-        <button className="btn btn-secondary" onClick={startDemo}>
+        {AUTH_CONFIGURED && (
+          <button className="btn btn-secondary" onClick={() => setMode('login')}>
+            Anmelden
+          </button>
+        )}
+        <button className="btn btn-quiet" onClick={startDemo}>
           Demo ohne Konto ausprobieren
         </button>
       </div>

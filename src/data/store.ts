@@ -163,6 +163,11 @@ export function finishOnboarding() {
   set({ ...state, onboarded: true });
 }
 
+/** Nach dem Anlegen eines echten Kontos: Schritt 5 („Los geht's“) noch zeigen. */
+export function showOnboarding() {
+  set({ ...state, onboarded: false });
+}
+
 export function updateProfile(p: Partial<Profile>) {
   if (!state.account) return;
   set({ ...state, account: { ...state.account, ...p } });

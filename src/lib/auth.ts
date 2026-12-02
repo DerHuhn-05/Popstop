@@ -255,3 +255,31 @@ export function deleteMyData(): Promise<Result> {
     return error ? mapError(error) : { ok: true };
   });
 }
+
+// ---------- Mitteilungen ----------
+
+/** Push-Abo dieses Geräts beim Server ablegen (damit der Versand-Job es findet). Der Tag zählt in der Zeitzone des Geräts. */
+export function savePushSubscription(userId: string, sub: PushSubscriptionJSON): Promise<Result> {
+  return guarded(async () => {
+    const keys = sub.keys;
+    if (!sub.endpoint || !keys?.p256dh || !keys.auth) return fail('unknown');
+    const c = await getClient();
+    const { error } = await c.from('push_subscriptions').upsert(
+      { user_id: userId, endpoint: sub.endpoint, p256dh: keys.p256dh, auth: keys.auth, tz_offset_min: -new Date().getTimezoneOffset() },
+      { onConflict: 'endpoint' },
+    );
+    return error ? mapError(error) : { ok: true };
+  });
+}
+
+/** Die drei Schalter (Anfrage, Freund isst Popcorn, Erinnerung) beim Server speichern. */
+export function saveNotificationPrefs(userId: string, p: { friendRequest: boolean; friendPopcorn: boolean; inactivity: boolean }): Promise<Result> {
+  return guarded(async () => {
+    const c = await getClient();
+    const { error } = await c.from('notification_prefs').upsert(
+      { user_id: userId, friend_request: p.friendRequest, friend_popcorn: p.friendPopcorn, inactivity: p.inactivity },
+      { onConflict: 'user_id' },
+    );
+    return error ? mapError(error) : { ok: true };
+  });
+}

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import {
-  deleteAccount, exportData, logout, setNotification, setTheme, unblockUser, updateProfile, useStore,
+  deleteAccount, exportData, getState, logout, setNotification, signOutCloud, setTheme, unblockUser, updateProfile, useStore,
   type Theme,
 } from '../data/store';
 import { ratingCounts, statsOf } from '../domain/stats';
 import { PostCard } from './PostCard';
 import { enablePush, pushState, type PushState } from '../lib/push';
+import { deleteMyData, saveNotificationPrefs, savePushSubscription, signOut } from '../lib/auth';
 import { Avatar, Empty, Header, Sheet, Toggle } from '../components/ui';
 import { squareAvatar } from '../lib/image';
 import { Icon } from '../components/Icon';
@@ -43,6 +44,32 @@ function SettingsScreen({ onBack }: { onBack: () => void }) {
   const blocked = useStore((s) => s.blocked);
   const [panel, setPanel] = useState<Panel>(null);
   const notifPerm = pushState();
+  const accountId = useStore((x) => x.account?.id);
+  const setPref = (k: 'friendRequest' | 'friendPopcorn' | 'inactivity', v: boolean) => {
+    setNotification(k, v);
+    const st = getState();
+    if (st.cloud && accountId) {
+      const n = st.settings.notifications;
+      saveNotificationPrefs(accountId, { friendRequest: n.friendRequest, friendPopcorn: n.friendPopcorn, inactivity: n.inactivity });
+    }
+  };
+
+  // Echtes Konto: auch beim Server abmelden bzw. dort löschen. Vorschau-Konto: nur lokal.
+  const doLogout = async () => {
+    if (getState().cloud) {
+      await signOut();
+      signOutCloud();
+    } else logout();
+  };
+  const doDelete = async () => {
+    if (!confirm('Konto löschen? Alle Plopp-Momente, Fotos und Badges werden sofort gelöscht.')) return;
+    if (getState().cloud) {
+      const r = await deleteMyData();
+      if (!r.ok) return alert(r.message);
+      await signOut();
+      signOutCloud();
+    } else deleteAccount();
+  };
 
   const download = () => {
     const blob = new Blob([exportData()], { type: 'application/json' });
@@ -99,9 +126,9 @@ function SettingsScreen({ onBack }: { onBack: () => void }) {
       <section className="stack-3">
         <h2 className="t-headline">Mitteilungen</h2>
         <div className="list card">
-          <Toggle label="Neue Freundschaftsanfrage" hint="Jemand will dich als Freund hinzufügen." checked={settings.notifications.friendRequest} onChange={(v) => setNotification('friendRequest', v)} />
-          <Toggle label="Freund isst Popcorn" hint="Ein Freund hat gerade geploppt." checked={settings.notifications.friendPopcorn} onChange={(v) => setNotification('friendPopcorn', v)} />
-          <Toggle label="Erinnerung" hint="Nur, wenn du seit mehr als 10 Tagen nicht geploppt hast, höchstens einmal in 14 Tagen." checked={settings.notifications.inactivity} onChange={(v) => setNotification('inactivity', v)} />
+          <Toggle label="Neue Freundschaftsanfrage" hint="Jemand will dich als Freund hinzufügen." checked={settings.notifications.friendRequest} onChange={(v) => setPref('friendRequest', v)} />
+          <Toggle label="Freund isst Popcorn" hint="Ein Freund hat gerade geploppt." checked={settings.notifications.friendPopcorn} onChange={(v) => setPref('friendPopcorn', v)} />
+          <Toggle label="Erinnerung" hint="Nur, wenn du seit mehr als 10 Tagen nicht geploppt hast, höchstens einmal in 14 Tagen." checked={settings.notifications.inactivity} onChange={(v) => setPref('inactivity', v)} />
         </div>
       </section>
 
@@ -117,15 +144,10 @@ function SettingsScreen({ onBack }: { onBack: () => void }) {
       </section>
 
       <div className="stack-3">
-        <button className="btn btn-secondary" onClick={logout}>
+        <button className="btn btn-secondary" onClick={doLogout}>
           Abmelden
         </button>
-        <button
-          className="btn btn-quiet danger"
-          onClick={() => {
-            if (confirm('Konto löschen? Alle Plopp-Momente, Fotos und Badges werden sofort gelöscht.')) deleteAccount();
-          }}
-        >
+        <button className="btn btn-quiet danger" onClick={doDelete}>
           Konto löschen
         </button>
       </div>
@@ -303,6 +325,8 @@ function NotifHelp() {
           onClick={async () => {
             const r = await enablePush();
             setState(r.ok ? 'granted' : r.reason);
+            const st = getState();
+            if (r.ok && st.cloud && st.account) await savePushSubscription(st.account.id, r.subscription);
           }}
         >
           Benachrichtigungen erlauben

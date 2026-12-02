@@ -13,6 +13,10 @@ import { Welcome, Onboarding } from './screens/Welcome';
 import { CheckInFlow, type FlowMode } from './screens/CheckInFlow';
 import { InviteSheet } from './screens/FriendRequests';
 import { captureInvite, clearInvite } from './lib/invite';
+import { restoreSession, watchSignOut } from './lib/session';
+import { AUTH_CONFIGURED } from './lib/supabase';
+import { SignupWizard } from './screens/signup/SignupWizard';
+import { signOut } from './lib/auth';
 
 type Tab = 'start' | 'collection' | 'friends' | 'badges' | 'profile';
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -36,6 +40,8 @@ export function App() {
   useTheme();
   const account = useStore((s) => s.account);
   const onboarded = useStore((s) => s.onboarded);
+  const [resume, setResume] = useState<string | null>(null); // angemeldet, aber noch kein Popstop-Profil
+  const [restoring, setRestoring] = useState(AUTH_CONFIGURED); // gespeicherte Sitzung prüfen, bevor etwas erscheint
   const [tab, setTab] = useState<Tab>('start');
   const [flow, setFlow] = useState<FlowMode | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -61,6 +67,17 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account?.id, onboarded]);
 
+  // Beim Start: gibt es eine gespeicherte Anmeldung? Und reagieren, wenn sie woanders endet.
+  useEffect(() => {
+    if (!AUTH_CONFIGURED) return;
+    let off = () => {};
+    restoreSession()
+      .then((r) => r.kind === 'needs_profile' && setResume(r.email))
+      .finally(() => setRestoring(false));
+    watchSignOut().then((f) => (off = f));
+    return () => off();
+  }, []);
+
   const closeToast = useCallback(() => setToast(null), []);
 
   // Weicher Wechsel zwischen den Reitern: der Bildschirm blendet über, die Leiste bleibt stehen.
@@ -72,6 +89,17 @@ export function App() {
     else setTab(t);
   };
 
+  if (restoring) return null;
+  if (!account && resume !== null)
+    return (
+      <SignupWizard
+        resume={{ email: resume }}
+        onCancel={() => {
+          signOut();
+          setResume(null);
+        }}
+      />
+    );
   if (!account) return <Welcome />;
   if (!onboarded) return <Onboarding />;
 

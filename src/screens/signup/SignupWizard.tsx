@@ -6,7 +6,10 @@
 //   5 Los geht's:  Einführung und Standort (Onboarding in Welcome.tsx)
 // Fehler erscheinen für alle Felder eines Schritts zusammen, der Fokus springt zum ersten. Das Konto entsteht erst in Schritt 4.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { register, takenUsernames } from '../../data/store';
+import { register, showOnboarding, takenUsernames } from '../../data/store';
+import { createProfile, resendSignupCode, signUp, uploadAvatar, usernameAvailable, verifySignupCode } from '../../lib/auth';
+import { adoptSession } from '../../lib/session';
+import { AUTH_CONFIGURED } from '../../lib/supabase';
 import { CODE_LENGTH, RESEND_SECONDS, RESERVED_USERNAMES, USERNAME_MAX, newCode, normalizeUsername, passwordChecks, usernameError } from '../../domain/account';
 import { ACCESS_ORDER, FINISH_ORDER, PROFILE_ORDER, accessErrors, finishErrors, firstInvalid, profileErrors } from '../../domain/signup';
 import { Icon } from '../../components/Icon';
@@ -71,9 +74,15 @@ function clearDraft() {
 
 type UsernameState = { status: 'idle' | 'checking' | 'free' | 'taken' | 'invalid'; for: string; msg?: string };
 
-export function SignupWizard({ onCancel }: { onCancel: () => void }) {
-  const [draft, setDraft] = useState<Draft>(loadDraft);
-  const [step, setStep] = useState(0);
+/**
+ * `resume`: Es gibt schon ein Anmeldekonto (zum Beispiel aus einer anderen App im selben Projekt), aber noch kein
+ * Popstop-Profil. Dann entfallen Zugang und Code, es geht bei „Über dich“ los.
+ */
+export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resume?: { email: string } }) {
+  const [draft, setDraft] = useState<Draft>(() => (resume ? { ...loadDraft(), email: resume.email } : loadDraft()));
+  const [step, setStep] = useState(resume ? 1 : 0);
+  const [verified, setVerified] = useState(Boolean(resume)); // schon angemeldet: kein Code nötig
+  const [serverError, setServerError] = useState<string | undefined>();
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
@@ -112,11 +121,17 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
     const err = usernameError(normalized);
     if (err) return setUname({ status: 'invalid', for: normalized, msg: err });
     setUname({ status: 'checking', for: normalized });
-    const t = setTimeout(() => {
-      const taken = [...RESERVED_USERNAMES, ...takenUsernames()].includes(normalized);
+    let stale = false;
+    const t = setTimeout(async () => {
+      let taken = [...RESERVED_USERNAMES, ...takenUsernames()].includes(normalized);
+      if (!taken && AUTH_CONFIGURED && verified) taken = (await usernameAvailable(normalized)) === false; // null (unklar): nicht blockieren
+      if (stale) return;
       setUname({ status: taken ? 'taken' : 'free', for: normalized, msg: taken ? `@${normalized} ist schon vergeben.` : undefined });
     }, 400);
-    return () => clearTimeout(t);
+    return () => {
+      stale = true;
+      clearTimeout(t);
+    };
   }, [normalized]);
 
   // Fehler je Feld. Sie erscheinen, sobald man in diesem Schritt einmal „Weiter“ getippt hat.
@@ -136,26 +151,47 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
     requestAnimationFrame(() => document.getElementById('f-' + key)?.focus());
   };
 
-  const sendCode = () => {
-    // Mit Backend: supabase.auth.signUp() verschickt den Code, verifyOtp() prüft ihn.
+  const sendCode = async () => {
+    if (AUTH_CONFIGURED) {
+      const r = await resendSignupCode(draft.email);
+      setCode({ value: '', sentAt: Date.now() });
+      setCodeInput('');
+      setCodeError(r.ok ? undefined : r.message);
+      setNow(Date.now());
+      return;
+    }
+    // Ohne Backend (Vorschau): der Code steht auf dem Bildschirm.
     setCode({ value: newCode(), sentAt: Date.now() });
     setCodeInput('');
     setCodeError(undefined);
     setNow(Date.now());
   };
 
-  const createAccount = () => {
-    register(
-      {
-        username: normalized,
-        firstName: draft.firstName.trim(),
-        lastName: draft.lastName.trim(),
-        city: draft.city.trim(),
-        avatar: draft.avatar,
-        email: draft.email.trim().toLowerCase(),
-      },
-      { onboarded: false },
-    );
+  const createAccount = async () => {
+    if (!AUTH_CONFIGURED) {
+      register(
+        { username: normalized, firstName: draft.firstName.trim(), lastName: draft.lastName.trim(), city: draft.city.trim(), avatar: draft.avatar, email: draft.email.trim().toLowerCase() },
+        { onboarded: false },
+      );
+      clearDraft();
+      return;
+    }
+    // Echtes Konto: Profil auf dem Server anlegen, Bild hochladen, dann wie nach einer Anmeldung übernehmen.
+    const made = await createProfile({ username: normalized, firstName: draft.firstName.trim(), lastName: draft.lastName.trim(), city: draft.city.trim() });
+    if (!made.ok) {
+      setBusy(false);
+      setServerError(made.message);
+      if (made.code === 'username_taken') setUname({ status: 'taken', for: normalized, msg: `@${normalized} ist schon vergeben.` });
+      return fail('username');
+    }
+    if (draft.avatar) await uploadAvatar(made.profile.id, draft.avatar); // ohne Bild weiter, wenn das nicht klappt
+    const adopted = await adoptSession();
+    setBusy(false);
+    if (adopted.kind !== 'signed_in') {
+      setServerError(adopted.kind === 'error' ? adopted.failure.message : 'Das hat nicht geklappt. Versuch es noch mal.');
+      return;
+    }
+    showOnboarding();
     clearDraft();
   };
 
@@ -163,18 +199,42 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
     if (id === 'access') {
       const bad = firstInvalid(aErr, ACCESS_ORDER);
       if (bad) return fail(bad);
+      if (AUTH_CONFIGURED) {
+        setBusy(true);
+        setServerError(undefined);
+        const r = await signUp(draft.email, password);
+        setBusy(false);
+        if (!r.ok) {
+          setServerError(r.message);
+          return fail('email');
+        }
+        setVerified(r.verified); // das Projekt verlangt keine Bestätigung: ohne Code weiter
+      }
       return go(step + 1);
     }
     if (id === 'profile') {
       const bad = firstInvalid(pErr, PROFILE_ORDER);
       if (bad) return fail(bad);
-      sendCode();
+      if (verified) return go(idx('finish'));
+      if (!AUTH_CONFIGURED) await sendCode(); // mit Backend hat signUp() den Code schon verschickt
+      else setCode({ value: '', sentAt: Date.now() });
       return go(step + 1);
     }
     if (id === 'code') {
       if (codeInput.length !== CODE_LENGTH) {
         setCodeError(`Gib die ${CODE_LENGTH} Ziffern aus der E-Mail ein.`);
         return document.getElementById('f-code')?.focus();
+      }
+      if (AUTH_CONFIGURED) {
+        setBusy(true);
+        const r = await verifySignupCode(draft.email, codeInput);
+        setBusy(false);
+        if (!r.ok) {
+          setCodeError(r.message);
+          return document.getElementById('f-code')?.focus();
+        }
+        setVerified(true);
+        return go(step + 1);
       }
       if (codeInput !== code?.value) {
         setCodeError('Der Code stimmt nicht. Prüf die E-Mail oder fordere einen neuen an.');
@@ -187,7 +247,8 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
     if (bad) return fail(bad === 'consent' ? 'consent' : bad);
     if (uname.status === 'checking' || uname.for !== normalized) return setWantNext(true);
     setBusy(true);
-    createAccount();
+    setServerError(undefined);
+    await createAccount();
   };
 
   // Hat man „Weiter“ getippt, während der Name noch geprüft wurde: sobald das Ergebnis da ist, weiter.
@@ -198,7 +259,7 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
   });
 
   const back = () => {
-    if (step === 0) {
+    if (step === 0 || (resume && step === 1)) {
       const dirty = Object.entries(draft).some(([k, v]) => v !== EMPTY[k as keyof Draft]);
       if (!dirty || confirm('Registrierung abbrechen? Deine Angaben gehen verloren.')) {
         clearDraft();
@@ -206,7 +267,7 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
       }
       return;
     }
-    go(step - 1);
+    go(id === 'finish' && verified ? idx('profile') : step - 1); // der Code ist schon bestätigt
   };
 
   const resendIn = code ? Math.max(0, RESEND_SECONDS - Math.floor((now - code.sentAt) / 1000)) : 0;
@@ -221,8 +282,8 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
   return (
     <div className="wizard">
       <header className="wizard-top">
-        <button type="button" className="icon-btn" onClick={back} aria-label={step === 0 ? 'Abbrechen' : 'Zurück'}>
-          <Icon name={step === 0 ? 'close' : 'back'} />
+        <button type="button" className="icon-btn" onClick={back} aria-label={step === 0 || (resume && step === 1) ? 'Abbrechen' : 'Zurück'}>
+          <Icon name={step === 0 || (resume && step === 1) ? 'close' : 'back'} />
         </button>
         <div className="wizard-progress">
           <div className="phases" aria-hidden="true">
@@ -251,7 +312,7 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
         <div className="wizard-body">
           {id === 'access' && (
             <Step headRef={headRef} title="Dein Zugang">
-              <Field id="email" label="E-Mail-Adresse" error={show(aErr, 'email')}>
+              <Field id="email" label="E-Mail-Adresse" error={show(aErr, 'email') ?? serverError}>
                 <input
                   id="f-email" className="input input-lg" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoFocus
                   value={draft.email} onChange={(e) => up({ email: e.target.value })} aria-invalid={!!show(aErr, 'email')} aria-describedby="e-email"
@@ -326,7 +387,7 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
                   aria-invalid={!!codeError} aria-describedby="e-code"
                 />
               </Field>
-              {code && (
+              {code && !AUTH_CONFIGURED && (
                 <p className="demo-box t-footnote">
                   Vorschau ohne Mailversand: Dein Code ist <strong className="t-counter">{code.value}</strong>.
                 </p>
@@ -418,6 +479,11 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
                   </span>
                 )}
               </fieldset>
+              {serverError && (
+                <p className="t-subhead danger" role="alert">
+                  {serverError}
+                </p>
+              )}
             </Step>
           )}
         </div>

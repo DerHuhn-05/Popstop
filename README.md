@@ -41,11 +41,27 @@ Fertig und getestet: Regel in `src/domain/push.ts` (Tests) und als SQL in `supab
 (`reminder_candidates`, `push_targets`, `log_push`, Tabellen `push_subscriptions` und `push_log`; Datenbanktests in `supabase/tests/social.sql`),
 Service Worker (`public/sw.js`, zeigt Mitteilungen) und Abo im Browser (`src/lib/push.ts`, braucht `VITE_VAPID_PUBLIC_KEY`).
 
-Noch zu bauen (Server): ein Versand-Job (zum Beispiel Supabase Edge Function mit der Bibliothek `web-push` und dem privaten VAPID-Schlüssel),
-der (a) bei neuer Zeile in `popstop.friendships` mit Status `pending` `push_targets('friend_request', absender, empfänger)` abfragt,
-(b) bei neuer Zeile in `popstop.sessions` `push_targets('friend_popcorn', nutzer)` abfragt und
-(c) einmal täglich (pg_cron) `reminder_candidates()` abfragt. Danach jeweils senden und `log_push(nutzer, art)` aufrufen.
-Die Abos legt die App noch nicht in `popstop.push_subscriptions` ab.
+Der Versand-Job liegt in `supabase/functions/send-push/index.ts` (Supabase Edge Function mit `web-push`). **Er ist geschrieben, aber noch nicht ausgeführt oder getestet**, weil hier weder Deno noch ein Supabase-Projekt zur Verfügung stand.
+
+**Was du einrichten musst**
+1. Schlüsselpaar erzeugen: `npx web-push generate-vapid-keys`.
+2. GitHub-Variable `VITE_VAPID_PUBLIC_KEY` = öffentlicher Schlüssel (kommt in den Build).
+3. Supabase-Secrets setzen (der private Schlüssel nie in GitHub oder in die App):
+   `supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:du@example.de PUSH_SECRET=<lange Zufallszeichenfolge>`
+4. Funktion bereitstellen: `supabase functions deploy send-push --no-verify-jwt`
+5. Zwei Database Webhooks (Dashboard → Database → Webhooks), Typ „Supabase Edge Functions“ oder HTTP-Request an `https://<projekt>.supabase.co/functions/v1/send-push` mit Kopfzeile `x-push-secret: <PUSH_SECRET>`:
+   Tabelle `popstop.friendships`, Ereignis INSERT, und Tabelle `popstop.sessions`, Ereignis INSERT.
+6. Die tägliche Erinnerung (Erweiterungen `pg_cron` und `pg_net` einschalten), im SQL Editor:
+   ```sql
+   select cron.schedule('popstop-erinnerung', '0 17 * * *', $$
+     select net.http_post(
+       url := 'https://<projekt>.supabase.co/functions/v1/send-push',
+       headers := jsonb_build_object('content-type', 'application/json', 'x-push-secret', '<PUSH_SECRET>'),
+       body := '{"kind":"reminders"}'::jsonb) $$);
+   ```
+7. Test: In der App angemeldet unter Einstellungen → Berechtigungen → Benachrichtigungen erlauben, dann mit einem zweiten Konto eine Freundschaftsanfrage schicken.
+
+Die Abos und die drei Schalter speichert die App beim Server, sobald man angemeldet ist.
 
 ## Karte
 
@@ -101,29 +117,34 @@ Popstop legt alles ins eigene Schema `popstop` und ändert nichts in `public`, w
 
 **Einrichten**
 1. Vorher eine Sicherung ziehen (Dashboard → Database → Backups oder `pg_dump`).
-2. Im SQL Editor `0001_popstop_schema.sql`, `0002_popstop_places.sql` und `0003_popstop_map.sql` und `0004_popstop_social.sql` nacheinander ausführen, danach die Orte importieren (siehe oben). Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
+2. Im SQL Editor `0001_popstop_schema.sql`, `0002_popstop_places.sql` und `0003_popstop_map.sql` und `0004_popstop_social.sql`, `0005_popstop_signup.sql`, `0006_popstop_no_age.sql` und `0007_popstop_push.sql` nacheinander ausführen, danach die Orte importieren (siehe oben). Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
 3. Unter Project Settings → API → *Exposed schemas* `popstop` hinzufügen. Ohne das erreicht die App das Schema nicht.
 4. In der App `createClient(url, key, { db: { schema: 'popstop' } })` verwenden.
 
 **Was trotzdem gemeinsam bleibt: die Anmeldung (`auth.users`)**
 - Dieselbe E-Mail und dasselbe Passwort melden sich in beiden Apps an. Ein Popstop-Konto ist damit technisch auch ein Konto für Tresenschicht.
-- Tresenschicht ist ab 18, Popstop ab 16. Prüft Tresenschicht nur die Anmeldung und nicht ein eigenes Profil, könnte sich eine 16-Jährige dort anmelden. Das vor dem Start in Tresenschicht prüfen.
+- Tresenschicht ist ab 18, Popstop hat kein Mindestalter. Prüft Tresenschicht nur die Anmeldung und nicht ein eigenes Profil, könnte sich ein jüngerer Popstop-Nutzer dort anmelden. Das vor dem Start in Tresenschicht prüfen.
 - Hat Tresenschicht einen Trigger auf `auth.users`, legt eine Popstop-Registrierung dort ein Profil an. Prüfen mit `select tgname from pg_trigger where tgrelid = 'auth.users'::regclass and not tgisinternal;`.
 - Einstellungen unter Authentication (E-Mail-Vorlagen, Weiterleitungs-URLs, Passwortregeln, Bestätigungspflicht) gelten für das ganze Projekt.
 - „Konto löschen“ in Popstop (`popstop.delete_my_data()`) entfernt nur die Popstop-Daten, nicht das Anmeldekonto.
 
-## Anmeldung mit Supabase (vorbereitet, noch nicht in der Oberfläche)
+## Anmeldung mit Supabase
 
-`src/lib/supabase.ts` und `src/lib/auth.ts` sind die Anbindung für Registrieren, Code-Bestätigung, Anmelden, Passwort zurücksetzen und Profil (`create_profile`, Profilbild). `src/lib/session.ts` klärt nach dem Anmelden, ob schon ein Popstop-Profil existiert (ein Konto aus einer anderen App im selben Projekt hat noch keins). Alles bleibt **aus**, bis diese Build-Variablen gesetzt sind (GitHub: Settings → Secrets and variables → Actions → Variables):
+Die Oberfläche ist angeschlossen. Sobald die zwei Build-Variablen gesetzt sind, zeigt die Startseite „Anmelden“, der Konto-Assistent legt echte Konten an
+(E-Mail-Code per Supabase, Profil über `create_profile`, Profilbild in den Bucket `popstop-avatars`) und beim Öffnen der App wird die gespeicherte Sitzung wiederhergestellt.
+Ohne die Variablen läuft die App wie bisher als lokale Vorschau.
 
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
+**Was du einrichten musst**
+1. In GitHub unter Settings → Secrets and variables → Actions → *Variables*: `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` (anon, nie `service_role`).
+2. In Supabase unter Authentication → URL Configuration: *Site URL* und *Redirect URLs* auf die GitHub-Pages-Adresse der App setzen.
+3. Authentication → Emails: Vorlage „Confirm signup“ und „Reset password“ so ändern, dass der Code (`{{ .Token }}`) in der Mail steht, nicht nur der Link. Die Vorlagen gelten für das ganze Projekt, also auch für Tresenschicht.
+4. Für echten Mailversand einen eigenen SMTP-Anbieter eintragen (Authentication → SMTP). Der eingebaute Versand ist stark begrenzt.
 
-Die Anmeldung ist unter einem eigenen Speicherschlüssel (`popstop-auth`) abgelegt, damit sie nicht mit einer anderen App unter derselben Adresse geteilt wird. Migration `0005` ergänzt die Namensprüfung vor der Anmeldung und sperrt reservierte Namen auch auf dem Server. Was noch fehlt: Anmelden- und „Passwort vergessen“-Bildschirme und der Wizard-Anschluss (bis dahin zeigt der Code-Schritt den Code als Vorschau an).
+**Wichtig:** Angemeldet werden Konto und Profil. Die Plopp-Momente, Freunde und Badges liegen in der App noch **auf dem Gerät** (`localStorage`) und werden noch nicht mit der Datenbank abgeglichen. Auf einem zweiten Gerät beginnt man mit leerer Sammlung. Der Abgleich ist der nächste große Baustein.
 
 ## Noch offen
 
-- App an Supabase anbinden (die Tabellen und Funktionen stehen, die App nutzt noch lokale Beispieldaten): Supabase-Auth (`signUp` und `verifyOtp` im Wizard; bis dahin zeigt der Code-Schritt den Code als Vorschau an), Anmelden mit bestehendem Konto, Passwort vergessen, Daten über das Schema in `supabase/migrations`, Ortsauflösung serverseitig.
-- Web Push (Abo-Tabelle und Versand fehlen noch; die Einstellungen pro Art stehen in `notification_prefs`) und eine Mitteilungsliste in der App.
+- **Daten abgleichen:** Plopp-Momente, Freunde, Likes, Badges und Wunschliste mit der Datenbank synchronisieren (Tabellen und Funktionen stehen, die App liest und schreibt noch lokal). Dazu gehört die Ortsauflösung auf dem Server.
+- **Mitteilungen testen:** Der Versand-Job (`send-push`) ist noch nie gelaufen. Eine Mitteilungsliste in der App fehlt.
 - Oberfläche für den Prüfbereich (die Funktionen `admin_reports()` und `resolve_report()` stehen, Admins arbeiten bisher im SQL Editor) und für „Freunde markieren“ mit Bestätigung auf der Seite des Absenders (bisher nur als Auswahl im Formular).
-- Englische Sprache, Impressum-Angaben, rechtliche Prüfung.
+- Englische Sprache, Impressum-Angaben, rechtliche Prüfung (ohne Mindestalter: Einwilligung der Eltern bei Kindern unter 16 nach DSGVO klären).
