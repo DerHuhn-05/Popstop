@@ -17,6 +17,7 @@ import { restoreSession, watchSignOut } from './lib/session';
 import { AUTH_CONFIGURED } from './lib/supabase';
 import { SignupWizard } from './screens/signup/SignupWizard';
 import { signOut } from './lib/auth';
+import { Mark } from './components/Icon';
 
 type Tab = 'start' | 'collection' | 'friends' | 'badges' | 'profile';
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -71,9 +72,15 @@ export function App() {
   useEffect(() => {
     if (!AUTH_CONFIGURED) return;
     let off = () => {};
+    // Hängt die Prüfung (z. B. kein Netz), geht es nach 5 Sekunden trotzdem weiter.
+    const giveUp = setTimeout(() => setRestoring(false), 5000);
     restoreSession()
       .then((r) => r.kind === 'needs_profile' && setResume(r.email))
-      .finally(() => setRestoring(false));
+      .catch((e) => console.error('[popstop] Sitzung', e))
+      .finally(() => {
+        clearTimeout(giveUp);
+        setRestoring(false);
+      });
     watchSignOut().then((f) => (off = f));
     return () => off();
   }, []);
@@ -89,7 +96,14 @@ export function App() {
     else setTab(t);
   };
 
-  if (restoring) return null;
+  if (restoring)
+    return (
+      <main className="welcome" aria-busy="true">
+        <div className="welcome-art" aria-hidden="true">
+          <Mark size={120} color="var(--ink)" />
+        </div>
+      </main>
+    );
   if (!account && resume !== null)
     return (
       <SignupWizard
