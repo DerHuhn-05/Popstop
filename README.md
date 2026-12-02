@@ -10,7 +10,6 @@ Popcorn sammeln, überall auf der Welt. Beim Öffnen fragt Popstop: **„Isst du
 ```bash
 npm install
 npm run dev      # Entwicklung
-npm test         # Regeln, Badges, Statistik
 npm run build    # PWA nach dist/ (für GitHub Pages)
 ```
 
@@ -37,8 +36,8 @@ Es gibt genau drei Anlässe, jeder mit eigenem Schalter in den Einstellungen:
 2. **Freund isst Popcorn:** ein Freund hat geploppt.
 3. **Erinnerung:** du hast seit mehr als 10 Tagen nicht geploppt. Höchstens einmal in 14 Tagen, an einem zufällig verteilten Tag (fester Wurf je Nutzer und Tag, im Mittel nach etwa 4 Tagen), nie am selben Tag oder am Tag nach einer anderen Mitteilung.
 
-Fertig und getestet: Regel in `src/domain/push.ts` (Tests) und als SQL in `supabase/migrations/0007_popstop_push.sql`
-(`reminder_candidates`, `push_targets`, `log_push`, Tabellen `push_subscriptions` und `push_log`; Datenbanktests in `supabase/tests/social.sql`),
+Fertig: Regel in `src/domain/push.ts` und als SQL in `supabase/migrations/0007_popstop_push.sql`
+(`reminder_candidates`, `push_targets`, `log_push`, Tabellen `push_subscriptions` und `push_log`),
 Service Worker (`public/sw.js`, zeigt Mitteilungen) und Abo im Browser (`src/lib/push.ts`, braucht `VITE_VAPID_PUBLIC_KEY`).
 
 Der Versand-Job liegt in `supabase/functions/send-push/index.ts` (Supabase Edge Function mit `web-push`). **Er ist geschrieben, aber noch nicht ausgeführt oder getestet**, weil hier weder Deno noch ein Supabase-Projekt zur Verfügung stand.
@@ -98,7 +97,6 @@ Die App läuft im **Demo-Modus** ohne Backend: Konto, Sessions, Fotos und Einste
 | `src/domain/account.ts`, `src/domain/signup.ts` | Prüfregeln für die Registrierung (einzeln und je Wizard-Schritt) |
 | `src/legal.ts` | Impressum-Angaben zentral (vor dem Start ausfüllen) |
 | `supabase/migrations/` | `0001` Konten, Sessions, Freunde, Nachtrag, Zurücknehmen, „Nein“-Pause, Row Level Security · `0002` PostGIS, Orte, `check_in()` · `0003` Stadt je Session, Einwohnerzahl, bessere Ortswahl, `city_points()` für die Karte · `0004` Freunde finden und anfragen, Sperren, Likes, Reaktionen, Kommentare, Merkliste, Markierungen, Meldungen, Mitteilungseinstellungen, Speicher für Fotos und Profilbilder |
-| `supabase/tests/` | Test der Migration in einer nachgebauten Supabase-Umgebung mit vorhandener Tresenschicht (`run.sh`) |
 
 ## Regeln
 
