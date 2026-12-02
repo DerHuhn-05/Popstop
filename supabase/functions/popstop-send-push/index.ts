@@ -5,14 +5,14 @@
 //   • Database Webhook auf popstop.friendships (INSERT)  →  Anfrage an den Empfänger
 //   • Database Webhook auf popstop.sessions (INSERT)     →  „Freund isst Popcorn“ an alle Freunde
 //   • pg_cron einmal am Tag mit  { "kind": "reminders" } →  Erinnerungen
-// Einrichtung steht im README (Abschnitt „Mitteilungen“). Bereitstellen mit:  supabase functions deploy send-push --no-verify-jwt
+// Einrichtung steht im README (Abschnitt „Mitteilungen“). Bereitstellen mit:  supabase functions deploy popstop-send-push --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3';
 
 const url = Deno.env.get('SUPABASE_URL')!;
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const secret = Deno.env.get('PUSH_SECRET')!;
-webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'mailto:kontakt@example.com', Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
+const secret = Deno.env.get('POPSTOP_PUSH_SECRET')!;
+webpush.setVapidDetails(Deno.env.get('POPSTOP_VAPID_SUBJECT') ?? 'mailto:kontakt@example.com', Deno.env.get('POPSTOP_VAPID_PUBLIC_KEY')!, Deno.env.get('POPSTOP_VAPID_PRIVATE_KEY')!);
 
 // Schema „popstop“, nicht „public“ (Tresenschicht bleibt unberührt).
 const db = createClient(url, serviceKey, { db: { schema: 'popstop' }, auth: { persistSession: false } });

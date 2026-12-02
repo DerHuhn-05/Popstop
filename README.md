@@ -40,22 +40,22 @@ Fertig: Regel in `src/domain/push.ts` und als SQL in `supabase/migrations/0007_p
 (`reminder_candidates`, `push_targets`, `log_push`, Tabellen `push_subscriptions` und `push_log`),
 Service Worker (`public/sw.js`, zeigt Mitteilungen) und Abo im Browser (`src/lib/push.ts`, braucht `VITE_VAPID_PUBLIC_KEY`).
 
-Der Versand-Job liegt in `supabase/functions/send-push/index.ts` (Supabase Edge Function mit `web-push`). **Er ist geschrieben, aber noch nicht ausgeführt oder getestet**, weil hier weder Deno noch ein Supabase-Projekt zur Verfügung stand.
+Der Versand-Job liegt in `supabase/functions/popstop-send-push/index.ts` (Supabase Edge Function mit `web-push`). **Er ist geschrieben, aber noch nicht ausgeführt oder getestet**, weil hier weder Deno noch ein Supabase-Projekt zur Verfügung stand.
 
 **Was du einrichten musst**
 1. Schlüsselpaar erzeugen: `npx web-push generate-vapid-keys`.
 2. GitHub-Variable `VITE_VAPID_PUBLIC_KEY` = öffentlicher Schlüssel (kommt in den Build).
 3. Supabase-Secrets setzen (der private Schlüssel nie in GitHub oder in die App):
-   `supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:du@example.de PUSH_SECRET=<lange Zufallszeichenfolge>`
-4. Funktion bereitstellen: `supabase functions deploy send-push --no-verify-jwt`
-5. Zwei Database Webhooks (Dashboard → Database → Webhooks), Typ „Supabase Edge Functions“ oder HTTP-Request an `https://<projekt>.supabase.co/functions/v1/send-push` mit Kopfzeile `x-push-secret: <PUSH_SECRET>`:
+   `supabase secrets set POPSTOP_VAPID_PUBLIC_KEY=… POPSTOP_VAPID_PRIVATE_KEY=… POPSTOP_VAPID_SUBJECT=mailto:du@example.de POPSTOP_PUSH_SECRET=<lange Zufallszeichenfolge>` (die Namen tragen absichtlich das Präfix `POPSTOP_`, damit bestehende Secrets von Tresenschicht nicht überschrieben werden)
+4. Funktion bereitstellen: `supabase functions deploy popstop-send-push --no-verify-jwt`
+5. Zwei Database Webhooks (Dashboard → Database → Webhooks), Typ „Supabase Edge Functions“ oder HTTP-Request an `https://<projekt>.supabase.co/functions/v1/popstop-send-push` mit Kopfzeile `x-push-secret: <POPSTOP_PUSH_SECRET>`:
    Tabelle `popstop.friendships`, Ereignis INSERT, und Tabelle `popstop.sessions`, Ereignis INSERT.
 6. Die tägliche Erinnerung (Erweiterungen `pg_cron` und `pg_net` einschalten), im SQL Editor:
    ```sql
    select cron.schedule('popstop-erinnerung', '0 17 * * *', $$
      select net.http_post(
-       url := 'https://<projekt>.supabase.co/functions/v1/send-push',
-       headers := jsonb_build_object('content-type', 'application/json', 'x-push-secret', '<PUSH_SECRET>'),
+       url := 'https://<projekt>.supabase.co/functions/v1/popstop-send-push',
+       headers := jsonb_build_object('content-type', 'application/json', 'x-push-secret', '<POPSTOP_PUSH_SECRET>'),
        body := '{"kind":"reminders"}'::jsonb) $$);
    ```
 7. Test: In der App angemeldet unter Einstellungen → Berechtigungen → Benachrichtigungen erlauben, dann mit einem zweiten Konto eine Freundschaftsanfrage schicken.
@@ -143,6 +143,6 @@ Ohne die Variablen läuft die App wie bisher als lokale Vorschau.
 ## Noch offen
 
 - **Daten abgleichen:** Plopp-Momente, Freunde, Likes, Badges und Wunschliste mit der Datenbank synchronisieren (Tabellen und Funktionen stehen, die App liest und schreibt noch lokal). Dazu gehört die Ortsauflösung auf dem Server.
-- **Mitteilungen testen:** Der Versand-Job (`send-push`) ist noch nie gelaufen. Eine Mitteilungsliste in der App fehlt.
+- **Mitteilungen testen:** Der Versand-Job (`popstop-send-push`) ist noch nie gelaufen. Eine Mitteilungsliste in der App fehlt.
 - Oberfläche für den Prüfbereich (die Funktionen `admin_reports()` und `resolve_report()` stehen, Admins arbeiten bisher im SQL Editor) und für „Freunde markieren“ mit Bestätigung auf der Seite des Absenders (bisher nur als Auswahl im Formular).
 - Englische Sprache, Impressum-Angaben, rechtliche Prüfung (ohne Mindestalter: Einwilligung der Eltern bei Kindern unter 16 nach DSGVO klären).
