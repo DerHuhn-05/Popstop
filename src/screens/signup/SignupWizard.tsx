@@ -1,16 +1,16 @@
 // Konto anlegen als Wizard in fünf Schritten, mehrere Felder je Schritt, Fortschritt oben, „Weiter“ unten.
 //   1 Zugang:      E-Mail, Passwort, Passwort wiederholen
 //   2 Profil:      Vor- und Nachname, Stadt
-//   3 Bestätigen:  Code aus der E-Mail
-//   4 Abschluss:   Benutzername, Profilbild (freiwillig), zwei Zustimmungen, „Konto anlegen“
-//   5 Los geht's:  Einführung und Standort (Onboarding in Welcome.tsx)
+//   3 Abschluss:   Benutzername, Profilbild (freiwillig), zwei Zustimmungen, „Konto anlegen“
+//   4 Los geht's:  Einführung und Standort (Onboarding in Welcome.tsx)
+// Es gibt keine E-Mail-Bestätigung und keinen Code: Das Konto wird schon bestätigt angelegt (Edge Function popstop-signup).
 // Fehler erscheinen für alle Felder eines Schritts zusammen, der Fokus springt zum ersten. Das Konto entsteht erst in Schritt 4.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { register, showOnboarding, takenUsernames } from '../../data/store';
-import { createProfile, resendSignupCode, signUpInstant, uploadAvatar, usernameAvailable, verifySignupCode } from '../../lib/auth';
+import { createProfile, signUpInstant, uploadAvatar, usernameAvailable } from '../../lib/auth';
 import { adoptSession } from '../../lib/session';
 import { AUTH_CONFIGURED } from '../../lib/supabase';
-import { CODE_LENGTH, RESEND_SECONDS, RESERVED_USERNAMES, USERNAME_MAX, newCode, normalizeUsername, passwordChecks, usernameError } from '../../domain/account';
+import { RESERVED_USERNAMES, USERNAME_MAX, normalizeUsername, passwordChecks, usernameError } from '../../domain/account';
 import { ACCESS_ORDER, FINISH_ORDER, PROFILE_ORDER, accessErrors, finishErrors, firstInvalid, profileErrors } from '../../domain/signup';
 import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/ui';
@@ -33,13 +33,12 @@ const EMPTY: Draft = {
   consentPrivacy: false, consentTerms: false,
 };
 
-type StepId = 'access' | 'profile' | 'code' | 'finish';
-type Phase = 'Zugang' | 'Profil' | 'Bestätigen' | 'Abschluss';
+type StepId = 'access' | 'profile' | 'finish';
+type Phase = 'Zugang' | 'Profil' | 'Abschluss';
 
 const STEPS: { id: StepId; phase: Phase }[] = [
   { id: 'access', phase: 'Zugang' },
   { id: 'profile', phase: 'Profil' },
-  { id: 'code', phase: 'Bestätigen' },
   { id: 'finish', phase: 'Abschluss' },
 ];
 
@@ -80,27 +79,20 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
   const [draft, setDraft] = useState<Draft>(() => (resume ? { ...loadDraft(), email: resume.email } : loadDraft()));
   const [step, setStep] = useState(resume ? 1 : 0);
   const [verified, setVerified] = useState(Boolean(resume)); // schon angemeldet
-  // Ohne Bestätigungs-Mail (Vorschau, oder das Projekt verlangt keine) gibt es keinen Code-Schritt.
-  const [noCode, setNoCode] = useState(!AUTH_CONFIGURED || Boolean(resume));
   const [serverError, setServerError] = useState<string | undefined>();
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [showPw, setShowPw] = useState(false);
-  const [code, setCode] = useState<{ value: string; sentAt: number } | null>(null);
-  const [codeInput, setCodeInput] = useState('');
-  const [codeError, setCodeError] = useState<string | undefined>();
   const [attempted, setAttempted] = useState(false);
   const [uname, setUname] = useState<UsernameState>({ status: 'idle', for: '' });
   const [wantNext, setWantNext] = useState(false);
   const [legal, setLegal] = useState<LegalPage | null>(null);
   const [busy, setBusy] = useState(false);
-  const [now, setNow] = useState(Date.now());
   const headRef = useRef<HTMLHeadingElement>(null);
 
-  const steps = noCode ? STEPS.filter((x) => x.id !== 'code') : STEPS;
+  const steps = STEPS;
   const total = steps.length + 1; // der letzte Schritt („Los geht's“) ist das Onboarding nach dem Anlegen
-  const idx = (sid: StepId) => steps.findIndex((x) => x.id === sid);
   const id = steps[step].id;
   const phase = steps[step].phase;
   const up = (p: Partial<Draft>) => setDraft((d) => ({ ...d, ...p }));
@@ -119,11 +111,6 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
     // Hat der Schritt kein Eingabefeld mit Autofokus, hören Screenreader trotzdem den neuen Schritt.
     if (!(document.activeElement instanceof HTMLInputElement)) headRef.current?.focus();
   }, [step]);
-  useEffect(() => {
-    if (id !== 'code') return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [id]);
 
   // Benutzername live prüfen (kurz verzögert, wie eine Server-Abfrage).
   useEffect(() => {
@@ -159,22 +146,6 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
   const fail = (key: string) => {
     setAttempted(true);
     requestAnimationFrame(() => document.getElementById('f-' + key)?.focus());
-  };
-
-  const sendCode = async () => {
-    if (AUTH_CONFIGURED) {
-      const r = await resendSignupCode(draft.email);
-      setCode({ value: '', sentAt: Date.now() });
-      setCodeInput('');
-      setCodeError(r.ok ? undefined : r.message);
-      setNow(Date.now());
-      return;
-    }
-    // Ohne Backend (Vorschau): der Code steht auf dem Bildschirm.
-    setCode({ value: newCode(), sentAt: Date.now() });
-    setCodeInput('');
-    setCodeError(undefined);
-    setNow(Date.now());
   };
 
   const createAccount = async () => {
@@ -218,38 +189,13 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
           setServerError(r.message);
           return fail('email');
         }
-        setVerified(r.verified);
-        setNoCode(r.verified); // das Projekt verlangt keine Bestätigung: kein Code-Schritt
+        setVerified(true);
       }
       return go(step + 1);
     }
     if (id === 'profile') {
       const bad = firstInvalid(pErr, PROFILE_ORDER);
       if (bad) return fail(bad);
-      if (noCode) return go(idx('finish'));
-      setCode({ value: '', sentAt: Date.now() }); // signUp() hat den Code schon verschickt
-      return go(step + 1);
-    }
-    if (id === 'code') {
-      if (codeInput.length !== CODE_LENGTH) {
-        setCodeError(`Gib die ${CODE_LENGTH} Ziffern aus der E-Mail ein.`);
-        return document.getElementById('f-code')?.focus();
-      }
-      if (AUTH_CONFIGURED) {
-        setBusy(true);
-        const r = await verifySignupCode(draft.email, codeInput);
-        setBusy(false);
-        if (!r.ok) {
-          setCodeError(r.message);
-          return document.getElementById('f-code')?.focus();
-        }
-        setVerified(true);
-        return go(step + 1);
-      }
-      if (codeInput !== code?.value) {
-        setCodeError('Der Code stimmt nicht. Prüf die E-Mail oder fordere einen neuen an.');
-        return document.getElementById('f-code')?.focus();
-      }
       return go(step + 1);
     }
     // Abschluss: Name noch in Prüfung? Kurz warten und dann von selbst weiter.
@@ -277,15 +223,13 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
       }
       return;
     }
-    go(id === 'finish' && verified && !noCode ? idx('profile') : step - 1); // der Code ist schon bestätigt
+    go(step - 1);
   };
 
-  const resendIn = code ? Math.max(0, RESEND_SECONDS - Math.floor((now - code.sentAt) / 1000)) : 0;
 
   const primaryLabel: Record<StepId, string> = {
     access: 'Weiter',
     profile: 'Weiter',
-    code: 'Bestätigen',
     finish: wantNext || busy ? 'Einen Moment …' : 'Konto anlegen',
   };
 
@@ -381,35 +325,6 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
                   onChange={(e) => up({ city: e.target.value })} aria-invalid={!!show(pErr, 'city')} aria-describedby="e-city"
                 />
               </Field>
-            </Step>
-          )}
-
-          {id === 'code' && (
-            <Step headRef={headRef} title="Schau in dein Postfach" sub={`Wir haben einen Code mit ${CODE_LENGTH} Ziffern an ${draft.email.trim()} geschickt.`}>
-              <Field id="code" label="Bestätigungscode" error={codeError}>
-                <input
-                  id="f-code" className="input input-lg code-input" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={CODE_LENGTH}
-                  value={codeInput}
-                  onChange={(e) => {
-                    setCodeError(undefined);
-                    setCodeInput(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH));
-                  }}
-                  aria-invalid={!!codeError} aria-describedby="e-code"
-                />
-              </Field>
-              {code && !AUTH_CONFIGURED && (
-                <p className="demo-box t-footnote">
-                  Vorschau ohne Mailversand: Dein Code ist <strong className="t-counter">{code.value}</strong>.
-                </p>
-              )}
-              <div className="code-actions">
-                <button type="button" className="link" disabled={resendIn > 0} onClick={sendCode}>
-                  {resendIn > 0 ? `Neuen Code in ${resendIn} s` : 'Neuen Code anfordern'}
-                </button>
-                <button type="button" className="link muted" onClick={() => go(idx('access'))}>
-                  E-Mail ändern
-                </button>
-              </div>
             </Step>
           )}
 

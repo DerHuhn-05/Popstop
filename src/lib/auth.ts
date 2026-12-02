@@ -5,7 +5,7 @@ import { appUrl, getClient } from './supabase';
 
 export type AuthCode =
   | 'exists' | 'invalid_credentials' | 'not_confirmed' | 'bad_code' | 'rate_limit' | 'weak_password'
-  | 'username_taken' | 'signup_blocked' | 'mail_failed' | 'invalid_username' | 'no_session' | 'network' | 'not_configured' | 'unknown';
+  | 'username_taken' | 'signup_blocked' | 'mail_failed' | 'invalid_username' | 'no_session' | 'signup_unavailable' | 'network' | 'not_configured' | 'unknown';
 
 export type AuthFailure = { ok: false; code: AuthCode; message: string };
 export type Result<T extends object = object> = ({ ok: true } & T) | AuthFailure;
@@ -24,6 +24,7 @@ const MESSAGES: Record<AuthCode, string> = {
   no_session: 'Du bist nicht angemeldet. Melde dich noch mal an.',
   network: 'Keine Verbindung zum Server. Prüf dein Netz und versuch es noch mal.',
   not_configured: 'Die Anmeldung ist in dieser Version nicht eingerichtet.',
+  signup_unavailable: 'Das Anlegen eines Kontos ist noch nicht eingerichtet (die Funktion popstop-signup fehlt im Projekt). Bitte später noch mal versuchen.',
   unknown: 'Das hat nicht geklappt. Versuch es noch mal.',
 };
 
@@ -123,7 +124,7 @@ export function signUp(email: string, password: string): Promise<Result<{ verifi
 
 /**
  * Konto ohne Bestätigungs-Mail: Die Edge Function „popstop-signup“ legt es schon als bestätigt an, danach melden wir uns an.
- * Gibt es die Funktion nicht (noch nicht bereitgestellt), läuft die normale Registrierung mit Code weiter.
+ * Gibt es die Funktion nicht, meldet die App das, statt einen Code zu verlangen.
  */
 export function signUpInstant(email: string, password: string): Promise<Result<{ verified: boolean }>> {
   return guarded(async () => {
@@ -139,7 +140,7 @@ export function signUpInstant(email: string, password: string): Promise<Result<{
     } catch {
       res = null; // Funktion nicht erreichbar (z. B. Browser blockt): normale Registrierung versuchen
     }
-    if (!res || res.status === 404 || res.status >= 500) return signUp(email, password);
+    if (!res || res.status === 404 || res.status >= 500) return fail('signup_unavailable');
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     if (res.status === 409) return fail('exists');
     if (res.status === 429) return fail('rate_limit');
