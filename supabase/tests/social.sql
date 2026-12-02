@@ -56,6 +56,9 @@ create table t.before as select t.fingerprint() fp;
 \i migrations/0003_popstop_map.sql
 \i migrations/0004_popstop_social.sql
 \i migrations/0005_popstop_signup.sql
+\i migrations/0006_popstop_no_age.sql
+do $$ begin create role service_role nologin; exception when duplicate_object then null; end $$;
+\i migrations/0007_popstop_push.sql
 
 -- Nutzer: Lea (L), Tim (T), Ana (A), Zed (Z, Admin), Fremd (F: nur Tresenschicht-Konto, kein Popstop-Profil),
 -- ab1 (U1) und a_1 (U2) für die Suche mit Sonderzeichen
@@ -93,7 +96,7 @@ insert into popstop.sessions (id, user_id, at, created_at, country_code, region,
 \set S3 'a0000000-0000-0000-0000-000000000003'
 
 \echo --- Tresenschicht bleibt unberührt
-select 'tresenschicht-unveraendert-nach-0001-bis-0005|' || (t.fingerprint() = (select fp from t.before));
+select 'tresenschicht-unveraendert-nach-0001-bis-0007|' || (t.fingerprint() = (select fp from t.before));
 select 'public-hat-nur-die-zwei-tresenschicht-tabellen|' || ((select count(*) from pg_class c where relnamespace = 'public'::regnamespace and relkind in ('r', 'v') and not exists (select 1 from pg_depend d where d.objid = c.oid and d.deptype = 'e')) = 2);
 select 'storage-nur-zwei-neue-buckets|' || ((select count(*) from storage.buckets where id like 'popstop-%') = 2 and (select count(*) from storage.buckets) = 3);
 select 'storage-regeln-mit-popstop-praefix|' || ((select count(*) from pg_policies where schemaname = 'storage' and policyname like 'popstop\_%') = 5);
@@ -344,10 +347,56 @@ select t.as_user('88888888-8888-8888-8888-888888888888') as _ \gset
 select 'reservierter-name-auch-serverseitig-abgelehnt|' || (not t.ok($$select popstop.create_profile('admin', 'A', '', '', date '2000-01-01')$$) and not t.ok($$select popstop.create_profile('Popstop', 'A', '', '', date '2000-01-01')$$));
 select 'name-mit-punkt-am-rand-abgelehnt|' || (not t.ok($$select popstop.create_profile('.neu', 'A', '', '', date '2000-01-01')$$) and not t.ok($$select popstop.create_profile('neu_', 'A', '', '', date '2000-01-01')$$));
 select 'vergebener-name-meldet-eindeutigkeit|' || (t.err($$select popstop.create_profile('lea', 'A', '', '', date '2000-01-01')$$) like '%profiles_username_key%');
-select 'gueltiges-profil-ok|' || ((select username from popstop.create_profile('Neu.Er', 'Neu', '', '', date '2000-01-01')) = 'neu.er');
+select 'gueltiges-profil-ok|' || ((select username from popstop.create_profile('Neu.Er', 'Neu', '', '')) = 'neu.er');
 reset role;
 select 'name-danach-nicht-mehr-frei|' || (select not popstop.username_available('neu.er'));
 set role authenticated;
+
+\echo --- Mitteilungen (Push)
+reset role;
+-- Ana ist seit 30 Tagen dabei und hat nie geploppt; Lea und Tim haben frische Sessions.
+update popstop.profiles set created_at = now() - interval '30 days' where id = :'A';
+insert into popstop.push_subscriptions (user_id, endpoint, p256dh, auth) values (:'L', 'https://push/l', 'k', 'a'), (:'T', 'https://push/t', 'k', 'a'), (:'A', 'https://push/a', 'k', 'a');
+select 'erinnerung-nicht-fuer-aktive|' || (not exists (select 1 from popstop.reminder_candidates(now()) where user_id in (:'L', :'T')));
+select 'erinnerung-kommt-fuer-inaktive-an-einem-zufaelligen-tag|' || (exists (select 1 from generate_series(0, 40) d where exists (select 1 from popstop.reminder_candidates(now() + d * interval '1 day') c where c.user_id = :'A')));
+select 'erinnerung-nicht-an-jedem-tag|' || ((select count(*) from generate_series(0, 39) d where exists (select 1 from popstop.reminder_candidates(now() + d * interval '1 day') c where c.user_id = :'A')) between 3 and 25);
+select min(d) as first_day from generate_series(0, 40) d where exists (select 1 from popstop.reminder_candidates(now() + d * interval '1 day') c where c.user_id = :'A') \gset
+-- Erinnerung gesendet: 14 Tage Pause, danach wieder möglich
+insert into popstop.push_log (user_id, kind, sent_at) values (:'A', 'inactivity', now() + :first_day * interval '1 day');
+select 'erinnerung-14-tage-pause|' || (not exists (select 1 from generate_series(:first_day + 1, :first_day + 13) d where exists (select 1 from popstop.reminder_candidates(now() + d * interval '1 day') c where c.user_id = :'A')));
+select 'erinnerung-danach-wieder-moeglich|' || (exists (select 1 from generate_series(:first_day + 14, :first_day + 70) d where exists (select 1 from popstop.reminder_candidates(now() + d * interval '1 day') c where c.user_id = :'A')));
+-- Nie am Tag nach einer anderen Mitteilung (und nicht am selben Tag)
+delete from popstop.push_log;
+insert into popstop.push_log (user_id, kind, sent_at) values (:'A', 'friend_request', now() + (:first_day - 1) * interval '1 day');
+select 'erinnerung-nie-am-tag-nach-einer-mitteilung|' || (not exists (select 1 from popstop.reminder_candidates(now() + :first_day * interval '1 day') c where c.user_id = :'A'));
+delete from popstop.push_log;
+insert into popstop.push_log (user_id, kind, sent_at) values (:'A', 'friend_popcorn', now() + :first_day * interval '1 day');
+select 'erinnerung-nicht-am-selben-tag-wie-eine-mitteilung|' || (not exists (select 1 from popstop.reminder_candidates(now() + :first_day * interval '1 day') c where c.user_id = :'A'));
+delete from popstop.push_log;
+select 'ohne-mitteilung-davor-kommt-sie-am-wuerfeltag|' || (exists (select 1 from popstop.reminder_candidates(now() + :first_day * interval '1 day') c where c.user_id = :'A'));
+-- Ausgeschaltet: keine Erinnerung
+insert into popstop.notification_prefs (user_id, inactivity) values (:'A', false) on conflict (user_id) do update set inactivity = false;
+select 'erinnerung-aus-bedeutet-keine|' || (not exists (select 1 from popstop.reminder_candidates(now() + :first_day * interval '1 day') c where c.user_id = :'A'));
+-- Freundschaftsanfrage und Freund isst Popcorn
+select 'anfrage-geht-an-den-empfaenger|' || ((select count(*) from popstop.push_targets('friend_request', :'L', :'T')) = 1 and (select user_id from popstop.push_targets('friend_request', :'L', :'T')) = :'T');
+insert into popstop.friendships (a, b, status) values (:'L', :'T', 'accepted') on conflict (a, b) do update set status = 'accepted';
+select 'freund-isst-popcorn-geht-an-freunde-nicht-an-fremde|' || ((select array_agg(user_id order by user_id) from popstop.push_targets('friend_popcorn', :'L')) = array[:'T'::uuid]);
+insert into popstop.notification_prefs (user_id, friend_popcorn) values (:'T', false) on conflict (user_id) do update set friend_popcorn = false;
+select 'freund-isst-popcorn-aus-bedeutet-keine|' || ((select count(*) from popstop.push_targets('friend_popcorn', :'L')) = 0);
+update popstop.notification_prefs set friend_popcorn = true where user_id = :'T';
+insert into popstop.blocks (blocker, blocked) values (:'T', :'L') on conflict do nothing;
+select 'gesperrte-bekommen-keine-mitteilung|' || ((select count(*) from popstop.push_targets('friend_popcorn', :'L')) = 0);
+delete from popstop.blocks where blocker = :'T' and blocked = :'L';
+insert into popstop.notification_prefs (user_id, friend_request) values (:'T', false) on conflict (user_id) do update set friend_request = false;
+select 'anfrage-aus-bedeutet-keine|' || ((select count(*) from popstop.push_targets('friend_request', :'L', :'T')) = 0);
+-- Nutzer dürfen die Versand-Funktionen nicht aufrufen und sehen nur ihre eigenen Abos
+set role authenticated;
+select t.as_user(:'L') as _ \gset
+select 'nutzer-darf-versand-nicht-aufrufen|' || (not t.ok($$select * from popstop.reminder_candidates()$$) and not t.ok($$select * from popstop.push_targets('friend_popcorn', '11111111-1111-1111-1111-111111111111')$$) and not t.ok($$select popstop.log_push('11111111-1111-1111-1111-111111111111', 'inactivity')$$));
+select 'nutzer-sieht-nur-eigene-abos|' || (t.rows('select * from popstop.push_subscriptions') = 1);
+select 'nutzer-kann-fremdes-abo-nicht-anlegen|' || (not t.ok($$insert into popstop.push_subscriptions (user_id, endpoint, p256dh, auth) values ('22222222-2222-2222-2222-222222222222', 'https://push/x', 'k', 'a')$$));
+select 'push-log-fuer-nutzer-unsichtbar|' || (not t.ok($$select * from popstop.push_log$$));
+reset role;
 
 \echo --- Konto löschen
 select t.as_user(:'T') as _ \gset

@@ -1,6 +1,5 @@
-// Prüfregeln für die Registrierung (aus Tresenschicht übernommen, Mindestalter 16).
+// Prüfregeln für die Registrierung (aus Tresenschicht übernommen). Es gibt kein Mindestalter.
 
-export const MIN_AGE = 16;
 export const PASSWORD_MIN = 8;
 export const USERNAME_MIN = 3;
 export const USERNAME_MAX = 24;
@@ -49,22 +48,6 @@ export function usernameError(v: string): string | undefined {
 export function nameError(v: string, label: string): string | undefined {
   if (!v.trim()) return `Bitte gib deinen ${label} ein.`;
   if (v.trim().length > 50) return 'Höchstens 50 Zeichen.';
-}
-
-export function ageOn(birth: string, now = new Date()): number {
-  const b = new Date(birth + 'T00:00:00');
-  let a = now.getFullYear() - b.getFullYear();
-  if (now.getMonth() < b.getMonth() || (now.getMonth() === b.getMonth() && now.getDate() < b.getDate())) a--;
-  return a;
-}
-
-export function birthError(v: string, now = new Date()): string | undefined {
-  if (!v) return 'Bitte gib dein Geburtsdatum ein.';
-  const t = new Date(v + 'T00:00:00').getTime();
-  if (!Number.isFinite(t) || t > now.getTime()) return 'Dieses Datum geht nicht.';
-  const age = ageOn(v, now);
-  if (age > 120) return 'Dieses Datum geht nicht.';
-  if (age < MIN_AGE) return `Popstop ist ab ${MIN_AGE} Jahren.`;
 }
 
 export function newCode(): string {

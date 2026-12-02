@@ -5,6 +5,7 @@ import {
 } from '../data/store';
 import { ratingCounts, statsOf } from '../domain/stats';
 import { PostCard } from './PostCard';
+import { enablePush, pushState, type PushState } from '../lib/push';
 import { Avatar, Empty, Header, Sheet, Toggle } from '../components/ui';
 import { squareAvatar } from '../lib/image';
 import { Icon } from '../components/Icon';
@@ -19,8 +20,8 @@ const THEMES: [Theme, string][] = [
   ['contrast', 'Hoher Kontrast'],
 ];
 
-function permLabel(p: string) {
-  return p === 'granted' ? 'Ein' : p === 'denied' ? 'Aus' : p === 'unsupported' ? 'Nicht verfügbar' : 'Nicht gefragt';
+function permLabel(p: PushState) {
+  return p === 'granted' ? 'Ein' : p === 'denied' ? 'Aus' : p === 'unsupported' ? 'Nicht verfügbar' : p === 'unconfigured' ? 'Noch nicht eingerichtet' : 'Nicht erlaubt';
 }
 
 function PermItem({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
@@ -41,7 +42,7 @@ function SettingsScreen({ onBack }: { onBack: () => void }) {
   const settings = useStore((s) => s.settings);
   const blocked = useStore((s) => s.blocked);
   const [panel, setPanel] = useState<Panel>(null);
-  const notifPerm = typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
+  const notifPerm = pushState();
 
   const download = () => {
     const blob = new Blob([exportData()], { type: 'application/json' });
@@ -98,12 +99,9 @@ function SettingsScreen({ onBack }: { onBack: () => void }) {
       <section className="stack-3">
         <h2 className="t-headline">Mitteilungen</h2>
         <div className="list card">
-          <Toggle
-            label="Erinnerung"
-            hint="Nur, wenn du seit mehr als 13 Tagen nicht geploppt hast."
-            checked={settings.notifications.inactivity}
-            onChange={(v) => setNotification('inactivity', v)}
-          />
+          <Toggle label="Neue Freundschaftsanfrage" hint="Jemand will dich als Freund hinzufügen." checked={settings.notifications.friendRequest} onChange={(v) => setNotification('friendRequest', v)} />
+          <Toggle label="Freund isst Popcorn" hint="Ein Freund hat gerade geploppt." checked={settings.notifications.friendPopcorn} onChange={(v) => setNotification('friendPopcorn', v)} />
+          <Toggle label="Erinnerung" hint="Nur, wenn du seit mehr als 10 Tagen nicht geploppt hast, höchstens einmal in 14 Tagen." checked={settings.notifications.inactivity} onChange={(v) => setNotification('inactivity', v)} />
         </div>
       </section>
 
@@ -285,21 +283,34 @@ function Help() {
 }
 
 function NotifHelp() {
-  const [state, setState] = useState(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
+  const [state, setState] = useState<PushState>(pushState);
+  const text: Record<PushState, string> = {
+    granted: 'Ein',
+    default: 'Noch nicht erlaubt',
+    denied: 'Aus (im Gerät blockiert)',
+    unsupported: 'Nicht verfügbar',
+    unconfigured: 'Noch nicht eingerichtet',
+  };
   return (
     <div className="stack-6">
       <h2 className="t-title-2">Benachrichtigungen</h2>
-      <p className="t-body">Status: <strong>{permLabel(state)}</strong>. Popstop meldet sich nur, wenn du seit mehr als 13 Tagen nicht geploppt hast.</p>
+      <p className="t-body">
+        Status: <strong>{text[state]}</strong>. Popstop meldet sich nur bei einer neuen Freundschaftsanfrage, wenn ein Freund Popcorn isst und als Erinnerung nach mehr als 10 Tagen ohne Plopp.
+      </p>
       {state === 'default' && (
         <button
           className="btn btn-primary"
-          onClick={async () => setState(await Notification.requestPermission())}
+          onClick={async () => {
+            const r = await enablePush();
+            setState(r.ok ? 'granted' : r.reason);
+          }}
         >
           Benachrichtigungen erlauben
         </button>
       )}
       {state === 'denied' && <p className="t-subhead muted">Du hast Benachrichtigungen blockiert. Ändere das in den Einstellungen deines Geräts oder Browsers.</p>}
       {state === 'unsupported' && <p className="t-subhead muted">Dieser Browser kann keine Benachrichtigungen zeigen. Auf dem iPhone muss Popstop dafür auf dem Home-Bildschirm liegen.</p>}
+      {state === 'unconfigured' && <p className="t-subhead muted">Der Server-Teil für Mitteilungen ist noch nicht eingerichtet. Die Schalter oben gelten ab dann.</p>}
     </div>
   );
 }

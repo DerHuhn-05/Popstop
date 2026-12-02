@@ -1,46 +1,50 @@
 import { describe, expect, it } from 'vitest';
-import { ACCESS_ORDER, PROFILE_ORDER, accessErrors, firstInvalid, profileErrors } from '../signup';
+import { ACCESS_ORDER, FINISH_ORDER, PROFILE_ORDER, accessErrors, finishErrors, firstInvalid, profileErrors } from '../signup';
 
-const NOW = new Date('2026-12-01T12:00:00');
-const okProfile = { firstName: 'Lea', lastName: '', birth: '2000-05-01', city: 'Berlin', consentAge: true, consentPrivacy: true, consentTerms: true };
+const okProfile = { firstName: 'Lea', lastName: '', city: 'Berlin' };
+const okFinish = { username: 'popfan', consentPrivacy: true, consentTerms: true };
 
 describe('Schritt 1: Zugang', () => {
   it('ist ohne Fehler, wenn alles stimmt', () => {
-    expect(accessErrors({ email: 'lea@example.de', password: 'butterkorn7', username: 'popfan' })).toEqual({});
+    expect(accessErrors({ email: 'lea@example.de', password: 'butterkorn7', repeat: 'butterkorn7' })).toEqual({});
   });
   it('meldet alle Fehler auf einmal', () => {
-    expect(Object.keys(accessErrors({ email: '', password: 'kurz', username: 'a' })).sort()).toEqual(['email', 'password', 'username']);
+    expect(Object.keys(accessErrors({ email: '', password: 'kurz', repeat: 'anders' })).sort()).toEqual(['email', 'password', 'repeat']);
   });
-  it('meldet nur das fehlerhafte Feld', () => {
-    expect(Object.keys(accessErrors({ email: 'lea@example.de', password: 'butterkorn7', username: 'Pop Fan' }))).toEqual(['username']);
+  it('verlangt zweimal dasselbe Passwort', () => {
+    expect(Object.keys(accessErrors({ email: 'lea@example.de', password: 'butterkorn7', repeat: 'butterkorn8' }))).toEqual(['repeat']);
   });
   it('lässt kein Passwort zu, das die E-Mail enthält', () => {
-    expect(accessErrors({ email: 'lea@example.de', password: 'lea123456', username: 'popfan' }).password).toBeTruthy();
+    expect(accessErrors({ email: 'lea@example.de', password: 'lea123456', repeat: 'lea123456' }).password).toBeTruthy();
   });
 });
 
-describe('Schritt 2: Profil und Zustimmung', () => {
-  it('ist ohne Fehler, wenn alles stimmt (Nachname und Foto sind freiwillig)', () => {
-    expect(profileErrors(okProfile, NOW)).toEqual({});
+describe('Schritt 2: Profil', () => {
+  it('ist ohne Fehler, wenn alles stimmt (Nachname ist freiwillig)', () => {
+    expect(profileErrors(okProfile)).toEqual({});
   });
   it('meldet alle Fehler auf einmal', () => {
-    const e = profileErrors({ firstName: ' ', lastName: 'x'.repeat(51), birth: '', city: '', consentAge: false, consentPrivacy: true, consentTerms: true }, NOW);
-    expect(Object.keys(e).sort()).toEqual(['birth', 'city', 'consent', 'firstName', 'lastName']);
+    expect(Object.keys(profileErrors({ firstName: ' ', lastName: 'x'.repeat(51), city: '' })).sort()).toEqual(['city', 'firstName', 'lastName']);
   });
-  it('verlangt alle drei Häkchen', () => {
-    for (const k of ['consentAge', 'consentPrivacy', 'consentTerms'] as const)
-      expect(profileErrors({ ...okProfile, [k]: false }, NOW).consent).toBeTruthy();
+});
+
+describe('Schritt 4: Abschluss', () => {
+  it('ist ohne Fehler, wenn alles stimmt', () => {
+    expect(finishErrors(okFinish)).toEqual({});
   });
-  it('lässt erst ab 16 zu', () => {
-    expect(profileErrors({ ...okProfile, birth: '2010-12-02' }, NOW).birth).toMatch(/ab 16/);
-    expect(profileErrors({ ...okProfile, birth: '2010-12-01' }, NOW).birth).toBeUndefined();
+  it('prüft den Benutzernamen', () => {
+    expect(finishErrors({ ...okFinish, username: 'Pop Fan' }).username).toBeTruthy();
+  });
+  it('verlangt beide Häkchen, ein Alter wird nicht abgefragt', () => {
+    for (const k of ['consentPrivacy', 'consentTerms'] as const) expect(finishErrors({ ...okFinish, [k]: false }).consent).toBeTruthy();
   });
 });
 
 describe('Fokus', () => {
   it('springt zum ersten fehlerhaften Feld in Bildschirm-Reihenfolge', () => {
-    expect(firstInvalid(accessErrors({ email: 'lea@example.de', password: 'x', username: 'a' }), ACCESS_ORDER)).toBe('password');
-    expect(firstInvalid(profileErrors({ ...okProfile, city: '', consentTerms: false }, NOW), PROFILE_ORDER)).toBe('city');
+    expect(firstInvalid(accessErrors({ email: 'lea@example.de', password: 'x', repeat: 'y' }), ACCESS_ORDER)).toBe('password');
+    expect(firstInvalid(profileErrors({ ...okProfile, city: '' }), PROFILE_ORDER)).toBe('city');
+    expect(firstInvalid(finishErrors({ ...okFinish, username: 'a', consentTerms: false }), FINISH_ORDER)).toBe('username');
     expect(firstInvalid({}, ACCESS_ORDER)).toBeUndefined();
   });
 });

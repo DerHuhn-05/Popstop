@@ -5,7 +5,7 @@ import { appUrl, getClient } from './supabase';
 
 export type AuthCode =
   | 'exists' | 'invalid_credentials' | 'not_confirmed' | 'bad_code' | 'rate_limit' | 'weak_password'
-  | 'username_taken' | 'too_young' | 'invalid_username' | 'no_session' | 'network' | 'not_configured' | 'unknown';
+  | 'username_taken' | 'invalid_username' | 'no_session' | 'network' | 'not_configured' | 'unknown';
 
 export type AuthFailure = { ok: false; code: AuthCode; message: string };
 export type Result<T extends object = object> = ({ ok: true } & T) | AuthFailure;
@@ -18,7 +18,6 @@ const MESSAGES: Record<AuthCode, string> = {
   rate_limit: 'Zu viele Anfragen. Warte ein paar Minuten und versuch es dann noch mal.',
   weak_password: 'Dieses Passwort ist zu schwach. Nimm ein längeres oder weniger häufiges.',
   username_taken: 'Dieser Benutzername ist schon vergeben.',
-  too_young: 'Popstop ist ab 16 Jahren.',
   invalid_username: 'Dieser Benutzername ist nicht erlaubt.',
   no_session: 'Du bist nicht angemeldet. Melde dich noch mal an.',
   network: 'Keine Verbindung zum Server. Prüf dein Netz und versuch es noch mal.',
@@ -36,7 +35,6 @@ export function mapError(e: unknown): AuthFailure {
   if (msg === 'not_configured') return fail('not_configured');
   if (err?.name === 'AuthRetryableFetchError' || e instanceof TypeError || err?.status === 0 || /failed to fetch|networkerror|load failed/i.test(msg)) return fail('network');
   // Datenbank-Fehler aus create_profile() und den Regeln
-  if (msg === 'too_young') return fail('too_young');
   if (msg === 'not_authenticated') return fail('no_session');
   if (code === '23505' && /username/.test(msg)) return fail('username_taken');
   if (code === '23514' || code === '22P02') return fail('invalid_username');
@@ -214,14 +212,14 @@ export function loadProfile(userId: string): Promise<Result<{ profile: Profile |
   });
 }
 
-export type NewProfile = { username: string; firstName: string; lastName: string; city: string; birth: string };
+export type NewProfile = { username: string; firstName: string; lastName: string; city: string };
 
-/** Popstop-Profil anlegen (Funktion create_profile(), prüft Alter und Namen auf dem Server). */
+/** Popstop-Profil anlegen (Funktion create_profile(), prüft den Namen auf dem Server). */
 export function createProfile(p: NewProfile): Promise<Result<{ profile: Profile }>> {
   return guarded(async () => {
     const c = await getClient();
     const { data, error } = await c.rpc('create_profile', {
-      p_username: p.username, p_first_name: p.firstName, p_last_name: p.lastName, p_city: p.city, p_birth: p.birth,
+      p_username: p.username, p_first_name: p.firstName, p_last_name: p.lastName, p_city: p.city,
     });
     if (error) return mapError(error);
     return { ok: true, profile: toProfile(data as ProfileRow) };

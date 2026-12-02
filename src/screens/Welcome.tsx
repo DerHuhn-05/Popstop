@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { finishOnboarding, startDemo } from '../data/store';
+import { finishOnboarding, startDemo, useStore } from '../data/store';
 import { Mark, Icon } from '../components/Icon';
 import { Legal, type LegalPage } from './Legal';
 import { Sheet } from '../components/ui';
@@ -53,60 +53,67 @@ export function Welcome() {
   );
 }
 
-/** Kurze Einführung für den Demo-Modus (beim Konto anlegen steckt sie im Wizard). */
+/** Schritt 5 von 5 nach dem Anlegen des Kontos (und Einführung im Demo-Modus): kurze Erklärung und Standort. */
 export function Onboarding() {
-  const [step, setStep] = useState<'points' | 'location'>('points');
+  const account = useStore((st) => st.account);
   const [busy, setBusy] = useState(false);
-  if (step === 'points')
-    return (
-      <main className="welcome">
-        <h1 className="t-large-title">So funktioniert Popstop</h1>
-        <ul className="points">
-          {INTRO_POINTS.map((p) => (
-            <li key={p.title}>
-              <span className="point-icon">
-                <Icon name={p.icon} size={28} />
-              </span>
-              <span>
-                <span className="t-headline block">{p.title}</span>
-                <span className="t-subhead muted">{p.text}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <button className="btn btn-primary btn-lg welcome-actions" onClick={() => setStep('location')}>
-          Weiter
-        </button>
-      </main>
-    );
+  const allow = async () => {
+    setBusy(true);
+    try {
+      await getPosition(10_000);
+    } catch {
+      /* Ablehnen ist erlaubt; dann gibt es eben keinen Plopp */
+    }
+    setBusy(false);
+    finishOnboarding();
+  };
   return (
-    <main className="welcome">
-      <div className="welcome-art" aria-hidden="true">
-        <Icon name="pin" size={80} />
+    <div className="wizard">
+      <header className="wizard-top">
+        <span className="icon-btn" aria-hidden="true" />
+        <div className="wizard-progress">
+          <div className="phases" aria-hidden="true">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <span key={i} className="phase">
+                <span style={{ width: '100%' }} />
+              </span>
+            ))}
+          </div>
+          <span className="t-caption muted">Schritt 5 von 5 · Los geht's</span>
+        </div>
+        <span className="icon-btn" aria-hidden="true" />
+      </header>
+      <div className="wizard-step">
+        <div className="wizard-body">
+          <div className="stack-6">
+            <div className="stack-3">
+              <h1 className="t-title-1">Willkommen, @{account?.username}!</h1>
+              <p className="t-body muted">So funktioniert Popstop. Ohne Standort gibt es keinen Plopp, erlaube ihn „beim Verwenden der App“.</p>
+            </div>
+            <ul className="points">
+              {INTRO_POINTS.map((p) => (
+                <li key={p.title}>
+                  <span className="point-icon">
+                    <Icon name={p.icon} size={28} />
+                  </span>
+                  <span>
+                    <span className="t-headline block">{p.title}</span>
+                    <span className="t-subhead muted">{p.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div className="wizard-actions">
+          <button className="btn btn-primary btn-lg" disabled={busy} onClick={allow}>
+            {busy ? 'Einen Moment …' : 'Standort erlauben'}
+          </button>
+          <button className="btn btn-quiet" onClick={finishOnboarding} disabled={busy}>
+            Später
+          </button>
+        </div>
       </div>
-      <h1 className="t-title-1">Wo isst du Popcorn?</h1>
-      <p className="t-body muted">Ohne Standort gibt es keinen Plopp. Erlaube ihn „beim Verwenden der App“.</p>
-      <div className="stack-3 welcome-actions">
-        <button
-          className="btn btn-primary btn-lg"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              await getPosition(10_000);
-            } catch {
-              /* Ablehnen ist erlaubt; dann gibt es eben keinen Plopp */
-            }
-            setBusy(false);
-            finishOnboarding();
-          }}
-        >
-          {busy ? 'Einen Moment …' : 'Standort erlauben'}
-        </button>
-        <button className="btn btn-quiet" onClick={finishOnboarding}>
-          Später
-        </button>
-      </div>
-    </main>
+    </div>
   );
 }

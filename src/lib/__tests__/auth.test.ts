@@ -47,7 +47,6 @@ describe('mapError', () => {
     [{ code: 'email_exists' }, 'exists'],
     [{ name: 'AuthRetryableFetchError', message: 'x' }, 'network'],
     [new TypeError('Failed to fetch'), 'network'],
-    [{ message: 'too_young' }, 'too_young'],
     [{ message: 'not_authenticated' }, 'no_session'],
     [{ code: '23505', message: 'duplicate key value violates unique constraint "profiles_username_key"' }, 'username_taken'],
     [{ code: '23514', message: 'new row violates check constraint "profiles_username_not_reserved"' }, 'invalid_username'],
@@ -171,17 +170,15 @@ describe('Profil', () => {
 
   it('legt das Profil an und wandelt die Zeile in ein Profil um', async () => {
     c.rpc.mockResolvedValue({ data: row, error: null });
-    const r = await auth.createProfile({ username: 'popfan', firstName: 'Lea', lastName: 'B', city: 'Berlin', birth: '2000-05-01' });
+    const r = await auth.createProfile({ username: 'popfan', firstName: 'Lea', lastName: 'B', city: 'Berlin' });
     expect(r).toEqual({ ok: true, profile: { id: 'u1', username: 'popfan', firstName: 'Lea', lastName: 'B', city: 'Berlin' } });
-    expect(c.rpc).toHaveBeenCalledWith('create_profile', { p_username: 'popfan', p_first_name: 'Lea', p_last_name: 'B', p_city: 'Berlin', p_birth: '2000-05-01' });
+    expect(c.rpc).toHaveBeenCalledWith('create_profile', { p_username: 'popfan', p_first_name: 'Lea', p_last_name: 'B', p_city: 'Berlin' });
   });
 
-  it('meldet vergebenen Namen, zu jung, unerlaubten Namen', async () => {
-    const p = { username: 'x', firstName: 'L', lastName: '', city: '', birth: '2000-01-01' };
+  it('meldet vergebenen und unerlaubten Namen', async () => {
+    const p = { username: 'x', firstName: 'L', lastName: '', city: '' };
     c.rpc.mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "profiles_username_key"' } });
     expect(await auth.createProfile(p)).toMatchObject({ code: 'username_taken' });
-    c.rpc.mockResolvedValue({ data: null, error: { code: 'P0001', message: 'too_young' } });
-    expect(await auth.createProfile(p)).toMatchObject({ code: 'too_young' });
     c.rpc.mockResolvedValue({ data: null, error: { code: '23514', message: 'check constraint' } });
     expect(await auth.createProfile(p)).toMatchObject({ code: 'invalid_username' });
   });

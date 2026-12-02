@@ -27,7 +27,6 @@ export function Legal({ page }: { page: LegalPage }) {
       <article className="legal stack-3">
         <h2 className="t-title-2">Nutzungsbedingungen und Community-Regeln</h2>
         <ul className="t-body">
-          <li>Popstop ist ab 16 Jahren.</li>
           <li>Fotos nur von dir oder mit Einverständnis aller, die darauf zu sehen sind.</li>
           <li>Keine Beleidigungen, Hetze oder Werbung in Kommentaren.</li>
           <li>Gemeldete Inhalte prüfen wir und entfernen sie, wenn sie gegen diese Regeln verstoßen.</li>

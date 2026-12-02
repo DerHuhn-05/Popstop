@@ -53,7 +53,6 @@ insert into popstop.countries values ('DE', 'Deutschland', 'EU'), ('PT', 'Portug
 \echo --- Profile
 set role authenticated;
 set request.jwt.sub = '11111111-1111-1111-1111-111111111111';
-select 'unter-16-abgelehnt|' || t.fails($$select popstop.create_profile('kind', 'K', '', 'X', (current_date - interval '15 years')::date)$$);
 select 'ungueltiger-benutzername-abgelehnt|' || t.fails($$select popstop.create_profile('A B', 'K', '', 'X', date '2000-01-01')$$);
 select 'profil-anlegen-ok|' || ((select username from popstop.create_profile('Lea.B', 'Lea', 'Brandt', 'Berlin', date '2000-05-01')) = 'lea.b');
 select 'zweites-profil-gleiches-konto-abgelehnt|' || t.fails($$select popstop.create_profile('lea2', 'Lea', '', 'X', date '2000-01-01')$$);

@@ -1,41 +1,46 @@
 // Prüfung der Registrierung, ein Block je Wizard-Schritt: alle Felder eines Schritts werden zusammen geprüft,
 // damit man alle Fehler auf einmal sieht. Ob ein Benutzername frei ist, klärt der Wizard (Server) extra.
-import { birthError, emailError, nameError, passwordError, usernameError } from './account';
+import { emailError, nameError, passwordError, usernameError } from './account';
 
-export type AccessValues = { email: string; password: string; username: string };
-export type AccessKey = 'email' | 'password' | 'username';
-export const ACCESS_ORDER: AccessKey[] = ['email', 'password', 'username'];
+// Schritt 1: E-Mail und Passwort (zweimal)
+export type AccessValues = { email: string; password: string; repeat: string };
+export type AccessKey = 'email' | 'password' | 'repeat';
+export const ACCESS_ORDER: AccessKey[] = ['email', 'password', 'repeat'];
 
-export type ProfileValues = {
-  firstName: string;
-  lastName: string;
-  birth: string;
-  city: string;
-  consentAge: boolean;
-  consentPrivacy: boolean;
-  consentTerms: boolean;
-};
-export type ProfileKey = 'firstName' | 'lastName' | 'birth' | 'city' | 'consent';
-export const PROFILE_ORDER: ProfileKey[] = ['firstName', 'lastName', 'birth', 'city', 'consent'];
+// Schritt 2: Name und Stadt
+export type ProfileValues = { firstName: string; lastName: string; city: string };
+export type ProfileKey = 'firstName' | 'lastName' | 'city';
+export const PROFILE_ORDER: ProfileKey[] = ['firstName', 'lastName', 'city'];
+
+// Schritt 4: Benutzername und Zustimmungen
+export type FinishValues = { username: string; consentPrivacy: boolean; consentTerms: boolean };
+export type FinishKey = 'username' | 'consent';
+export const FINISH_ORDER: FinishKey[] = ['username', 'consent'];
+
+const clean = <K extends string>(e: Partial<Record<K, string | undefined>>) =>
+  Object.fromEntries(Object.entries(e).filter(([, m]) => m)) as Partial<Record<K, string>>;
 
 export function accessErrors(v: AccessValues): Partial<Record<AccessKey, string>> {
-  const e: Partial<Record<AccessKey, string>> = {
+  return clean<AccessKey>({
     email: emailError(v.email),
     password: passwordError(v.password, v.email),
-    username: usernameError(v.username),
-  };
-  return Object.fromEntries(Object.entries(e).filter(([, m]) => m)) as Partial<Record<AccessKey, string>>;
+    repeat: v.repeat === v.password ? undefined : 'Die Passwörter sind nicht gleich.',
+  });
 }
 
-export function profileErrors(v: ProfileValues, now = new Date()): Partial<Record<ProfileKey, string>> {
-  const e: Partial<Record<ProfileKey, string>> = {
+export function profileErrors(v: ProfileValues): Partial<Record<ProfileKey, string>> {
+  return clean<ProfileKey>({
     firstName: nameError(v.firstName, 'Vornamen'),
     lastName: v.lastName.trim().length > 50 ? 'Höchstens 50 Zeichen.' : undefined,
-    birth: birthError(v.birth, now),
     city: v.city.trim() ? undefined : 'Bitte gib deine Stadt ein.',
-    consent: v.consentAge && v.consentPrivacy && v.consentTerms ? undefined : 'Bitte bestätige alle drei Punkte.',
-  };
-  return Object.fromEntries(Object.entries(e).filter(([, m]) => m)) as Partial<Record<ProfileKey, string>>;
+  });
+}
+
+export function finishErrors(v: FinishValues): Partial<Record<FinishKey, string>> {
+  return clean<FinishKey>({
+    username: usernameError(v.username),
+    consent: v.consentPrivacy && v.consentTerms ? undefined : 'Bitte bestätige beide Punkte.',
+  });
 }
 
 /** Das erste fehlerhafte Feld in der Reihenfolge auf dem Bildschirm (dorthin springt der Fokus). */
