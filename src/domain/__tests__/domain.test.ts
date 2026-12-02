@@ -45,8 +45,8 @@ describe('Check-in-Regeln', () => {
 });
 
 describe('Badges', () => {
-  it('gibt es 24', () => expect(badgeStatus([])).toHaveLength(24));
-  it('Erster Bissen nach der 1. Session', () => {
+  it('gibt es 33', () => expect(badgeStatus([])).toHaveLength(33));
+  it('Erster Bissen nach dem 1. Plopp-Moment', () => {
     expect(newlyEarned([], [s({})]).map((b) => b.name)).toContain('Erster Bissen');
   });
   it('Nachträge zählen nicht für neue Länder', () => {

@@ -88,7 +88,7 @@ export function RequestsSection() {
                     <span className="t-footnote muted">
                       {relTime(src.at)}
                       {open
-                        ? ' · Übernehmen legt die Session als Nachtrag in deiner Sammlung ab.'
+                        ? ' · Übernehmen legt den Plopp-Moment als Nachtrag in deiner Sammlung ab.'
                         : ` · Abgelaufen: Übernehmen geht nur bis ${RULES.lateMaxH} Stunden danach.`}
                     </span>
                   </span>
@@ -96,7 +96,7 @@ export function RequestsSection() {
                     {open && (
                       <button
                         className="btn btn-primary btn-sm"
-                        aria-label={`Session von @${from.username} in ${src.place.city} übernehmen`}
+                        aria-label={`Plopp-Moment von @${from.username} in ${src.place.city} übernehmen`}
                         onClick={() => {
                           const r = respondTag(t.sessionId, true);
                           if (r.ok)

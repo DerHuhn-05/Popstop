@@ -1,0 +1,81 @@
+// Beitrag im Feed: Kopfzeile, großes Bild, Herz und Kommentare, Beschreibung, Tags (wie im Prototyp).
+import type { Profile, Session } from '../domain/types';
+import { relTime } from '../lib/format';
+import { toggleLike, useStore } from '../data/store';
+import { Avatar, KernelRating } from '../components/ui';
+import { Icon, Mark } from '../components/Icon';
+
+const GRADIENTS = [
+  'linear-gradient(135deg, #FFC83D, #FF9A3D)',
+  'linear-gradient(135deg, #ECE9FF, #B9B0FF)',
+  'linear-gradient(135deg, #FFF0C2, #FFD56B)',
+  'linear-gradient(135deg, #17141C, #3D2BFF)',
+];
+const NONE: string[] = [];
+
+function pick(id: string) {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return GRADIENTS[h % GRADIENTS.length];
+}
+
+export function PostCard({ session: s, author, mine }: { session: Session; author?: Profile; mine?: boolean }) {
+  const me = useStore((st) => st.account?.id ?? 'me');
+  const likes = useStore((st) => st.likes[s.id]) ?? NONE;
+  const comments = useStore((st) => st.comments[s.id]?.length ?? 0);
+  const d = s.details;
+  const liked = likes.includes(me);
+  const tags = [...d.vibes, d.placeType, d.flavor].filter(Boolean) as string[];
+  const title = d.occasion || (d.placeType ? `${d.placeType}` : s.place.city);
+  const name = mine ? 'Du' : `@${author?.username ?? ''}`;
+  const photo = d.photos[0];
+  return (
+    <article className="post">
+      <header className="post-head">
+        <Avatar name={author?.firstName ?? name} src={author?.avatar} />
+        <div className="grow">
+          <div className="t-headline">{name}</div>
+          <div className="t-footnote muted">
+            {s.place.city}, {s.place.country} · {relTime(s.at)}
+            {s.late && ' · Nachtrag'}
+          </div>
+        </div>
+        {typeof d.rating === 'number' && <KernelRating label="Note" value={d.rating} size={16} />}
+      </header>
+      {photo ? (
+        <img className="post-photo" src={photo.dataUrl} alt={photo.alt ?? `Foto: ${title}`} />
+      ) : (
+        <div className="post-photo is-placeholder" role="img" aria-label={`Foto: ${title}`} style={{ background: pick(s.id) }}>
+          <Mark size={120} color="var(--kernel)" />
+        </div>
+      )}
+      <div className="post-body">
+        <div className="post-actions">
+          <button className={`social-btn${liked ? ' is-on' : ''}`} aria-pressed={liked} onClick={() => toggleLike(s.id)}>
+            <Icon name="like" size={22} selected={liked} />
+            <span className="t-counter">{likes.length || ''}</span>
+            <span className="sr-only">Like</span>
+          </button>
+          <span className="social-btn" aria-label={`${comments} Kommentare`}>
+            <Icon name="comment" size={22} />
+            <span className="t-counter">{comments || ''}</span>
+          </span>
+        </div>
+        {(d.occasion || d.note) && (
+          <p className="t-subhead">
+            {d.occasion && <strong>{d.occasion}.</strong>} {d.note}
+          </p>
+        )}
+        {tags.length > 0 && (
+          <ul className="tag-list" aria-label="Angaben">
+            {tags.map((t) => (
+              <li key={t} className="tag">
+                {t}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </article>
+  );
+}

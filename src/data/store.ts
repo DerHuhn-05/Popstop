@@ -66,7 +66,7 @@ const defaults = (): State => ({
   prompt: {},
   settings: {
     theme: 'system',
-    notifications: { friendRequest: true, requestAccepted: true, friendPopcorn: true, tagged: true, badge: true, movieNight: true, inactivity: false, social: true },
+    notifications: { friendRequest: true, requestAccepted: true, friendPopcorn: true, tagged: true, badge: true, movieNight: true, inactivity: true, social: true },
   },
   friends: [],
   friendSessions: [],

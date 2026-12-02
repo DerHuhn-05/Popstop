@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import {
   deleteAccount, exportData, logout, setNotification, setTheme, unblockUser, updateProfile, useStore,
-  type NotificationPrefs, type Theme,
+  type Theme,
 } from '../data/store';
-import { statsOf } from '../domain/stats';
-import { Avatar, Header, Sheet, Toggle } from '../components/ui';
+import { ratingCounts, statsOf } from '../domain/stats';
+import { PostCard } from './PostCard';
+import { Avatar, Empty, Header, Sheet, Toggle } from '../components/ui';
 import { squareAvatar } from '../lib/image';
 import { Icon } from '../components/Icon';
 import { locate, LOCATE_ERRORS } from '../lib/location';
@@ -18,27 +19,29 @@ const THEMES: [Theme, string][] = [
   ['contrast', 'Hoher Kontrast'],
 ];
 
-const NOTIFS: [keyof NotificationPrefs, string, string?][] = [
-  ['friendRequest', 'Freundschaftsanfragen'],
-  ['requestAccepted', 'Anfrage angenommen'],
-  ['friendPopcorn', 'Freund hat Popcorn'],
-  ['tagged', 'Markiert in Session'],
-  ['social', 'Likes, Reaktionen, Kommentare', 'Likes gesammelt statt einzeln'],
-  ['badge', 'Badge erreicht', 'Nur in der App, nicht als Push'],
-  ['movieNight', 'Filmabend-Spruch', 'Alle zwei Wochen freitags'],
-  ['inactivity', 'Erinnerung bei Inaktivität', 'Höchstens einmal pro Woche'],
-];
+function permLabel(p: string) {
+  return p === 'granted' ? 'Ein' : p === 'denied' ? 'Aus' : p === 'unsupported' ? 'Nicht verfügbar' : 'Nicht gefragt';
+}
 
-type Panel = null | 'edit' | 'privacy' | 'location' | 'blocked' | 'help' | LegalPage;
+function PermItem({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
+  return (
+    <li>
+      <button className="row row-btn" onClick={onClick}>
+        <span className="grow t-body">{label}</span>
+        <span className="t-subhead muted">{value}</span>
+        <Icon name="chevron" size={20} />
+      </button>
+    </li>
+  );
+}
 
-export function ProfileScreen() {
-  const account = useStore((s) => s.account)!;
-  const demo = useStore((s) => s.demo);
-  const sessions = useStore((s) => s.sessions);
+type Panel = null | 'edit' | 'privacy' | 'location' | 'blocked' | 'help' | 'perm-notif' | LegalPage;
+
+function SettingsScreen({ onBack }: { onBack: () => void }) {
   const settings = useStore((s) => s.settings);
   const blocked = useStore((s) => s.blocked);
   const [panel, setPanel] = useState<Panel>(null);
-  const st = statsOf(sessions);
+  const notifPerm = typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
 
   const download = () => {
     const blob = new Blob([exportData()], { type: 'application/json' });
@@ -61,24 +64,7 @@ export function ProfileScreen() {
 
   return (
     <main className="screen">
-      <Header title="Profil" />
-      <div className="profile-head">
-        <Avatar name={account.firstName || account.username} src={account.avatar} size="xl" />
-        <div>
-          <h2 className="t-title-2">
-            {account.firstName} {account.lastName}
-          </h2>
-          <p className="t-subhead muted">
-            @{account.username}
-            {account.city && ` · ${account.city}`}
-            {demo && ' · Demo-Modus'}
-          </p>
-        </div>
-      </div>
-      <p className="t-subhead">
-        <span className="t-counter">{st.sessions}</span> Sessions in <span className="t-counter">{st.cities}</span> Städten und{' '}
-        <span className="t-counter">{st.countries}</span> Ländern.
-      </p>
+      <Header title="Einstellungen" onBack={onBack} />
 
       <section className="stack-3">
         <h2 className="t-headline">Konto</h2>
@@ -87,6 +73,14 @@ export function ProfileScreen() {
           <Item label="Wer sieht was" icon="friends" onClick={() => setPanel('privacy')} />
           <Item label="Gesperrte Nutzer" onClick={() => setPanel('blocked')} />
           <Item label="Standort-Hilfe" icon="pin" onClick={() => setPanel('location')} />
+        </ul>
+      </section>
+
+      <section className="stack-3">
+        <h2 className="t-headline">Berechtigungen</h2>
+        <ul className="list card">
+          <PermItem label="Benachrichtigungen" value={permLabel(notifPerm)} onClick={() => setPanel('perm-notif')} />
+          <PermItem label="Fotos und Standort" value="Beim Verwenden" onClick={() => setPanel('location')} />
         </ul>
       </section>
 
@@ -103,11 +97,13 @@ export function ProfileScreen() {
 
       <section className="stack-3">
         <h2 className="t-headline">Mitteilungen</h2>
-        <p className="t-footnote muted">Auf dem iPhone kommen Push-Mitteilungen nur, wenn Popstop auf dem Home-Bildschirm liegt.</p>
         <div className="list card">
-          {NOTIFS.map(([k, l, h]) => (
-            <Toggle key={k} label={l} hint={h} checked={settings.notifications[k]} onChange={(v) => setNotification(k, v)} />
-          ))}
+          <Toggle
+            label="Erinnerung"
+            hint="Nur, wenn du seit mehr als 13 Tagen nicht geploppt hast."
+            checked={settings.notifications.inactivity}
+            onChange={(v) => setNotification('inactivity', v)}
+          />
         </div>
       </section>
 
@@ -129,7 +125,7 @@ export function ProfileScreen() {
         <button
           className="btn btn-quiet danger"
           onClick={() => {
-            if (confirm('Konto löschen? Alle Sessions, Fotos und Badges werden sofort gelöscht.')) deleteAccount();
+            if (confirm('Konto löschen? Alle Plopp-Momente, Fotos und Badges werden sofort gelöscht.')) deleteAccount();
           }}
         >
           Konto löschen
@@ -141,6 +137,7 @@ export function ProfileScreen() {
         {panel === 'privacy' && <WhoSeesWhat />}
         {panel === 'location' && <LocationHelp />}
         {panel === 'help' && <Help />}
+        {panel === 'perm-notif' && <NotifHelp />}
         {panel === 'blocked' && (
           <div className="stack-3">
             <h2 className="t-title-2">Gesperrte Nutzer</h2>
@@ -223,7 +220,7 @@ function WhoSeesWhat() {
       </div>
       <div className="card stack-3">
         <h3 className="t-headline">Freunde sehen</h3>
-        <p className="t-body">Name, Stadt, Sammlung, Karte, Sessions, Bewertungen, Preise, Fotos und Badges. Check-ins „Zuhause“ und „Bei Freunden“ nur als Stadt.</p>
+        <p className="t-body">Name, Stadt, Sammlung, Karte, Plopp-Momente, Bewertungen, Preise, Fotos und Badges. Plopp-Momente „Zuhause“ und „Bei Freunden“ nur als Stadt.</p>
       </div>
       <div className="card stack-3">
         <h3 className="t-headline">Niemand sieht</h3>
@@ -273,16 +270,117 @@ function Help() {
       <h2 className="t-title-2">Hilfe und Kontakt</h2>
       <details className="card">
         <summary className="t-headline">Warum fragt Popstop beim Öffnen nach Popcorn?</summary>
-        <p className="t-body">So checkst du mit einem Tipp ein. Nach einem Check-in fragen wir 20 Minuten nicht, nach einem Nein 2 Stunden.</p>
+        <p className="t-body">So ploppst du mit einem Tipp. Nach einem Plopp fragen wir 20 Minuten nicht, nach einem Nein 2 Stunden.</p>
       </details>
       <details className="card">
-        <summary className="t-headline">Ich habe aus Versehen eingecheckt.</summary>
-        <p className="t-body">Du kannst einen Check-in 10 Minuten lang zurücknehmen. Danach löschst du ihn in der Sammlung unter Sessions.</p>
+        <summary className="t-headline">Ich habe aus Versehen geploppt.</summary>
+        <p className="t-body">Du kannst einen Plopp 10 Minuten lang zurücknehmen. Danach löschst du ihn in der Sammlung unter Plopp-Momente.</p>
       </details>
       <details className="card">
         <summary className="t-headline">Ich hatte vorhin Popcorn, aber die App war zu.</summary>
         <p className="t-body">Tipp auf „Hatte vorhin Popcorn“. Das geht bis 24 Stunden später mit einem Ort aus deiner Sammlung.</p>
       </details>
     </div>
+  );
+}
+
+function NotifHelp() {
+  const [state, setState] = useState(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
+  return (
+    <div className="stack-6">
+      <h2 className="t-title-2">Benachrichtigungen</h2>
+      <p className="t-body">Status: <strong>{permLabel(state)}</strong>. Popstop meldet sich nur, wenn du seit mehr als 13 Tagen nicht geploppt hast.</p>
+      {state === 'default' && (
+        <button
+          className="btn btn-primary"
+          onClick={async () => setState(await Notification.requestPermission())}
+        >
+          Benachrichtigungen erlauben
+        </button>
+      )}
+      {state === 'denied' && <p className="t-subhead muted">Du hast Benachrichtigungen blockiert. Ändere das in den Einstellungen deines Geräts oder Browsers.</p>}
+      {state === 'unsupported' && <p className="t-subhead muted">Dieser Browser kann keine Benachrichtigungen zeigen. Auf dem iPhone muss Popstop dafür auf dem Home-Bildschirm liegen.</p>}
+    </div>
+  );
+}
+
+export function ProfileScreen() {
+  const [view, setView] = useState<'profile' | 'settings'>('profile');
+  const account = useStore((s) => s.account)!;
+  const demo = useStore((s) => s.demo);
+  const sessions = useStore((s) => s.sessions);
+  const st = statsOf(sessions);
+  const { counts, total, avg } = ratingCounts(sessions);
+  const max = Math.max(1, ...counts);
+  if (view === 'settings') return <SettingsScreen onBack={() => setView('profile')} />;
+  return (
+    <main className="screen">
+      <Header
+        title="Profil"
+        right={
+          <button className="icon-btn icon-btn-ring" onClick={() => setView('settings')} aria-label="Einstellungen">
+            <Icon name="gear" size={22} />
+          </button>
+        }
+      />
+      <div className="profile-head">
+        <Avatar name={account.firstName || account.username} src={account.avatar} size="xl" />
+        <div>
+          <h2 className="t-title-2">
+            {account.firstName} {account.lastName}
+          </h2>
+          <p className="t-subhead muted">
+            @{account.username}
+            {account.city && ` · ${account.city}`}
+            {demo && ' · Demo-Modus'}
+          </p>
+        </div>
+      </div>
+
+      <section className="stat-row" aria-label="Deine Sammlung">
+        <div className="stat">
+          <span className="t-stat">{st.sessions}</span>
+          <span className="t-footnote muted">Plopp-Momente</span>
+        </div>
+        <div className="stat">
+          <span className="t-stat">{st.cities}</span>
+          <span className="t-footnote muted">{st.cities === 1 ? 'Stadt' : 'Städte'}</span>
+        </div>
+        <div className="stat">
+          <span className="t-stat">{st.countries}</span>
+          <span className="t-footnote muted">{st.countries === 1 ? 'Land' : 'Länder'}</span>
+        </div>
+      </section>
+
+      <section className="stack-3">
+        <h2 className="t-title-2">Statistik</h2>
+        <div className="card stack-3">
+          <div className="between">
+            <span className="t-headline">Meine Bewertungen</span>
+            <span className="t-footnote muted">
+              {avg !== undefined ? `Ø ${avg.toFixed(1).replace('.', ',')} · ` : ''}
+              {total} bewertet
+            </span>
+          </div>
+          <div className="rating-chart" role="img" aria-label={`Säulendiagramm: ${counts.map((n, i) => `${i + 1} Wolken ${n}-mal`).join(', ')}`}>
+            {counts.map((n, i) => (
+              <div key={i} className="rating-col">
+                <span className="t-counter">{n}</span>
+                <span className={`rating-bar${n ? '' : ' is-zero'}`} style={{ height: n ? `${Math.max(8, (n / max) * 110)}px` : 4 }} />
+                <span className="t-footnote muted rating-x">
+                  {i + 1}
+                  <Icon name="like" size={14} selected />
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="stack-3">
+        <h2 className="t-title-2">Meine Plopp-Momente</h2>
+        {sessions.length === 0 ? <Empty>Noch kein Plopp-Moment.</Empty> : sessions.slice(0, 20).map((s) => <PostCard key={s.id} session={s} mine author={account} />)}
+      </section>
+    </main>
   );
 }

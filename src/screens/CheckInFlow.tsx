@@ -62,7 +62,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast }: {
       setStep({ k: 'done', result: r });
       setDetails(r.session.details);
     } else if (r.reason === 'cooldown') {
-      setStep({ k: 'error', msg: `Nächster Check-in in ${formatCountdown(r.waitMs ?? 0)}.` });
+      setStep({ k: 'error', msg: `Nächster Plopp in ${formatCountdown(r.waitMs ?? 0)}.` });
     } else {
       setStep({ k: 'error', msg: `Nachtragen geht nur bis ${RULES.lateMaxH} Stunden später.` });
     }
@@ -93,7 +93,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast }: {
       try {
         const b = updateDetails(step.result.session.id, details);
         if (b.length) onToast(`Badge erreicht: ${b.map((x) => x.name).join(', ')}`);
-        else onToast('Eingecheckt');
+        else onToast('Geploppt');
       } catch (e) {
         onToast(e instanceof StorageFullError ? 'Speicher voll. Entferne ein Foto und versuch es noch mal.' : 'Speichern hat nicht geklappt.');
         return;
@@ -102,7 +102,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast }: {
     close();
   };
 
-  const title = step.k === 'done' ? 'Eingecheckt' : step.k === 'late' ? 'Hatte vorhin Popcorn' : 'Popcorn einchecken';
+  const title = step.k === 'done' ? 'Geploppt' : step.k === 'late' ? 'Hatte vorhin Popcorn' : 'Popcorn ploppen';
 
   return (
     <Sheet open onClose={step.k === 'done' ? save : close} title={title} dismissable={step.k !== 'locating'}>
@@ -114,7 +114,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast }: {
           <h2 className="t-title-1">Isst du gerade Popcorn?</h2>
           <div className="stack-3">
             <button className="btn btn-primary btn-lg" onClick={run} autoFocus>
-              Ja, einchecken
+              Ja, ploppen
             </button>
             <button
               className="btn btn-secondary"
@@ -142,7 +142,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast }: {
 
       {step.k === 'error' && (
         <div className="ask">
-          <h2 className="t-title-2">Kein Check-in</h2>
+          <h2 className="t-title-2">Kein Plopp</h2>
           <p className="t-body">{step.msg}</p>
           <div className="stack-3">
             <button className="btn btn-primary" onClick={run}>
@@ -165,7 +165,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast }: {
           badges={step.result.badges}
           onUndo={() => {
             if (undoCheckIn(step.result.session.id)) {
-              onToast('Check-in zurückgenommen');
+              onToast('Plopp zurückgenommen');
               close();
             }
           }}
@@ -233,7 +233,7 @@ function DemoPlacePicker({ onPick }: { onPick: (p: Place) => void }) {
   return (
     <details className="demo-box">
       <summary className="t-subhead">Demo: Ort simulieren</summary>
-      <p className="t-footnote muted">Nur im Demo-Modus. In der echten App gibt es ohne Standort keinen Check-in.</p>
+      <p className="t-footnote muted">Nur im Demo-Modus. In der echten App gibt es ohne Standort keinen Plopp.</p>
       <div className="chips">
         {DEMO_PLACES.map((p) => (
           <button key={p.city} className="chip" onClick={() => onPick(p)}>

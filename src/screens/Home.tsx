@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useStore } from '../data/store';
 import { cooldownLeft, formatCountdown } from '../domain/rules';
 import { statsOf } from '../domain/stats';
 import { Icon } from '../components/Icon';
 import { Wordmark, Empty } from '../components/ui';
-import { SessionCard } from './SessionCard';
+import { PostCard } from './PostCard';
 import type { FlowMode } from './CheckInFlow';
 
-export function Home({ onCheckIn, onOpenFeed }: { onCheckIn: (m: FlowMode) => void; onOpenFeed: () => void }) {
+export function Home({ onCheckIn }: { onCheckIn: (m: FlowMode) => void; onOpenFeed?: () => void }) {
   const sessions = useStore((s) => s.sessions);
   const account = useStore((s) => s.account);
   const friendSessions = useStore((s) => s.friendSessions);
@@ -19,9 +19,7 @@ export function Home({ onCheckIn, onOpenFeed }: { onCheckIn: (m: FlowMode) => vo
   }, []);
   const wait = cooldownLeft(sessions, now);
   const st = statsOf(sessions);
-  const last = sessions[0];
-  const latestFriend = [...friendSessions].sort((a, b) => b.at - a.at)[0];
-  const friend = latestFriend && friends.find((f) => f.id === latestFriend.userId);
+  const feed = useMemo(() => [...sessions, ...friendSessions].sort((a, b) => b.at - a.at).slice(0, 8), [sessions, friendSessions]);
 
   return (
     <main className="screen">
@@ -34,11 +32,11 @@ export function Home({ onCheckIn, onOpenFeed }: { onCheckIn: (m: FlowMode) => vo
         <h1 className="t-large-title">Popcorn gefunden?</h1>
         <button className="popcorn-btn" onClick={() => onCheckIn('button')} disabled={wait > 0}>
           <Icon name="popcorn" size={28} />
-          <span>Popcorn einchecken</span>
+          <span>Popcorn ploppen</span>
         </button>
         {wait > 0 ? (
           <p className="t-footnote muted" aria-live="polite">
-            Nächster Check-in in <span className="t-counter">{formatCountdown(wait)}</span>
+            Nächster Plopp in <span className="t-counter">{formatCountdown(wait)}</span>
           </p>
         ) : null}
         <button className="btn btn-quiet" onClick={() => onCheckIn('late')}>
@@ -47,36 +45,29 @@ export function Home({ onCheckIn, onOpenFeed }: { onCheckIn: (m: FlowMode) => vo
       </section>
 
       <section className="stat-row" aria-label="Deine Sammlung">
-        <div className="stat">
-          <span className="t-stat">{st.countries}</span>
-          <span className="t-footnote muted">{st.countries === 1 ? 'Land' : 'Länder'}</span>
-        </div>
-        <div className="stat">
-          <span className="t-stat">{st.cities}</span>
-          <span className="t-footnote muted">{st.cities === 1 ? 'Stadt' : 'Städte'}</span>
-        </div>
-        <div className="stat">
-          <span className="t-stat">{st.sessions}</span>
-          <span className="t-footnote muted">Sessions</span>
-        </div>
+        <Counter value={st.countries} label={st.countries === 1 ? 'Land' : 'Länder'} delay={0} />
+        <Counter value={st.cities} label={st.cities === 1 ? 'Stadt' : 'Städte'} delay={0.15} />
+        <Counter value={st.sessions} label="Plopp-Momente" delay={0.3} />
       </section>
 
       <section className="stack-3">
-        <h2 className="t-title-2">Zuletzt</h2>
-        {last ? <SessionCard session={last} /> : <Empty>Noch kein Popcorn in deiner Sammlung. Der erste Bissen zählt.</Empty>}
+        <h2 className="t-title-2">Neu bei dir und deinen Freunden</h2>
+        {feed.length === 0 ? (
+          <Empty>Noch kein Popcorn in deiner Sammlung. Der erste Bissen zählt.</Empty>
+        ) : (
+          feed.map((s) => <PostCard key={s.id} session={s} mine={s.userId === account?.id || sessions.includes(s)} author={friends.find((f) => f.id === s.userId)} />)
+        )}
       </section>
-
-      {latestFriend && friend && (
-        <section className="stack-3">
-          <div className="section-head">
-            <h2 className="t-title-2">Bei Freunden</h2>
-            <button className="link" onClick={onOpenFeed}>
-              Alle ansehen
-            </button>
-          </div>
-          <SessionCard session={latestFriend} author={friend} />
-        </section>
-      )}
     </main>
+  );
+}
+
+function Counter({ value, label, delay }: { value: number; label: string; delay: number }) {
+  return (
+    <div className="stat">
+      <span className="sr-only">{value}</span>
+      <span className="t-stat cnt" aria-hidden="true" style={{ '--to': value, animationDelay: `${delay}s` } as CSSProperties} />
+      <span className="t-footnote muted">{label}</span>
+    </div>
   );
 }

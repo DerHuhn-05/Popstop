@@ -128,7 +128,7 @@ export default function WorldMap({ collected, points, height = 320, label }: Pro
         popup.setLngLat(e.lngLat).setHTML(`<strong></strong><span></span>`).addTo(m);
         const node = popup.getElement();
         node.querySelector('strong')!.textContent = city.properties?.city;
-        node.querySelector('span')!.textContent = ` · ${n} ${n === 1 ? 'Session' : 'Sessions'}`;
+        node.querySelector('span')!.textContent = ` · ${n} ${n === 1 ? 'Plopp-Moment' : 'Plopp-Momente'}`;
         return;
       }
       if (m.queryRenderedFeatures(e.point, { layers: ['clusters'] }).length) return;

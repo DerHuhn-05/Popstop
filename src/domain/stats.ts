@@ -113,3 +113,19 @@ export function noveltyOf(before: Session[], s: Session): Novelty {
     nthHere: before.filter((b) => cityKey(b) === cityKey(s)).length + 1,
   };
 }
+
+/** Wie oft welche Gesamtnote (1 bis 5) vergeben wurde, plus Durchschnitt. */
+export function ratingCounts(sessions: Session[]): { counts: [number, number, number, number, number]; total: number; avg?: number } {
+  const counts: [number, number, number, number, number] = [0, 0, 0, 0, 0];
+  let sum = 0;
+  let total = 0;
+  for (const s of sessions) {
+    const r = s.details.rating;
+    if (typeof r === 'number' && r >= 1 && r <= 5) {
+      counts[r - 1]++;
+      sum += r;
+      total++;
+    }
+  }
+  return { counts, total, avg: total ? sum / total : undefined };
+}

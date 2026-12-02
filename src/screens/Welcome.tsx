@@ -85,7 +85,7 @@ export function Onboarding() {
         <Icon name="pin" size={80} />
       </div>
       <h1 className="t-title-1">Wo isst du Popcorn?</h1>
-      <p className="t-body muted">Ohne Standort gibt es keinen Check-in. Erlaube ihn „beim Verwenden der App“.</p>
+      <p className="t-body muted">Ohne Standort gibt es keinen Plopp. Erlaube ihn „beim Verwenden der App“.</p>
       <div className="stack-3 welcome-actions">
         <button
           className="btn btn-primary btn-lg"
@@ -95,7 +95,7 @@ export function Onboarding() {
             try {
               await getPosition(10_000);
             } catch {
-              /* Ablehnen ist erlaubt; dann gibt es eben keinen Check-in */
+              /* Ablehnen ist erlaubt; dann gibt es eben keinen Plopp */
             }
             setBusy(false);
             finishOnboarding();

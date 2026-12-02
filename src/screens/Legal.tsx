@@ -59,8 +59,8 @@ export function Legal({ page }: { page: LegalPage }) {
             <td>gespeichert nur Land, Region, Stadt, Zeitpunkt, Genauigkeit, bis du sie löschst</td>
           </tr>
           <tr>
-            <td>Fotos (bis zu 3 je Session)</td>
-            <td>Sessions zeigen, nur für Freunde</td>
+            <td>Fotos (bis zu 3 je Plopp-Moment)</td>
+            <td>Plopp-Momente zeigen, nur für Freunde</td>
             <td>Nutzungsvertrag</td>
             <td>bis du sie löschst; verkleinert, ohne Aufnahmeort</td>
           </tr>

@@ -182,7 +182,7 @@ function FriendProfile({ friend, onDone }: { friend: Profile; onDone: () => void
         </div>
         <div className="stat">
           <span className="t-stat">{st.sessions}</span>
-          <span className="t-footnote muted">Sessions</span>
+          <span className="t-footnote muted">Plopp-Momente</span>
         </div>
       </div>
       <MapView cities={theirCities} height={240} label={`Sammlung von @${friend.username}`} />

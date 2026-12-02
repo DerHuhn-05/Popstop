@@ -190,7 +190,7 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
     try {
       await getPosition(10_000);
     } catch {
-      /* Ablehnen ist erlaubt; dann gibt es eben keinen Check-in */
+      /* Ablehnen ist erlaubt; dann gibt es eben keinen Plopp */
     }
     setBusy(false);
     finish();
@@ -437,7 +437,7 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
           )}
 
           {id === 'start' && (
-            <Step headRef={headRef} title={`Willkommen, @${normalized}!`} sub="So funktioniert Popstop. Ohne Standort gibt es keinen Check-in, erlaube ihn „beim Verwenden der App“.">
+            <Step headRef={headRef} title={`Willkommen, @${normalized}!`} sub="So funktioniert Popstop. Ohne Standort gibt es keinen Plopp, erlaube ihn „beim Verwenden der App“.">
               <ul className="points">
                 {INTRO_POINTS.map((p) => (
                   <li key={p.title}>
@@ -451,7 +451,7 @@ export function SignupWizard({ onCancel }: { onCancel: () => void }) {
                   </li>
                 ))}
               </ul>
-              <p className="t-footnote muted">Nach Mitteilungen fragen wir erst nach deinem ersten Check-in.</p>
+              <p className="t-footnote muted">Nach Mitteilungen fragen wir erst nach deinem ersten Plopp.</p>
             </Step>
           )}
         </div>
