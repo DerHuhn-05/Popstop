@@ -134,7 +134,7 @@ export function signUp(email: string, password: string): Promise<Result<{ verifi
 function signupUrl(base: string): string {
   const v = String(import.meta.env.VITE_SIGNUP_FUNCTION ?? '').trim();
   if (/^https?:\/\//.test(v)) return v;
-  return `${base}/functions/v1/${v || 'popstop-signup'}`;
+  return `${base}/functions/v1/${v || 'clever-service'}`; // Kurzname, den Supabase der Funktion popstop-signup gegeben hat
 }
 
 export function signUpInstant(email: string, password: string): Promise<Result<{ verified: boolean }>> {
