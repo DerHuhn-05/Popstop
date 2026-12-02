@@ -305,3 +305,42 @@ export function InviteSheet({ username, onClose }: { username: string; onClose: 
     </Sheet>
   );
 }
+
+/** Suchfeld über die volle Breite: direkt eintippen, die Treffer erscheinen darunter (ersetzt den Overlay „Freunde finden“). */
+export function FriendSearch() {
+  useStore((s) => s); // neu zeichnen, wenn sich Beziehungen ändern
+  const [q, setQ] = useState('');
+  const results = searchUsers(q);
+  const typed = q.trim().replace(/^@/, '').length;
+  return (
+    <div className="stack-3">
+      <div className="search-field">
+        <Icon name="search" size={22} />
+        <input
+          type="search"
+          aria-label="Freunde finden: Benutzername"
+          placeholder="Freunde finden: @benutzername"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          value={q}
+          onChange={(e) => setQ(e.target.value.replace(/\s/g, ''))}
+        />
+      </div>
+      <div aria-live="polite">
+        {typed >= 2 && results.length === 0 && <p className="t-subhead muted">Niemand mit diesem Namen gefunden.</p>}
+        {results.length > 0 && (
+          <ul className="list card">
+            {results.map(({ user, relation }) => (
+              <li key={user.id} className="row">
+                <Avatar name={user.firstName} src={user.avatar} />
+                <span className="grow t-body">@{user.username}</span>
+                <RelationAction user={user} relation={relation} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}

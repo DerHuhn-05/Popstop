@@ -29,6 +29,24 @@ npm run build    # PWA nach dist/ (für GitHub Pages)
 - **Absicherung gegenüber Teil 1:** `are_friends()` verrät nur noch Beziehungen, an denen man selbst beteiligt ist (vorher ließen sich Freundschaften beliebiger Dritter abfragen), und `public_profiles` zeigt nur Nutzern mit Popstop-Profil etwas (vorher auch reinen Tresenschicht-Konten).
 - **Bekannte Lücken:** Wer abgelehnt wird, kann sofort wieder anfragen (dagegen hilft Sperren). Benutzernamen lassen sich über die Suche abgrasen, nicht aber über eine Liste. Es gibt keine Begrenzung der Anfragen pro Zeit.
 
+## Mitteilungen (Web Push, Migration 0007)
+
+Es gibt genau drei Anlässe, jeder mit eigenem Schalter in den Einstellungen:
+
+1. **Neue Freundschaftsanfrage:** jemand will dich hinzufügen.
+2. **Freund isst Popcorn:** ein Freund hat geploppt.
+3. **Erinnerung:** du hast seit mehr als 10 Tagen nicht geploppt. Höchstens einmal in 14 Tagen, an einem zufällig verteilten Tag (fester Wurf je Nutzer und Tag, im Mittel nach etwa 4 Tagen), nie am selben Tag oder am Tag nach einer anderen Mitteilung.
+
+Fertig und getestet: Regel in `src/domain/push.ts` (Tests) und als SQL in `supabase/migrations/0007_popstop_push.sql`
+(`reminder_candidates`, `push_targets`, `log_push`, Tabellen `push_subscriptions` und `push_log`; Datenbanktests in `supabase/tests/social.sql`),
+Service Worker (`public/sw.js`, zeigt Mitteilungen) und Abo im Browser (`src/lib/push.ts`, braucht `VITE_VAPID_PUBLIC_KEY`).
+
+Noch zu bauen (Server): ein Versand-Job (zum Beispiel Supabase Edge Function mit der Bibliothek `web-push` und dem privaten VAPID-Schlüssel),
+der (a) bei neuer Zeile in `popstop.friendships` mit Status `pending` `push_targets('friend_request', absender, empfänger)` abfragt,
+(b) bei neuer Zeile in `popstop.sessions` `push_targets('friend_popcorn', nutzer)` abfragt und
+(c) einmal täglich (pg_cron) `reminder_candidates()` abfragt. Danach jeweils senden und `log_push(nutzer, art)` aufrufen.
+Die Abos legt die App noch nicht in `popstop.push_subscriptions` ab.
+
 ## Karte
 
 Die Karte (Sammlung → Karte, Freundesprofil) nutzt keine fremden Kacheln: `public/data/countries.geojson` sind die Ländergrenzen aus Natural Earth 1:50m, vereinfacht auf 221 KB (`node scripts/build-map-data.mjs`). Gesammelte Länder in `butter`, Städte als `ultra`-Punkte, beim Herauszoomen mit Zahl zusammengefasst; Farben folgen hell, dunkel und hohem Kontrast. Gespeichert und gezeigt wird je Stadt nur ihr Mittelpunkt, nie die eigene Position. MapLibre lädt erst, wenn die Karte zu sehen ist.

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { getState, useStore } from './data/store';
 import { shouldAsk } from './domain/rules';
 import { Icon, type IconName } from './components/Icon';
@@ -62,13 +63,22 @@ export function App() {
 
   const closeToast = useCallback(() => setToast(null), []);
 
+  // Weicher Wechsel zwischen den Reitern: der Bildschirm blendet über, die Leiste bleibt stehen.
+  const switchTab = (t: Tab) => {
+    if (t === tab) return;
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (doc.startViewTransition && !calm) doc.startViewTransition(() => flushSync(() => setTab(t)));
+    else setTab(t);
+  };
+
   if (!account) return <Welcome />;
   if (!onboarded) return <Onboarding />;
 
   return (
     <div className="app">
       <div className="content" key={tab}>
-        {tab === 'start' && <Home onCheckIn={setFlow} onOpenFeed={() => setTab('friends')} />}
+        {tab === 'start' && <Home onCheckIn={setFlow} onOpenFeed={() => switchTab('friends')} />}
         {tab === 'collection' && <Collection />}
         {tab === 'friends' && <Feed />}
         {tab === 'badges' && <Badges />}
@@ -76,7 +86,7 @@ export function App() {
       </div>
       <nav className="tabbar" aria-label="Hauptnavigation">
         {TABS.map((t) => (
-          <button key={t.id} className={`tab${tab === t.id ? ' is-active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+          <button key={t.id} className={`tab${tab === t.id ? ' is-active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} onClick={() => switchTab(t.id)}>
             <span className="tab-icon">
               <Icon name={t.icon} size={22} selected={tab === t.id} />
               {t.id === 'friends' && openAsks > 0 && <span className="tab-badge" aria-hidden="true">{openAsks}</span>}

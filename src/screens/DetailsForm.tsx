@@ -1,19 +1,32 @@
-// Freiwillige Angaben zur Session: zuerst Vibe, dann Ort-Art, Geschmack und Note, der Rest aufklappbar.
-import { useState } from 'react';
-import type { Photo, SessionDetails } from '../domain/types';
+// Angaben zum Plopp-Moment (wie im Prototyp): oben Kamera und Album, dann Gesamtnote, Vibe, Geschmack, Portion,
+// Preis und eine FAQ-Liste zum Aufklappen (Wo bist du?, Detailbewertung, Wer war dabei?, Notiz, Mehr Angaben).
+import type { Photo, Profile, SessionDetails } from '../domain/types';
 import { DETAIL_RATINGS, DUDS, FLAVORS, MAX_VIBES, NOTE_MAX, ORIGINS, PHOTOS_MAX, PLACE_TYPES, SIZES, VIBES } from '../domain/options';
-import { ChipGroup, Chip, KernelRating } from '../components/ui';
+import { ChipGroup, KernelRating } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { uid } from '../lib/format';
 import { shrinkImage as shrink } from '../lib/image';
-import type { Profile } from '../domain/types';
 
 const one = <T extends string>(v?: T) => (v ? [v] : []);
+// `name` macht aus den Zeilen eine Gruppe, in der nur eine offen ist (neuere Browser).
+const FAQ = { name: 'faq' } as Record<string, string>;
+
+/** Fünf Punkte zum Antippen (1 bis 5), gelb bis zur Bewertung. Nochmal auf denselben Punkt tippen setzt zurück. */
+function DotRating({ label, value, onChange }: { label: string; value?: number; onChange: (v: number | undefined) => void }) {
+  return (
+    <div className="dot-rating" role="radiogroup" aria-label={label}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${label} ${n} von 5`} onClick={() => onChange(value === n ? undefined : n)}>
+          <span className={(value ?? 0) >= n ? 'is-on' : ''} />
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function DetailsForm({
   value, onChange, currency, friends,
 }: { value: SessionDetails; onChange: (d: SessionDetails) => void; currency: string; friends: Profile[] }) {
-  const [more, setMore] = useState(false);
   const d = value;
   const up = (p: Partial<SessionDetails>) => onChange({ ...d, ...p });
 
@@ -31,106 +44,163 @@ export function DetailsForm({
     up({ photos: [...d.photos, ...added] });
   };
 
+  const rated = DETAIL_RATINGS.map((r) => d.ratings?.[r.key]).filter((v): v is number => typeof v === 'number');
+  const avg = rated.length ? `Ø ${(rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(1).replace('.', ',')} von 5` : 'Nicht bewertet';
+  const full = d.photos.length >= PHOTOS_MAX;
+
   return (
     <div className="stack-6">
-      <ChipGroup label="Vibe" options={VIBES} value={d.vibes as (typeof VIBES)[number][]} onChange={(v) => up({ vibes: v })} max={MAX_VIBES} />
-      <ChipGroup label="Ort-Art" options={PLACE_TYPES} value={one(d.placeType as (typeof PLACE_TYPES)[number])} onChange={(v) => up({ placeType: v[0] })} />
-      <ChipGroup label="Geschmack" options={FLAVORS} value={one(d.flavor as (typeof FLAVORS)[number])} onChange={(v) => up({ flavor: v[0] })} />
-      <div className="field">
-        <div className="t-headline">Note</div>
-        <KernelRating label="Note" value={d.rating} onChange={(rating) => up({ rating })} />
+      <div className="photo-tiles">
+        <label className={`photo-tile photo-tile-primary${full ? ' is-disabled' : ''}`}>
+          <Icon name="camera" size={32} />
+          <span>Kamera</span>
+          <input type="file" accept="image/*" capture="environment" hidden disabled={full} onChange={(e) => addPhotos(e.target.files)} />
+        </label>
+        <label className={`photo-tile${full ? ' is-disabled' : ''}`}>
+          <Icon name="album" size={32} />
+          <span>Foto aus Album</span>
+          <input type="file" accept="image/*" multiple hidden disabled={full} onChange={(e) => addPhotos(e.target.files)} />
+        </label>
       </div>
-
-      <button type="button" className="btn btn-quiet" aria-expanded={more} onClick={() => setMore(!more)}>
-        {more ? 'Weniger anzeigen' : 'Mehr Details hinzufügen'}
-      </button>
-
-      {more && (
-        <div className="stack-6">
-          <div className="field">
-            <div className="t-headline">Genauer bewerten</div>
-            {DETAIL_RATINGS.map((r) => (
-              <div key={r.key} className="rating-row">
-                <span className="t-subhead">{r.label}</span>
-                <KernelRating
-                  label={r.label}
-                  size={24}
-                  value={d.ratings?.[r.key]}
-                  onChange={(v) => up({ ratings: { ...d.ratings, [r.key]: v } })}
-                />
-              </div>
-            ))}
-          </div>
-          <ChipGroup label="Größe" options={SIZES} value={one(d.size as (typeof SIZES)[number])} onChange={(v) => up({ size: v[0] })} />
-          <ChipGroup label="Herkunft" options={ORIGINS} value={one(d.origin as (typeof ORIGINS)[number])} onChange={(v) => up({ origin: v[0] })} />
-          <label className="field">
-            <span className="t-headline">Preis ({d.price?.currency ?? currency})</span>
-            <input
-              className="input"
-              inputMode="decimal"
-              placeholder="z. B. 5,50"
-              value={d.price ? String(d.price.amount).replace('.', ',') : ''}
-              onChange={(e) => {
-                const n = parseFloat(e.target.value.replace(',', '.'));
-                up({ price: Number.isFinite(n) && n >= 0 ? { amount: n, currency: d.price?.currency ?? currency } : undefined });
-              }}
-            />
-          </label>
-          <ChipGroup label="Blindgänger" options={DUDS} value={one(d.duds as (typeof DUDS)[number])} onChange={(v) => up({ duds: v[0] })} />
-          <label className="field">
-            <span className="t-headline">Film, Spiel oder Anlass</span>
-            <input className="input" maxLength={120} value={d.occasion ?? ''} onChange={(e) => up({ occasion: e.target.value || undefined })} />
-          </label>
-          {friends.length > 0 && (
-            <fieldset className="field">
-              <legend className="t-headline">Begleitung</legend>
-              <div className="chips">
-                {friends.map((f) => (
-                  <Chip
-                    key={f.id}
-                    selected={d.friends.includes(f.username)}
-                    onClick={() => up({ friends: d.friends.includes(f.username) ? d.friends.filter((x) => x !== f.username) : [...d.friends, f.username] })}
-                  >
-                    @{f.username}
-                  </Chip>
-                ))}
-              </div>
-              <span className="t-footnote muted">Markierte Freunde erscheinen erst, wenn sie es bestätigen.</span>
-            </fieldset>
-          )}
-          <label className="field">
-            <span className="t-headline">Notiz</span>
-            <textarea className="input" rows={3} maxLength={NOTE_MAX} value={d.note ?? ''} onChange={(e) => up({ note: e.target.value || undefined })} />
-            <span className="t-caption muted counter-right">{(d.note ?? '').length}/{NOTE_MAX}</span>
-          </label>
-          <div className="field">
-            <span className="t-headline">Fotos</span>
-            <div className="photos">
-              {d.photos.map((p) => (
-                <figure key={p.id} className="photo">
-                  <img src={p.dataUrl} alt={p.alt ?? ''} />
-                  <input
-                    className="input input-sm"
-                    placeholder="Bildbeschreibung (optional)"
-                    value={p.alt ?? ''}
-                    onChange={(e) => up({ photos: d.photos.map((x) => (x.id === p.id ? { ...x, alt: e.target.value || undefined } : x)) })}
-                  />
-                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => up({ photos: d.photos.filter((x) => x.id !== p.id) })}>
-                    Entfernen
-                  </button>
-                </figure>
-              ))}
-              {d.photos.length < PHOTOS_MAX && (
-                <label className="photo-add">
-                  <Icon name="camera" />
-                  <span>Foto hinzufügen</span>
-                  <input type="file" accept="image/*" multiple hidden onChange={(e) => addPhotos(e.target.files)} />
-                </label>
-              )}
-            </div>
-          </div>
+      {d.photos.length > 0 && (
+        <div className="photos">
+          {d.photos.map((p) => (
+            <figure key={p.id} className="photo">
+              <img src={p.dataUrl} alt={p.alt ?? ''} />
+              <input
+                className="input input-sm"
+                placeholder="Bildbeschreibung (optional)"
+                value={p.alt ?? ''}
+                onChange={(e) => up({ photos: d.photos.map((x) => (x.id === p.id ? { ...x, alt: e.target.value || undefined } : x)) })}
+              />
+              <button type="button" className="btn btn-quiet btn-sm" onClick={() => up({ photos: d.photos.filter((x) => x.id !== p.id) })}>
+                Entfernen
+              </button>
+            </figure>
+          ))}
         </div>
       )}
+
+      <div className="note-card">
+        <div className="t-headline">Gesamtnote</div>
+        <KernelRating label="Gesamtnote" size={40} value={d.rating} onChange={(rating) => up({ rating })} />
+      </div>
+
+      <ChipGroup label="Vibe" options={VIBES} value={d.vibes as (typeof VIBES)[number][]} onChange={(v) => up({ vibes: v })} max={MAX_VIBES} />
+
+      <div className="stack-3">
+        <ChipGroup label="Geschmack" options={FLAVORS} value={one(d.flavor as (typeof FLAVORS)[number])} onChange={(v) => up({ flavor: v[0] })} />
+        {d.flavor === 'Sonstiges' && (
+          <input className="input input-accent" aria-label="Anderer Geschmack" placeholder="Welcher Geschmack? Direkt eintippen" maxLength={60} value={d.flavorOther ?? ''} onChange={(e) => up({ flavorOther: e.target.value || undefined })} />
+        )}
+      </div>
+
+      <ChipGroup label="Portion" options={SIZES} value={one(d.size as (typeof SIZES)[number])} onChange={(v) => up({ size: v[0] })} />
+
+      <label className="between price-row">
+        <span className="t-headline">Preis</span>
+        <span className="price-input">
+          <input
+            inputMode="decimal"
+            aria-label={`Preis in ${d.price?.currency ?? currency}`}
+            placeholder="0,00"
+            value={d.price ? String(d.price.amount).replace('.', ',') : ''}
+            onChange={(e) => {
+              const n = parseFloat(e.target.value.replace(',', '.'));
+              up({ price: Number.isFinite(n) && n >= 0 ? { amount: n, currency: d.price?.currency ?? currency } : undefined });
+            }}
+          />
+          <span aria-hidden="true">{d.price?.currency ?? currency}</span>
+        </span>
+      </label>
+
+      <div className="faq">
+        <details className="acc" {...FAQ}>
+          <summary>
+            <span>Wo bist du?</span>
+            <span className="val">{d.placeType === 'Sonstiges' && d.placeOther ? d.placeOther : d.placeType || 'Auswählen'}</span>
+          </summary>
+          <div className="stack-3">
+            <div className="place-tiles">
+              {PLACE_TYPES.map((p) => {
+                const on = d.placeType === p;
+                return (
+                  <button key={p} type="button" className={`place-tile${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => up({ placeType: on ? undefined : p })}>
+                    <span className="place-dot" aria-hidden="true">{on ? '✓' : ''}</span>
+                    <span>{p}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {d.placeType === 'Sonstiges' && (
+              <input className="input input-accent" aria-label="Anderer Ort" placeholder="Wo bist du? Direkt eintippen" maxLength={60} value={d.placeOther ?? ''} onChange={(e) => up({ placeOther: e.target.value || undefined })} />
+            )}
+          </div>
+        </details>
+
+        <details className="acc" {...FAQ}>
+          <summary>
+            <span>Detailbewertung</span>
+            <span className="val">{avg}</span>
+          </summary>
+          <ul className="dot-list">
+            {DETAIL_RATINGS.map((r) => (
+              <li key={r.key}>
+                <span className="t-subhead grow">{r.label}</span>
+                <DotRating label={r.label} value={d.ratings?.[r.key]} onChange={(v) => up({ ratings: { ...d.ratings, [r.key]: v } })} />
+              </li>
+            ))}
+          </ul>
+        </details>
+
+        <details className="acc" {...FAQ}>
+          <summary>
+            <span>Wer war dabei?</span>
+            <span className="val">{d.friends.length ? d.friends.map((f) => '@' + f).join(', ') : 'Niemand'}</span>
+          </summary>
+          {friends.length === 0 ? (
+            <p className="t-subhead muted">Noch keine Freunde zum Markieren.</p>
+          ) : (
+            <>
+              <div className="friend-pick">
+                {friends.map((f) => {
+                  const on = d.friends.includes(f.username);
+                  return (
+                    <button key={f.id} type="button" className={`friend-pick-item${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => up({ friends: on ? d.friends.filter((x) => x !== f.username) : [...d.friends, f.username] })}>
+                      <span className="avatar">{f.firstName[0]}</span>
+                      <span className="t-caption">{f.firstName}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="t-footnote muted">Markierte Freunde erscheinen erst, wenn sie es bestätigen.</p>
+            </>
+          )}
+        </details>
+
+        <details className="acc" {...FAQ}>
+          <summary>
+            <span>Notiz</span>
+            <span className="val">{d.note ? `${d.note.length}/${NOTE_MAX}` : ''}</span>
+          </summary>
+          <textarea className="input" rows={3} maxLength={NOTE_MAX} placeholder="Was war besonders?" value={d.note ?? ''} onChange={(e) => up({ note: e.target.value || undefined })} />
+        </details>
+
+        <details className="acc" {...FAQ}>
+          <summary>
+            <span>Mehr Angaben</span>
+            <span className="val">{[d.origin, d.duds, d.occasion].filter(Boolean).length ? 'ausgefüllt' : ''}</span>
+          </summary>
+          <div className="stack-6">
+            <ChipGroup label="Herkunft" options={ORIGINS} value={one(d.origin as (typeof ORIGINS)[number])} onChange={(v) => up({ origin: v[0] })} />
+            <ChipGroup label="Blindgänger" options={DUDS} value={one(d.duds as (typeof DUDS)[number])} onChange={(v) => up({ duds: v[0] })} />
+            <label className="field">
+              <span className="t-headline">Film, Spiel oder Anlass</span>
+              <input className="input" maxLength={120} value={d.occasion ?? ''} onChange={(e) => up({ occasion: e.target.value || undefined })} />
+            </label>
+          </div>
+        </details>
+      </div>
     </div>
   );
 }

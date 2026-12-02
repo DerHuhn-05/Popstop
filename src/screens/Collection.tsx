@@ -11,27 +11,41 @@ import { DetailsForm } from './DetailsForm';
 import { fmtDate, fmtMoney } from '../lib/format';
 import { MapView } from '../components/map/MapView';
 
-const TABS = ['Karte', 'Länder', 'Städte', 'Ort-Arten', 'Sessions', 'Statistik'] as const;
+const TABS = ['Übersicht', 'Länder', 'Städte', 'Ort-Arten', 'Plopp-Momente'] as const;
 type Tab = (typeof TABS)[number];
 
 export function Collection() {
-  const [tab, setTab] = useState<Tab>('Karte');
+  const [view, setView] = useState<'map' | 'stats'>('map');
+  const [tab, setTab] = useState<Tab>('Übersicht');
+  if (view === 'stats')
+    return (
+      <main className="screen">
+        <Header title="Statistik" onBack={() => setView('map')} />
+        <div className="pill-tabs" role="tablist" aria-label="Statistik">
+          {TABS.map((t) => (
+            <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'is-active' : ''} onClick={() => setTab(t)}>
+              {t}
+            </button>
+          ))}
+        </div>
+        {tab === 'Übersicht' && <Statistics />}
+        {tab === 'Länder' && <Countries />}
+        {tab === 'Städte' && <Cities />}
+        {tab === 'Ort-Arten' && <PlaceTypes />}
+        {tab === 'Plopp-Momente' && <Sessions />}
+      </main>
+    );
   return (
     <main className="screen">
-      <Header title="Sammlung" />
-      <div className="segmented" role="tablist" aria-label="Sammlung">
-        {TABS.map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'is-active' : ''} onClick={() => setTab(t)}>
-            {t}
+      <Header
+        title="Sammlung"
+        right={
+          <button className="btn btn-primary btn-sm" onClick={() => setView('stats')}>
+            <Icon name="chart" size={20} /> Statistik
           </button>
-        ))}
-      </div>
-      {tab === 'Karte' && <CollectionMap />}
-      {tab === 'Länder' && <Countries />}
-      {tab === 'Städte' && <Cities />}
-      {tab === 'Ort-Arten' && <PlaceTypes />}
-      {tab === 'Sessions' && <Sessions />}
-      {tab === 'Statistik' && <Statistics />}
+        }
+      />
+      <CollectionMap />
     </main>
   );
 }
@@ -58,7 +72,7 @@ function CollectionMap() {
   const n = new Set(sessions.map((s) => s.place.countryCode)).size;
   return (
     <div className="stack-3">
-      <MapView cities={list} height={420} label="Deine Sammlung" />
+      <MapView cities={list} height={540} label="Deine Sammlung" />
       <p className="t-subhead muted">
         <span className="t-counter">{n}</span> von {COUNTRY_TOTAL} Ländern, <span className="t-counter">{list.length}</span> {list.length === 1 ? 'Stadt' : 'Städte'}. Tipp auf ein Land oder einen Punkt.
       </p>
@@ -197,7 +211,7 @@ function Sessions() {
   const friends = useStore((s) => s.friends);
   const [editing, setEditing] = useState<Session | null>(null);
   const [draft, setDraft] = useState<SessionDetails | null>(null);
-  if (!sessions.length) return <Empty>Noch keine Session.</Empty>;
+  if (!sessions.length) return <Empty>Noch kein Plopp-Moment.</Empty>;
   return (
     <div className="stack-3">
       {sessions.map((s) => (
@@ -215,7 +229,7 @@ function Sessions() {
             <button
               className="btn btn-quiet btn-sm danger"
               onClick={() => {
-                if (confirm('Diese Session löschen? Das lässt sich nicht rückgängig machen.')) deleteSession(s.id);
+                if (confirm('Diesen Plopp-Moment löschen? Das lässt sich nicht rückgängig machen.')) deleteSession(s.id);
               }}
             >
               Löschen
@@ -223,7 +237,7 @@ function Sessions() {
           </div>
         </SessionCard>
       ))}
-      <Sheet open={!!editing} onClose={() => setEditing(null)} title="Session bearbeiten">
+      <Sheet open={!!editing} onClose={() => setEditing(null)} title="Plopp-Moment bearbeiten">
         {editing && draft && (
           <div className="stack-6">
             <h2 className="t-title-2">{editing.place.city}</h2>
@@ -249,10 +263,10 @@ const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 function Statistics() {
   const sessions = useStore((s) => s.sessions);
   const st = useMemo(() => statsOf(sessions), [sessions]);
-  if (!sessions.length) return <Empty>Statistik gibt es ab der ersten Session.</Empty>;
+  if (!sessions.length) return <Empty>Statistik gibt es ab dem ersten Plopp-Moment.</Empty>;
   const maxDay = Math.max(1, ...st.byWeekday);
   const tiles: [string, string | number][] = [
-    ['Sessions', st.sessions],
+    ['Plopp-Momente', st.sessions],
     ['Länder', st.countries],
     ['Regionen', st.regions],
     ['Städte', st.cities],
@@ -274,11 +288,11 @@ function Statistics() {
         <Fact label="Lieblings-Ort-Art" value={st.favoritePlaceType} />
         <Fact label="Stammstadt" value={st.homeCity && `${st.homeCity.city} (${st.homeCity.sessions}×)`} />
         <Fact label="Durchschnittsnote" value={st.avgRating !== undefined ? st.avgRating.toFixed(1).replace('.', ',') + ' von 5' : undefined} />
-        <Fact label="Beste Session" value={st.best && `${st.best.place.city}, ${fmtDate(st.best.at)} (${st.best.details.rating} von 5)`} />
+        <Fact label="Bester Plopp-Moment" value={st.best && `${st.best.place.city}, ${fmtDate(st.best.at)} (${st.best.details.rating} von 5)`} />
         {st.spent.length > 0 && <Fact label="Ausgaben gesamt" value={st.spent.map((x) => fmtMoney(x.amount, x.currency)).join(' · ')} />}
       </ul>
       <section className="card stack-3">
-        <h2 className="t-headline">Sessions je Wochentag</h2>
+        <h2 className="t-headline">Plopp-Momente je Wochentag</h2>
         <div className="bars" role="img" aria-label={WEEKDAYS.map((d, i) => `${d}: ${st.byWeekday[i]}`).join(', ')}>
           {st.byWeekday.map((n, i) => (
             <div key={i} className="bar-col">

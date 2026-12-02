@@ -21,7 +21,9 @@ export type Photo = { id: string; dataUrl: string; alt?: string };
 export type SessionDetails = {
   vibes: string[];
   placeType?: string;
+  placeOther?: string; // freier Text, wenn Ort-Art „Sonstiges“
   flavor?: string;
+  flavorOther?: string; // freier Text, wenn Geschmack „Sonstiges“
   rating?: number;
   ratings?: DetailRatings;
   size?: string;
