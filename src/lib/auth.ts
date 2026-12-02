@@ -162,9 +162,15 @@ export function signUpInstant(email: string, password: string): Promise<Result<{
     if (res.status === 401) return unavailable('Status 401: In Supabase muss „Verify JWT“ der Funktion aus sein');
     if (res.status === 403) return unavailable('Status 403: Die Adresse dieser Seite ist in der Funktion nicht erlaubt (POPSTOP_ALLOWED_ORIGINS)');
     if (res.status >= 500) {
-      const text = (await res.text().catch(() => '')).slice(0, 120);
-      console.error('[popstop signup] Serverfehler', res.status, text);
-      return unavailable(`Status ${res.status}: ${text || 'Fehler in der Funktion, siehe Logs der Funktion in Supabase'}`);
+      const raw = (await res.text().catch(() => '')).slice(0, 200);
+      let detail = raw;
+      try {
+        detail = (JSON.parse(raw) as { detail?: string; message?: string }).detail ?? (JSON.parse(raw) as { message?: string }).message ?? raw;
+      } catch {
+        /* Text bleibt, wie er ist */
+      }
+      console.error('[popstop signup] Serverfehler', res.status, raw);
+      return unavailable(`Status ${res.status}: ${detail || 'Fehler in der Funktion, siehe Logs der Funktion in Supabase'}`);
     }
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     if (res.status === 409) return fail('exists');
