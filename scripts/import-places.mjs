@@ -13,6 +13,7 @@
 // lässt sich wiederholen (Upsert) und löscht keine Orte, auf die Sessions verweisen könnten.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { continentOf } from '../src/domain/geo.ts';
 
 const require = createRequire(import.meta.url);
@@ -116,7 +117,7 @@ const local = ['localhost', '127.0.0.1', ''].includes(url.hostname) || url.hostn
 // und den Pfad in SUPABASE_CA angeben (Standard: supabase/prod-ca-2021.crt). Die Verbindung wird damit geprüft.
 let ssl = false;
 if (!local) {
-  const caPath = process.env.SUPABASE_CA || new URL('../supabase/prod-ca-2021.crt', import.meta.url).pathname;
+  const caPath = process.env.SUPABASE_CA || fileURLToPath(new URL('../supabase/prod-ca-2021.crt', import.meta.url));
   if (!existsSync(caPath)) {
     console.error(`CA-Zertifikat fehlt (${caPath}). In Supabase unter Database → Settings → SSL Configuration herunterladen.`);
     process.exit(1);
