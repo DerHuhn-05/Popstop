@@ -124,23 +124,37 @@ export function signUp(email: string, password: string): Promise<Result<{ verifi
 
 /**
  * Konto ohne Bestätigungs-Mail: Die Edge Function „popstop-signup“ legt es schon als bestätigt an, danach melden wir uns an.
- * Gibt es die Funktion nicht, meldet die App das, statt einen Code zu verlangen.
+ * Gibt es die Funktion nicht oder schlägt sie fehl, meldet die App die Ursache, statt einen Code zu verlangen.
  */
 export function signUpInstant(email: string, password: string): Promise<Result<{ verified: boolean }>> {
   return guarded(async () => {
     const url = import.meta.env.VITE_SUPABASE_URL as string;
     const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
     let res: Response | null = null;
+    let netErr = '';
     try {
       res = await fetch(`${url}/functions/v1/popstop-signup`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', apikey: key, authorization: `Bearer ${key}` },
         body: JSON.stringify({ email: normalizeEmail(email), password }),
       });
-    } catch {
-      res = null; // Funktion nicht erreichbar (z. B. Browser blockt): normale Registrierung versuchen
+    } catch (e) {
+      netErr = String((e as Error)?.message ?? e).slice(0, 80);
     }
-    if (!res || res.status === 404 || res.status >= 500) return fail('signup_unavailable');
+    // Die Meldung nennt die echte Ursache, damit man sie im Supabase-Dashboard findet.
+    const unavailable = (why: string): AuthFailure => ({ ...fail('signup_unavailable'), message: `Das Anlegen eines Kontos klappt gerade nicht (${why}).` });
+    if (!res) {
+      console.error('[popstop signup] nicht erreichbar', netErr);
+      return unavailable(`Funktion nicht erreichbar: ${netErr || 'Netzwerk oder CORS'}. In Supabase muss „Verify JWT“ der Funktion aus sein`);
+    }
+    if (res.status === 404) return unavailable('Status 404: Eine Funktion mit dem Namen popstop-signup gibt es in diesem Projekt nicht');
+    if (res.status === 401) return unavailable('Status 401: In Supabase muss „Verify JWT“ der Funktion aus sein');
+    if (res.status === 403) return unavailable('Status 403: Die Adresse dieser Seite ist in der Funktion nicht erlaubt (POPSTOP_ALLOWED_ORIGINS)');
+    if (res.status >= 500) {
+      const text = (await res.text().catch(() => '')).slice(0, 120);
+      console.error('[popstop signup] Serverfehler', res.status, text);
+      return unavailable(`Status ${res.status}: ${text || 'Fehler in der Funktion, siehe Logs der Funktion in Supabase'}`);
+    }
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     if (res.status === 409) return fail('exists');
     if (res.status === 429) return fail('rate_limit');
