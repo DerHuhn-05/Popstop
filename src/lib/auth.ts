@@ -28,7 +28,28 @@ const MESSAGES: Record<AuthCode, string> = {
 export const fail = (code: AuthCode): AuthFailure => ({ ok: false, code, message: MESSAGES[code] });
 
 /** Supabase-Fehler (Auth, Datenbank, Netz) auf unsere Codes abbilden. */
+/** Kurze technische Angabe für die Fehlersuche (ohne Schlüssel): Art des Fehlers und Adresse des Servers. */
+function detail(e: unknown): string {
+  const err = e as { name?: string; message?: string; status?: number } | null;
+  let host = '';
+  try {
+    host = new URL(import.meta.env.VITE_SUPABASE_URL as string).host;
+  } catch {
+    host = 'Adresse ungültig: ' + String(import.meta.env.VITE_SUPABASE_URL ?? '').slice(0, 40);
+  }
+  return `${err?.name ?? 'Fehler'}: ${String(err?.message ?? '').slice(0, 100)}${err?.status ? ` (Status ${err.status})` : ''}, Server: ${host}`;
+}
+
 export function mapError(e: unknown): AuthFailure {
+  const f = mapErrorBase(e);
+  if (f.code === 'network' || f.code === 'unknown') {
+    console.error('[popstop auth]', e);
+    return { ...f, message: `${f.message} (${detail(e)})` };
+  }
+  return f;
+}
+
+function mapErrorBase(e: unknown): AuthFailure {
   const err = e as { code?: string; status?: number; name?: string; message?: string } | null;
   const code = String(err?.code ?? '');
   const msg = String(err?.message ?? '');
