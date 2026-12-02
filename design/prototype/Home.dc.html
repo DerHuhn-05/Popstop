@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Startseite</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+<style>
+body{margin:0}
+a{text-decoration:none}
+@property --n{syntax:'<integer>';initial-value:0;inherits:false}
+@keyframes countup{from{--n:0}to{--n:var(--to)}}
+.cnt{counter-reset:n var(--n);animation:countup 1.4s cubic-bezier(.2,.7,.2,1) both}
+.cnt::after{content:counter(n)}
+@media (prefers-reduced-motion: reduce){.cnt{animation:none;--n:var(--to)}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 2560px; box-sizing: border-box; overflow: hidden; padding: 16px 16px 100px; display: flex; flex-direction: column; gap: 32px; background: #FFFBF3; color: #17141C; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; font-size: 17px; line-height: 24px">
+
+  <div style="display: flex; align-items: center; gap: 8px; font-family: 'Bricolage Grotesque', -apple-system, system-ui, sans-serif; font-weight: 800; font-size: 24px; letter-spacing: -0.03em">
+    <svg viewBox="0 0 64 64" width="28" height="28" fill="#17141C" aria-hidden="true"><circle cx="24" cy="24" r="12"></circle><circle cx="40" cy="22" r="11"></circle><circle cx="32" cy="36" r="13"></circle><circle cx="19" cy="40" r="9"></circle><circle cx="46" cy="39" r="9"></circle><circle cx="50" cy="12" r="4"></circle></svg>
+    <span>Popstop</span>
+  </div>
+
+  <div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding-top: 16px">
+    <p style="margin: 0; font-size: 15px; line-height: 20px; color: #5E5866">Hallo Lea</p>
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', -apple-system, system-ui, sans-serif; font-weight: 800; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">Popcorn gefunden?</h1>
+    <a href="Checkin-Frage.dc.html" style="width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 64px; border-radius: 999px; background: #FFC83D; color: #17141C; font-size: 19px; line-height: 24px; font-weight: 700; box-shadow: 0 12px 32px rgba(23,20,28,.16)">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10h14l-1.6 10.2a1 1 0 0 1-1 .8H7.6a1 1 0 0 1-1-.8z"></path><path d="M9.5 10l.5 11M14.5 10l-.5 11"></path><path d="M6 10a2.5 2.5 0 0 1 1.5-4.6A3 3 0 0 1 12 3.5a3 3 0 0 1 4.5 1.9A2.5 2.5 0 0 1 18 10"></path></svg>
+      <span>Popcorn ploppen</span>
+    </a>
+    <a href="Checkin-Frage.dc.html" style="display: flex; align-items: center; gap: 8px; min-height: 44px; color: #17141C; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #8E8698">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+      <span>Hatte vorhin Popcorn</span>
+    </a>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px">
+    <div style="display: flex; flex-direction: column; align-items: center; padding: 16px 8px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(23,20,28,.06), 0 8px 24px rgba(23,20,28,.06)">
+      <span class="cnt" role="text" aria-label="3" style="--to: 3; font-weight: 700; font-size: 40px; line-height: 44px; font-variant-numeric: tabular-nums"></span>
+      <span style="font-size: 13px; line-height: 18px; color: #5E5866">Länder</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; padding: 16px 8px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(23,20,28,.06), 0 8px 24px rgba(23,20,28,.06)">
+      <span class="cnt" role="text" aria-label="5" style="--to: 5; animation-delay: .15s; font-weight: 700; font-size: 40px; line-height: 44px; font-variant-numeric: tabular-nums"></span>
+      <span style="font-size: 13px; line-height: 18px; color: #5E5866">Städte</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; padding: 16px 8px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(23,20,28,.06), 0 8px 24px rgba(23,20,28,.06)">
+      <span class="cnt" role="text" aria-label="8" style="--to: 8; animation-delay: .3s; font-weight: 700; font-size: 40px; line-height: 44px; font-variant-numeric: tabular-nums"></span>
+      <span style="font-size: 13px; line-height: 18px; color: #5E5866">Plopp-Momente</span>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <h2 style="margin: 0; font-family: 'Bricolage Grotesque', -apple-system, system-ui, sans-serif; font-weight: 700; font-size: 22px; line-height: 26px; letter-spacing: -0.01em">Neu bei dir und deinen Freunden</h2>
+    <article style="display: flex; flex-direction: column; border-radius: 22px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(23,20,28,.06), 0 8px 24px rgba(23,20,28,.06); overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px">
+        <div style="width: 40px; height: 40px; flex: none; border-radius: 999px; background: #FFC83D; display: flex; align-items: center; justify-content: center; font-weight: 700">A</div>
+        <div style="flex: 1; min-width: 0">
+          <div style="font-weight: 600">@ana</div>
+          <div style="font-size: 13px; line-height: 18px; color: #5E5866">Lissabon, Portugal · vor 2 Std.</div>
+        </div>
+        <div role="img" aria-label="Note: 4 von 5" style="display: flex; gap: 1px"><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg></div>
+      </div>
+      <div role="img" aria-label="Foto: Dune: Teil drei" style="height: 240px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg,#FFC83D,#FF9A3D)"><svg viewBox="0 0 64 64" width="120" height="120" fill="#FFFBF3" stroke="#17141C" stroke-width="2.5" aria-hidden="true"><circle cx="24" cy="24" r="12"></circle><circle cx="40" cy="22" r="11"></circle><circle cx="32" cy="36" r="13"></circle><circle cx="19" cy="40" r="9"></circle><circle cx="46" cy="39" r="9"></circle><circle cx="50" cy="12" r="4"></circle></svg></div>
+      <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px">
+        <div style="display: flex; align-items: center; gap: 16px; font-size: 15px; font-weight: 600">
+          <span style="display: inline-flex; align-items: center; gap: 4px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg>12</span>
+          <span style="display: inline-flex; align-items: center; gap: 4px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.3-.2-3.3-.6L4 20l1.3-3.7A7.1 7.1 0 0 1 4 11.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5z"></path></svg>3</span>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 20px"><span style="font-weight: 600">Dune: Teil drei.</span> Kino-Tüte im Arm, mehr braucht es nicht.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 4px"><span style="padding: 2px 12px; border-radius: 999px; background: #FFF0C2; font-size: 13px; line-height: 20px">Filmabend</span><span style="padding: 2px 12px; border-radius: 999px; background: #FFF0C2; font-size: 13px; line-height: 20px">Gemütlich</span></div>
+      </div>
+    </article>
+    <article style="display: flex; flex-direction: column; border-radius: 22px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(23,20,28,.06), 0 8px 24px rgba(23,20,28,.06); overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px">
+        <div style="width: 40px; height: 40px; flex: none; border-radius: 999px; background: #FFC83D; display: flex; align-items: center; justify-content: center; font-weight: 700">L</div>
+        <div style="flex: 1; min-width: 0">
+          <div style="font-weight: 600">Du</div>
+          <div style="font-size: 13px; line-height: 18px; color: #5E5866">Berlin, Deutschland · gestern</div>
+        </div>
+        <div role="img" aria-label="Note: 3 von 5" style="display: flex; gap: 1px"><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg></div>
+      </div>
+      <div role="img" aria-label="Foto: Sofa, Decke, Schüssel" style="height: 240px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg,#ECE9FF,#B9B0FF)"><svg viewBox="0 0 64 64" width="120" height="120" fill="#FFFBF3" stroke="#17141C" stroke-width="2.5" aria-hidden="true"><circle cx="24" cy="24" r="12"></circle><circle cx="40" cy="22" r="11"></circle><circle cx="32" cy="36" r="13"></circle><circle cx="19" cy="40" r="9"></circle><circle cx="46" cy="39" r="9"></circle><circle cx="50" cy="12" r="4"></circle></svg></div>
+      <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px">
+        <div style="display: flex; align-items: center; gap: 16px; font-size: 15px; font-weight: 600">
+          <span style="display: inline-flex; align-items: center; gap: 4px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg>7</span>
+          <span style="display: inline-flex; align-items: center; gap: 4px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.3-.2-3.3-.6L4 20l1.3-3.7A7.1 7.1 0 0 1 4 11.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5z"></path></svg>1</span>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 20px"><span style="font-weight: 600">Sofa, Decke, Schüssel.</span> Selbst gemacht mit zu viel Butter.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 4px"><span style="padding: 2px 12px; border-radius: 999px; background: #FFF0C2; font-size: 13px; line-height: 20px">Zuhause</span><span style="padding: 2px 12px; border-radius: 999px; background: #FFF0C2; font-size: 13px; line-height: 20px">Salzig</span></div>
+      </div>
+    </article>
+    <article style="display: flex; flex-direction: column; border-radius: 22px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(23,20,28,.06), 0 8px 24px rgba(23,20,28,.06); overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px">
+        <div style="width: 40px; height: 40px; flex: none; border-radius: 999px; background: #FFC83D; display: flex; align-items: center; justify-content: center; font-weight: 700">M</div>
+        <div style="flex: 1; min-width: 0">
+          <div style="font-weight: 600">@mia</div>
+          <div style="font-size: 13px; line-height: 18px; color: #5E5866">Wien, Österreich · gestern</div>
+        </div>
+        <div role="img" aria-label="Note: 5 von 5" style="display: flex; gap: 1px"><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg></div>
+      </div>
+      <div role="img" aria-label="Foto: Geburtstag im Prater" style="height: 240px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg,#FFF0C2,#FFD56B)"><svg viewBox="0 0 64 64" width="120" height="120" fill="#FFFBF3" stroke="#17141C" stroke-width="2.5" aria-hidden="true"><circle cx="24" cy="24" r="12"></circle><circle cx="40" cy="22" r="11"></circle><circle cx="32" cy="36" r="13"></circle><circle cx="19" cy="40" r="9"></circle><circle cx="46" cy="39" r="9"></circle><circle cx="50" cy="12" r="4"></circle></svg></div>
+      <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px">
+        <div style="display: flex; align-items: center; gap: 16px; font-size: 15px; font-weight: 600">
+          <span style="display: inline-flex; align-items: center; gap: 4px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg>21</span>
+          <span style="display: inline-flex; align-items: center; gap: 4px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.3-.2-3.3-.6L4 20l1.3-3.7A7.1 7.1 0 0 1 4 11.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5z"></path></svg>5</span>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 20px"><span style="font-weight: 600">Geburtstag im Prater.</span> Karamell-Popcorn aus dem Prater, direkt vom Stand.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 4px"><span style="padding: 2px 12px; border-radius: 999px; background: #FFF0C2; font-size: 13px; line-height: 20px">Party</span><span style="padding: 2px 12px; border-radius: 999px; background: #FFF0C2; font-size: 13px; line-height: 20px">Karamell</span></div>
+      </div>
+    </article>
+    <article style="display: flex; flex-direction: column; border-radius: 22px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(23,20,28,.06), 0 8px 24px rgba(23,20,28,.06); overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px">
+        <div style="width: 40px; height: 40px; flex: none; border-radius: 999px; background: #FFC83D; display: flex; align-items: center; justify-content: center; font-weight: 700">B</div>
+        <div style="flex: 1; min-width: 0">
+          <div style="font-weight: 600">@ben</div>
+          <div style="font-size: 13px; line-height: 18px; color: #5E5866">Hamburg, Deutschland · vor 2 Tagen</div>
+        </div>
+        <div role="img" aria-label="Note: 4 von 5" style="display: flex; gap: 1px"><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg></div>
+      </div>
+      <div role="img" aria-label="Foto: Heimspiel am Millerntor" style="height: 240px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg,#17141C,#3D2BFF)"><svg viewBox="0 0 64 64" width="120" height="120" fill="#FFFBF3" stroke="#17141C" stroke-width="2.5" aria-hidden="true"><circle cx="24" cy="24" r="12"></circle><circle cx="40" cy="22" r="11"></circle><circle cx="32" cy="36" r="13"></circle><circle cx="19" cy="40" r="9"></circle><circle cx="46" cy="39" r="9"></circle><circle cx="50" cy="12" r="4"></circle></svg></div>
+      <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px">
+        <div style="display: flex; align-items: center; gap: 16px; font-size: 15px; font-weight: 600">
+          <span style="display: inline-flex; align-items: center; gap: 4px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg>9</span>
+          <span style="display: inline-flex; align-items: center; gap: 4px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.3-.2-3.3-.6L4 20l1.3-3.7A7.1 7.1 0 0 1 4 11.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5z"></path></svg>2</span>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 20px"><span style="font-weight: 600">Heimspiel am Millerntor.</span> Halbzeit-Snack im Stadion.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 4px"><span style="padding: 2px 12px; border-radius: 999px; background: #FFF0C2; font-size: 13px; line-height: 20px">Sportfieber</span><span style="padding: 2px 12px; border-radius: 999px; background: #FFF0C2; font-size: 13px; line-height: 20px">Stadion</span></div>
+      </div>
+    </article>
+  </div>
+
+  <div style="position: absolute; left: 16px; bottom: 12px; width: 358px">
+    <dc-import name="TabBar" active="start" hint-size="358px,64px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

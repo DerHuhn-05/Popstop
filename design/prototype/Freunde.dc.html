@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Freunde</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+<style>
+body{margin:0}
+a{text-decoration:none}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1100px; box-sizing: border-box; overflow: hidden; padding: 32px 16px 100px; display: flex; flex-direction: column; gap: 20px; background: #FFFBF3; color: #17141C; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; font-size: 17px; line-height: 24px">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', -apple-system, system-ui, sans-serif; font-weight: 800; font-size: 34px; line-height: 38px; letter-spacing: -0.02em">Freunde</h1>
+    <div style="display: flex; gap: 8px">
+      <button type="button" aria-label="Profil teilen" style="width: 44px; height: 44px; padding: 0; border: 0; display: flex; align-items: center; justify-content: center; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1.5px #8E8698">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"></path><path d="M8 8l4-4 4 4"></path><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <div style="position: relative">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#5E5866" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 16px; top: 17px"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+      <input id="q" type="search" aria-label="Freunde finden: Benutzername" placeholder="Freunde finden: @benutzername" autocapitalize="none" autocomplete="off" onInput="{{onQuery}}" style="width: 100%; box-sizing: border-box; min-height: 56px; padding: 12px 16px 12px 48px; border: 1.5px solid #8E8698; border-radius: 999px; background: #FFFFFF; color: #17141C; font: inherit; font-size: 17px">
+    </div>
+    <sc-if value="{{showResults}}" hint-placeholder-val="{{ false }}">
+      <ul style="list-style: none; margin: 0; padding: 0 16px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(23,20,28,.06), 0 8px 24px rgba(23,20,28,.06)">
+        <sc-for list="{{results}}" as="u" hint-placeholder-count="2">
+          <li style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 12px 0; border-bottom: 1px solid #E9E2D6">
+            <div style="width: 40px; height: 40px; flex: none; border-radius: 999px; background: #FFC83D; display: flex; align-items: center; justify-content: center; font-weight: 700">{{u.initial}}</div>
+            <span style="flex: 1; min-width: 0">@{{u.name}}</span>
+            <sc-if value="{{u.canRequest}}" hint-placeholder-val="{{ true }}">
+              <button type="button" aria-label="@{{u.name}} anfragen" onClick="{{u.request}}" style="min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: #FFC83D; color: #17141C; font-size: 15px; font-weight: 600">Anfragen</button>
+            </sc-if>
+            <sc-if value="{{u.requested}}" hint-placeholder-val="{{ false }}">
+              <span style="display: inline-flex; align-items: center; gap: 8px">
+                <span style="font-size: 15px; color: #5E5866">Angefragt</span>
+                <button type="button" aria-label="Anfrage an @{{u.name}} zurückziehen" onClick="{{u.cancel}}" style="min-height: 36px; padding: 0 4px; border: 0; background: transparent; color: #3D2BFF; font-size: 15px; font-weight: 600">Zurückziehen</button>
+              </span>
+            </sc-if>
+          </li>
+        </sc-for>
+      </ul>
+    </sc-if>
+    <sc-if value="{{noResults}}" hint-placeholder-val="{{ false }}">
+      <p role="status" style="margin: 0; font-size: 15px; line-height: 20px; color: #5E5866">Niemand mit diesem Namen gefunden.</p>
+    </sc-if>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <h2 style="margin: 0; font-family: 'Bricolage Grotesque', -apple-system, system-ui, sans-serif; font-weight: 700; font-size: 22px; line-height: 26px; letter-spacing: -0.01em">Anfragen</h2>
+    <div style="display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 8px; align-items: start; padding: 16px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(23,20,28,.06), 0 8px 24px rgba(23,20,28,.06)">
+      <div style="width: 40px; height: 40px; border-radius: 999px; background: #FFC83D; display: flex; align-items: center; justify-content: center; font-weight: 700">M</div>
+      <div>
+        <div>@mia</div>
+        <div style="font-size: 13px; line-height: 18px; color: #5E5866">Mia Okafor · Wien</div>
+      </div>
+      <sc-if value="{{miaOpen}}" hint-placeholder-val="{{ true }}">
+        <div style="grid-column: 2; display: flex; align-items: center; gap: 8px">
+          <button type="button" onClick="{{miaAccept}}" style="min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: #FFC83D; color: #17141C; font-size: 15px; font-weight: 600">Annehmen</button>
+          <button type="button" onClick="{{miaDecline}}" style="min-height: 36px; padding: 0 16px; border: 0; background: transparent; color: #17141C; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px">Ablehnen</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{miaFriends}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="grid-column: 2; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: #FFF0C2; font-size: 15px; line-height: 20px">Du und @mia seid jetzt befreundet.</div>
+      </sc-if>
+      <sc-if value="{{miaDeclined}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="grid-column: 2; font-size: 15px; line-height: 20px; color: #5E5866">Anfrage abgelehnt.</div>
+      </sc-if>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <h2 style="margin: 0; font-family: 'Bricolage Grotesque', -apple-system, system-ui, sans-serif; font-weight: 700; font-size: 22px; line-height: 26px; letter-spacing: -0.01em">Markiert</h2>
+    <div style="display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 8px; align-items: start; padding: 16px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(23,20,28,.06), 0 8px 24px rgba(23,20,28,.06)">
+      <div style="width: 40px; height: 40px; border-radius: 999px; background: #FFC83D; display: flex; align-items: center; justify-content: center; font-weight: 700">A</div>
+      <div>
+        <div>@ana hat dich bei Lissabon markiert</div>
+        <div style="font-size: 13px; line-height: 18px; color: #5E5866">vor 2 Std. · Übernehmen legt den Plopp-Moment als Nachtrag in deiner Sammlung ab.</div>
+      </div>
+      <sc-if value="{{tagOpen}}" hint-placeholder-val="{{ true }}">
+        <div style="grid-column: 2; display: flex; align-items: center; gap: 8px">
+          <button type="button" onClick="{{tagTake}}" style="min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: #FFC83D; color: #17141C; font-size: 15px; font-weight: 600">Übernehmen</button>
+          <button type="button" onClick="{{tagDecline}}" style="min-height: 36px; padding: 0 16px; border: 0; background: transparent; color: #17141C; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px">Nein danke</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{tagTaken}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="grid-column: 2; padding: 8px 12px; border-radius: 14px; background: #FFF0C2; font-size: 15px; line-height: 20px">Übernommen: Lissabon liegt jetzt als Nachtrag in deiner Sammlung.</div>
+      </sc-if>
+      <sc-if value="{{tagDeclined}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="grid-column: 2; font-size: 15px; line-height: 20px; color: #5E5866">Markierung abgelehnt.</div>
+      </sc-if>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(23,20,28,.06), 0 8px 24px rgba(23,20,28,.06)">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="width: 40px; height: 40px; flex: none; border-radius: 999px; background: #FFC83D; display: flex; align-items: center; justify-content: center; font-weight: 700">A</div>
+        <div style="flex: 1; min-width: 0">
+          <div style="font-weight: 600">@ana</div>
+          <div style="font-size: 13px; line-height: 18px; color: #5E5866">Lissabon, Portugal · vor 2 Std.</div>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 4px">
+        <span style="padding: 2px 12px; border-radius: 999px; background: #FFF0C2; font-size: 13px; line-height: 20px">Filmabend</span>
+        <span style="padding: 2px 12px; border-radius: 999px; background: #FFF0C2; font-size: 13px; line-height: 20px">Kino</span>
+        <span style="padding: 2px 12px; border-radius: 999px; background: #FFF0C2; font-size: 13px; line-height: 20px">Süß</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.3-.2-3.3-.6L4 20l1.3-3.7A7.1 7.1 0 0 1 4 11.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5z"></path></svg>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #8E8698; font-size: 13px; font-weight: 500">lecker</span>
+        <span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #8E8698; font-size: 13px; font-weight: 500">neidisch</span>
+        <span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #8E8698; font-size: 13px; font-weight: 500">will ich auch</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 16px; bottom: 12px; width: 358px">
+    <dc-import name="TabBar" active="freunde" hint-size="358px,64px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = { mia: 'open', tag: 'open', q: '', asked: [], ...(this.state || {}) };
+    const USERS = ['ayse', 'ayla', 'anton', 'ben', 'lena', 'tom'];
+    const q = s.q.trim().replace(/^@/, '').toLowerCase();
+    const found = q ? USERS.filter((n) => n.startsWith(q)) : [];
+    const results = found.map((name) => {
+      const requested = s.asked.includes(name);
+      return {
+        name,
+        initial: name[0].toUpperCase(),
+        canRequest: !requested,
+        requested,
+        request: () => this.setState({ asked: [...s.asked, name] }),
+        cancel: () => this.setState({ asked: s.asked.filter((x) => x !== name) }),
+      };
+    });
+    return {
+      miaOpen: s.mia === 'open',
+      miaFriends: s.mia === 'friends',
+      miaDeclined: s.mia === 'declined',
+      miaAccept: () => this.setState({ mia: 'friends' }),
+      miaDecline: () => this.setState({ mia: 'declined' }),
+      tagOpen: s.tag === 'open',
+      tagTaken: s.tag === 'taken',
+      tagDeclined: s.tag === 'declined',
+      tagTake: () => this.setState({ tag: 'taken' }),
+      tagDecline: () => this.setState({ tag: 'declined' }),
+      onQuery: (e) => this.setState({ q: (e && e.target && e.target.value) || '' }),
+      results,
+      showResults: results.length > 0,
+      noResults: q.length > 0 && results.length === 0,
+    };
+  }
+}
+</script>
+</body>
+</html>

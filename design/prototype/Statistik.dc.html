@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Statistik</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+<style>
+body{margin:0}
+a{text-decoration:none}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; padding: 12px 16px 100px; display: flex; flex-direction: column; gap: 16px; background: #FFFBF3; color: #17141C; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; font-size: 17px; line-height: 24px">
+
+  <div style="display: flex; align-items: center; gap: 8px; padding: 4px 0">
+    <a href="Sammlung.dc.html" aria-label="Zurück zur Karte" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', -apple-system, system-ui, sans-serif; font-weight: 800; font-size: 28px; line-height: 32px; letter-spacing: -0.015em">Statistik</h1>
+  </div>
+
+  <div role="group" aria-label="Was ansehen" style="display: flex; flex-wrap: wrap; gap: 8px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+      <sc-if value="{{t.active}}" hint-placeholder-val="{{ false }}">
+        <button type="button" aria-pressed="true" onClick="{{t.select}}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: #FFC83D; color: #17141C; font-size: 15px; font-weight: 700">{{t.label}}</button>
+      </sc-if>
+      <sc-if value="{{t.idle}}" hint-placeholder-val="{{ true }}">
+        <button type="button" aria-pressed="false" onClick="{{t.select}}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #8E8698; color: #17141C; font-size: 15px; font-weight: 500">{{t.label}}</button>
+      </sc-if>
+    </sc-for>
+  </div>
+
+  <p style="margin: 0; font-size: 15px; line-height: 20px; color: #5E5866">{{summary}}</p>
+
+  <ul style="list-style: none; margin: 0; padding: 0 16px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(23,20,28,.06), 0 8px 24px rgba(23,20,28,.06)">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+      <li style="display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-bottom: 1px solid #E9E2D6">
+        <div style="display: flex; align-items: baseline; gap: 12px">
+          <span style="flex: 1; min-width: 0; font-weight: 600">{{r.name}}</span>
+          <span style="font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums">{{r.count}}</span>
+        </div>
+        <span style="font-size: 13px; line-height: 18px; color: #5E5866">{{r.detail}}</span>
+      </li>
+    </sc-for>
+  </ul>
+
+  <div style="position: absolute; left: 16px; bottom: 12px; width: 358px">
+    <dc-import name="TabBar" active="sammlung" hint-size="358px,64px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = { tab: 'laender', ...(this.state || {}) };
+    const data = {
+      laender: {
+        summary: '3 von 195 Ländern',
+        rows: [
+          ['Portugal', '4 Plopp-Momente', 'Europa · Lissabon, Porto'],
+          ['Deutschland', '3 Plopp-Momente', 'Europa · Berlin, Hamburg'],
+          ['Japan', '1 Plopp-Moment', 'Asien · Tokio'],
+        ],
+      },
+      staedte: {
+        summary: '5 Städte in 3 Ländern',
+        rows: [
+          ['Lissabon', '3 Plopp-Momente', 'Portugal'],
+          ['Berlin', '2 Plopp-Momente', 'Deutschland'],
+          ['Hamburg', '1 Plopp-Moment', 'Deutschland'],
+          ['Porto', '1 Plopp-Moment', 'Portugal'],
+          ['Tokio', '1 Plopp-Moment', 'Japan'],
+        ],
+      },
+      orte: {
+        summary: '4 von 10 Ort-Arten',
+        rows: [
+          ['Kino', '4 Plopp-Momente', 'zuletzt in Lissabon'],
+          ['Zuhause', '2 Plopp-Momente', 'zuletzt in Berlin'],
+          ['Stadion', '1 Plopp-Moment', 'Hamburg'],
+          ['Unterwegs', '1 Plopp-Moment', 'Tokio'],
+        ],
+      },
+      sessions: {
+        summary: '8 Plopp-Momente',
+        rows: [
+          ['Lissabon', 'vor 2 Std.', 'Kino · süß'],
+          ['Berlin', 'gestern', 'Zuhause · salzig'],
+          ['Lissabon', 'vor 3 Tagen', 'Kino · süß'],
+          ['Hamburg', 'vor 1 Woche', 'Stadion · salzig'],
+          ['Porto', 'vor 2 Wochen', 'Kino · süß'],
+          ['Tokio', 'vor 1 Monat', 'Unterwegs · salzig'],
+        ],
+      },
+    };
+    const labels = [['laender', 'Länder'], ['staedte', 'Städte'], ['orte', 'Ort-Arten'], ['sessions', 'Plopp-Momente']];
+    const cur = data[s.tab];
+    return {
+      tabs: labels.map(([key, label]) => ({
+        label,
+        active: s.tab === key,
+        idle: s.tab !== key,
+        select: () => this.setState({ tab: key }),
+      })),
+      summary: cur.summary,
+      rows: cur.rows.map(([name, count, detail]) => ({ name, count, detail })),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Konto anlegen: Abschluss</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;display=swap">
+<style>
+body{margin:0}
+a{text-decoration:none}
+input[type=checkbox]{width:22px;height:22px;margin:1px 0 0;accent-color:#3D2BFF;flex:none}
+input[type=checkbox]:focus-visible{outline:2px solid #3D2BFF;outline-offset:2px}
+input{font:inherit}
+input[type=text]:focus-visible{outline:2px solid #3D2BFF;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; padding: 12px 16px 16px; display: flex; flex-direction: column; background: #FFFBF3; color: #17141C; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; font-size: 17px; line-height: 24px">
+  <div style="display: flex; align-items: center; gap: 8px; padding: 4px 0">
+    <a href="Konto3-Code.dc.html" aria-label="Zurück" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px">
+      <div style="width: 100%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px" aria-hidden="true">
+        <div style="height: 6px; border-radius: 999px; background: #FFC83D"></div>
+        <div style="height: 6px; border-radius: 999px; background: #FFC83D"></div>
+        <div style="height: 6px; border-radius: 999px; background: #FFC83D"></div>
+        <div style="height: 6px; border-radius: 999px; background: #FFC83D"></div>
+        <div style="height: 6px; border-radius: 999px; background: #FFF0C2"></div>
+      </div>
+      <span style="font-size: 12px; line-height: 16px; font-weight: 500; color: #5E5866">Schritt 4 von 5 · Abschluss</span>
+    </div>
+    <span style="width: 44px; height: 44px"></span>
+  </div>
+
+  <div style="flex: 1; padding-top: 24px; display: flex; flex-direction: column; gap: 32px">
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', -apple-system, system-ui, sans-serif; font-weight: 800; font-size: 28px; line-height: 32px; letter-spacing: -0.015em">Fast geschafft!</h1>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <label for="user" style="font-weight: 600">Benutzername</label>
+      <div style="position: relative">
+        <span aria-hidden="true" style="position: absolute; left: 16px; top: 14px; font-size: 19px; color: #5E5866">@</span>
+        <input id="user" type="text" value="popfan" autocapitalize="none" style="width: 100%; box-sizing: border-box; min-height: 56px; padding: 12px 16px 12px 36px; border: 1.5px solid #8E8698; border-radius: 14px; background: #FFFFFF; color: #17141C; font-size: 19px">
+      </div>
+      <div style="display: flex; align-items: center; gap: 4px; font-size: 15px; line-height: 20px; color: #167A4C"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#167A4C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>@popfan ist frei.</span></div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span style="font-weight: 600">Profilbild (freiwillig)</span>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="width: 56px; height: 56px; border-radius: 999px; background: #FFC83D; color: #17141C; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 22px">L</div>
+        <div style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 16px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px #8E8698; font-size: 15px; font-weight: 600">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"></path><circle cx="12" cy="12.5" r="3.5"></circle></svg>
+          <span>Foto hinzufügen</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <label style="display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 22px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #8E8698; font-size: 15px; line-height: 20px">
+        <input type="checkbox">
+        <span>Ich habe die <span style="font-weight: 600; text-decoration: underline; color: #3D2BFF">Datenschutzerklärung</span> gelesen.</span>
+      </label>
+      <label style="display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 22px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #8E8698; font-size: 15px; line-height: 20px">
+        <input type="checkbox">
+        <span>Ich halte mich an die <span style="font-weight: 600; text-decoration: underline; color: #3D2BFF">Nutzungsbedingungen</span> und Community-Regeln.</span>
+      </label>
+    </div>
+  </div>
+
+  <a href="Konto4-Start.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 20px; border-radius: 999px; background: #FFC83D; color: #17141C; font-weight: 600">Konto anlegen</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Check-in: Details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;display=swap">
+<style>
+body{margin:0}
+a{text-decoration:none}
+button{font:inherit;cursor:pointer}
+textarea{font:inherit}
+textarea:focus-visible{outline:2px solid #3D2BFF;outline-offset:2px}
+div.faq{border-radius:22px;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E9E2D6;padding:0 16px}
+details.acc{background:transparent;padding:0}
+details.acc+details.acc{border-top:1px solid #E9E2D6}
+details.acc[open]{padding-bottom:16px}
+details.acc>summary{display:flex;align-items:center;gap:12px;min-height:56px;font-weight:600;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary .val{margin-left:auto;font-size:15px;font-weight:400;color:#5E5866;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.acc>summary::after{content:'';width:10px;height:10px;flex:none;border-right:2px solid #17141C;border-bottom:2px solid #17141C;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+details.acc[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+details.acc>summary:focus-visible{outline:2px solid #3D2BFF;outline-offset:2px;border-radius:14px}
+input[type=range]{width:100%;margin:0;accent-color:#3D2BFF;height:32px}
+input[type=range]:focus-visible{outline:2px solid #3D2BFF;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1747px; box-sizing: border-box; overflow: hidden; padding: 12px 20px 24px; display: flex; flex-direction: column; gap: 28px; background: #FFFFFF; color: #17141C; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; font-size: 17px; line-height: 24px">
+
+  <div style="width: 40px; height: 5px; margin: 0 auto; border-radius: 999px; background: #8E8698" aria-hidden="true"></div>
+  <a href="Home.dc.html" aria-label="Schließen" style="position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+  </a>
+
+  <div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px">
+    <svg viewBox="0 0 24 24" width="56" height="56" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-7.95A5.5 5.5 0 0 1 17 8.5a3.75 3.75 0 0 1 .5 7.47"></path><path d="M9 16l2.5 2.5L16 14"></path></svg>
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', -apple-system, system-ui, sans-serif; font-weight: 700; font-size: 22px; line-height: 26px; letter-spacing: -0.01em">Pop! Portugal ist neu in deiner Sammlung.</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 20px; color: #5E5866">Lissabon, Portugal</p>
+    <div style="display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 4px 12px; border-radius: 999px; background: #3D2BFF; color: #FFFFFF; font-size: 15px; line-height: 20px; font-weight: 600">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"></circle><path d="M8.5 13.9L7 21l5-2.5 5 2.5-1.5-7.1"></path><path d="M10 9l1.5 1.5L14 8"></path></svg>
+      <span>Erster Bissen</span>
+    </div>
+  </div>
+
+  <!-- Foto: Kamera oder Album -->
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+    <button type="button" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; border: 0; border-radius: 22px; background: #FFC83D; color: #17141C; font-size: 15px; font-weight: 700">
+      <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"></path><circle cx="12" cy="12.5" r="3.5"></circle></svg>
+      <span>Kamera</span>
+    </button>
+    <button type="button" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; border: 0; border-radius: 22px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #8E8698; color: #17141C; font-size: 15px; font-weight: 700">
+      <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"></rect><circle cx="9" cy="10" r="1.8"></circle><path d="M4 17.5l5-4.5 3.5 3 3-2.5 4.5 4"></path></svg>
+      <span>Foto aus Album</span>
+    </button>
+  </div>
+
+  <!-- Gesamtnote: Wolken zum Antippen -->
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px; border-radius: 22px; background: #FFFBF3; box-shadow: inset 0 0 0 1px #E9E2D6">
+    <div style="font-weight: 600">Gesamtnote</div>
+    <div style="display: flex; gap: 2px">
+      <sc-for list="{{ratingItems}}" as="r" hint-placeholder-count="5">
+        <sc-if value="{{r.filled}}" hint-placeholder-val="{{ true }}">
+          <button type="button" aria-label="{{r.label}}" aria-pressed="true" onClick="{{r.pick}}" style="width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; padding: 0">
+            <svg viewBox="0 0 24 24" width="40" height="40" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg>
+          </button>
+        </sc-if>
+        <sc-if value="{{r.empty}}" hint-placeholder-val="{{ false }}">
+          <button type="button" aria-label="{{r.label}}" aria-pressed="false" onClick="{{r.pick}}" style="width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; padding: 0">
+            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#17141C" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 19a4 4 0 0 1-3.2-6.4A4 4 0 0 1 9 6.5a4.5 4.5 0 0 1 8.4 1.6A4 4 0 0 1 16 19z"></path></svg>
+          </button>
+        </sc-if>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- Vibe: Chips, bis zu 3 -->
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <div style="font-weight: 600">Vibe <span style="font-size: 13px; line-height: 18px; font-weight: 400; color: #5E5866">(bis zu 3)</span></div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{vibeItems}}" as="v" hint-placeholder-count="12">
+        <dc-import name="Chip" label="{{v.label}}" selected="{{v.selected}}" on-click="{{v.toggle}}" hint-size="96px,44px"></dc-import>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- Ort-Art: große Kacheln -->
+  <!-- Geschmack: Chips -->
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <div style="font-weight: 600">Geschmack</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{flavorItems}}" as="f" hint-placeholder-count="9">
+        <dc-import name="Chip" label="{{f.label}}" selected="{{f.selected}}" on-click="{{f.toggle}}" hint-size="96px,44px"></dc-import>
+      </sc-for>
+    </div>
+    <sc-if value="{{flavorOther}}" hint-placeholder-val="{{ false }}">
+      <input type="text" aria-label="Anderer Geschmack" placeholder="Welcher Geschmack? Direkt eintippen" style="width: 100%; box-sizing: border-box; min-height: 52px; padding: 12px 16px; border: 1.5px solid #3D2BFF; border-radius: 14px; background: #FFFFFF; color: #17141C; font: inherit; font-size: 17px">
+    </sc-if>
+  </div>
+
+  <!-- Selbst gemacht / gekauft: Umschalter -->
+  
+
+  <!-- Portionsgröße: Umschalter -->
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <div style="font-weight: 600">Portion</div>
+    <div role="radiogroup" aria-label="Portionsgröße" style="display: flex; gap: 8px">
+      <sc-for list="{{sizeItems}}" as="z" hint-placeholder-count="4">
+        <sc-if value="{{z.active}}" hint-placeholder-val="{{ false }}">
+          <button type="button" role="radio" aria-checked="true" onClick="{{z.pick}}" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; border: 0; border-radius: 14px; background: #FFF0C2; box-shadow: inset 0 0 0 2px #FFC83D; color: #17141C">
+            <span style="font-family: 'Bricolage Grotesque', -apple-system, system-ui, sans-serif; font-weight: 800; font-size: 20px; line-height: 24px">{{z.label}}</span>
+            <span style="font-size: 12px; line-height: 16px; color: #5E5866">{{z.hint}}</span>
+          </button>
+        </sc-if>
+        <sc-if value="{{z.idle}}" hint-placeholder-val="{{ true }}">
+          <button type="button" role="radio" aria-checked="false" onClick="{{z.pick}}" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; border: 0; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #8E8698; color: #17141C">
+            <span style="font-family: 'Bricolage Grotesque', -apple-system, system-ui, sans-serif; font-weight: 700; font-size: 20px; line-height: 24px">{{z.label}}</span>
+            <span style="font-size: 12px; line-height: 16px; color: #5E5866">{{z.hint}}</span>
+          </button>
+        </sc-if>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- Detailbewertungen: Regler -->
+  <!-- Preis: Stepper -->
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+    <div style="font-weight: 600">Preis</div>
+    <div style="display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px #8E8698">
+      <input type="text" inputmode="decimal" aria-label="Preis in Euro" placeholder="0,00" value="6,50" style="width: 88px; box-sizing: border-box; min-height: 44px; padding: 0 8px 0 16px; border: 0; background: transparent; color: #17141C; font: inherit; font-size: 17px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">
+      <span aria-hidden="true" style="padding-right: 16px; font-weight: 700">€</span>
+    </div>
+  </div>
+
+  <!-- Freunde markieren: Avatare -->
+  <!-- Notiz -->
+  <!-- Akkordeon (FAQ-Prinzip): Ort, Detailbewertung, Freunde, Notiz -->
+  <div class="faq">
+  <details class="acc" name="faq">
+    <summary><span>Wo bist du?</span><span class="val">{{placeSummary}}</span></summary>
+    <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 4px">
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{placeItems}}" as="p" hint-placeholder-count="10">
+        <sc-if value="{{p.selected}}" hint-placeholder-val="{{ false }}">
+          <button type="button" aria-pressed="true" onClick="{{p.toggle}}" style="display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 12px; border: 0; border-radius: 14px; background: #FFF0C2; box-shadow: inset 0 0 0 2px #FFC83D; color: #17141C; font-size: 15px; font-weight: 700; text-align: left">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#17141C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+            <span>{{p.label}}</span>
+          </button>
+        </sc-if>
+        <sc-if value="{{p.idle}}" hint-placeholder-val="{{ true }}">
+          <button type="button" aria-pressed="false" onClick="{{p.toggle}}" style="display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 12px; border: 0; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #8E8698; color: #17141C; font-size: 15px; font-weight: 500; text-align: left">
+            <span style="width: 20px; height: 20px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px #8E8698; flex: none"></span>
+            <span>{{p.label}}</span>
+          </button>
+        </sc-if>
+      </sc-for>
+    </div>
+    <sc-if value="{{placeOther}}" hint-placeholder-val="{{ false }}">
+      <input type="text" aria-label="Anderer Ort" placeholder="Wo bist du? Direkt eintippen" style="width: 100%; box-sizing: border-box; min-height: 52px; padding: 12px 16px; border: 1.5px solid #3D2BFF; border-radius: 14px; background: #FFFFFF; color: #17141C; font: inherit; font-size: 17px">
+    </sc-if>
+    </div>
+  </details>
+  <details class="acc" name="faq">
+    <summary><span>Detailbewertung</span><span class="val">{{detailSummary}}</span></summary>
+    <ul style="list-style: none; margin: 0; padding: 0">
+      <sc-for list="{{detailItems}}" as="d" hint-placeholder-count="5">
+        <li style="display: flex; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid #E9E2D6">
+          <span style="flex: 1; min-width: 0; font-size: 15px; line-height: 20px">{{d.label}}</span>
+          <span role="radiogroup" aria-label="{{d.label}}" style="display: flex; gap: 2px">
+            <sc-for list="{{d.dots}}" as="dot" hint-placeholder-count="5">
+              <sc-if value="{{dot.on}}" hint-placeholder-val="{{ true }}">
+                <button type="button" role="radio" aria-checked="{{dot.on}}" aria-label="{{dot.label}}" onClick="{{dot.pick}}" style="width: 32px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><span style="width: 22px; height: 22px; border-radius: 999px; background: #FFC83D"></span></button>
+              </sc-if>
+              <sc-if value="{{dot.off}}" hint-placeholder-val="{{ false }}">
+                <button type="button" role="radio" aria-checked="false" aria-label="{{dot.label}}" onClick="{{dot.pick}}" style="width: 32px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><span style="width: 22px; height: 22px; border-radius: 999px; background: #E9E2D6"></span></button>
+              </sc-if>
+            </sc-for>
+          </span>
+        </li>
+      </sc-for>
+    </ul>
+  </details>
+  <details class="acc" name="faq">
+    <summary><span>Wer war dabei?</span><span class="val">{{friendSummary}}</span></summary>
+    <div style="display: flex; gap: 12px; padding-top: 4px">
+      <sc-for list="{{friendItems}}" as="fr" hint-placeholder-count="4">
+        <sc-if value="{{fr.on}}" hint-placeholder-val="{{ false }}">
+          <button type="button" aria-pressed="true" aria-label="{{fr.name}} markiert" onClick="{{fr.toggle}}" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border: 0; border-radius: 14px; background: #FFF0C2; box-shadow: inset 0 0 0 2px #FFC83D; color: #17141C">
+            <span style="width: 44px; height: 44px; border-radius: 999px; background: #FFC83D; display: flex; align-items: center; justify-content: center; font-weight: 700; box-shadow: 0 0 0 2px #17141C">{{fr.initial}}</span>
+            <span style="font-size: 13px; line-height: 18px; font-weight: 700">{{fr.name}}</span>
+          </button>
+        </sc-if>
+        <sc-if value="{{fr.off}}" hint-placeholder-val="{{ true }}">
+          <button type="button" aria-pressed="false" aria-label="{{fr.name}} markieren" onClick="{{fr.toggle}}" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border: 0; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #8E8698; color: #17141C">
+            <span style="width: 44px; height: 44px; border-radius: 999px; background: #E9E2D6; display: flex; align-items: center; justify-content: center; font-weight: 700">{{fr.initial}}</span>
+            <span style="font-size: 13px; line-height: 18px">{{fr.name}}</span>
+          </button>
+        </sc-if>
+      </sc-for>
+    </div>
+  </details>
+  <details class="acc" name="faq">
+    <summary><span>Notiz</span></summary>
+    <textarea id="note" rows="3" placeholder="Was war besonders?" style="width: 100%; box-sizing: border-box; min-height: 96px; padding: 12px 16px; border: 1.5px solid #8E8698; border-radius: 14px; background: #FFFFFF; color: #17141C; font-size: 17px; line-height: 24px; resize: none; margin-top: 4px"></textarea>
+  </details>
+  </div>
+
+  <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 8px">
+    <a href="Home.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 20px; border-radius: 999px; background: #FFC83D; color: #17141C; font-weight: 600">Fertig</a>
+    <a href="Home.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 44px; color: #17141C; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #8E8698">Fehlklick? Zurücknehmen (10:00)</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1747}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const VIBES = ['Gemütlich', 'Filmabend', 'Party', 'Romantisch', 'Nervenkitzel', 'Sportfieber', 'Chillig', 'Nostalgisch', 'Familienzeit', 'Feierlich', 'Langeweile', 'Hungrig'];
+    const PLACES = ['Kino', 'Zuhause', 'Bei Freunden', 'Stadion/Arena', 'Kirmes/Jahrmarkt', 'Freizeitpark', 'Konzert/Festival', 'Unterwegs', 'Draußen', 'Sonstiges'];
+    const FLAVORS = ['Süß', 'Salzig', 'Gemischt', 'Karamell', 'Butter', 'Käse', 'Schoko', 'Scharf', 'Sonstiges'];
+    const ORIGINS = ['Gekauft', 'Selbst gemacht'];
+    const SIZES = [['S', 'klein'], ['M', 'mittel'], ['L', 'groß'], ['XL', 'Eimer']];
+    const FRIENDS = [['A', 'Ana'], ['M', 'Mia'], ['B', 'Ben'], ['T', 'Tom']];
+    const s = { vibes: ['Filmabend'], place: 'Kino', flavor: 'Süß', rating: 4, origin: 'Gekauft', size: 'M', friends: ['Ana'], price: 650, det: [4, 3, 2, 5, 3], ...(this.state || {}) };
+    // Vibe: bis zu 3, Ort-Art und Geschmack: eine Auswahl, nochmal tippen hebt sie auf.
+    const toggleVibe = (l) => () => {
+      const on = s.vibes.includes(l);
+      if (!on && s.vibes.length >= 3) return;
+      this.setState({ vibes: on ? s.vibes.filter((x) => x !== l) : [...s.vibes, l] });
+    };
+    const fmt = (c) => (c / 100).toFixed(2).replace('.', ',') + ' €';
+    return {
+      vibeItems: VIBES.map((l) => ({ label: l, selected: s.vibes.includes(l), toggle: toggleVibe(l) })),
+      placeItems: PLACES.map((l) => ({ label: l, selected: s.place === l, idle: s.place !== l, toggle: () => this.setState({ place: s.place === l ? '' : l }) })),
+      flavorItems: FLAVORS.map((l) => ({ label: l, selected: s.flavor === l, toggle: () => this.setState({ flavor: s.flavor === l ? '' : l }) })),
+      originItems: ORIGINS.map((l) => ({ label: l, active: s.origin === l, idle: s.origin !== l, pick: () => this.setState({ origin: l }) })),
+      sizeItems: SIZES.map(([l, hint]) => ({ label: l, hint, active: s.size === l, idle: s.size !== l, pick: () => this.setState({ size: l }) })),
+      friendItems: FRIENDS.map(([initial, name]) => {
+        const on = s.friends.includes(name);
+        return { initial, name, on, off: !on, toggle: () => this.setState({ friends: on ? s.friends.filter((x) => x !== name) : [...s.friends, name] }) };
+      }),
+      detailItems: [['Knusprigkeit', 'zäh bis knusprig'], ['Süße', 'kaum bis sehr süß'], ['Salz', 'fad bis sehr salzig'], ['Frische', 'muffig bis frisch gepoppt'], ['Portion fürs Geld', 'teuer bis fair']].map(([label, hint], i) => ({
+        label,
+        dots: [1, 2, 3, 4, 5].map((n) => ({ on: s.det[i] >= n, off: s.det[i] < n, label: label + ' ' + n + ' von 5 (' + hint + ')', pick: () => this.setState({ det: s.det.map((v, j) => (j === i ? (v === n ? 0 : n) : v)) }) })),
+      })),
+      detailSummary: 'Ø ' + (s.det.reduce((a, b) => a + b, 0) / s.det.length).toFixed(1).replace('.', ',') + ' von 5',
+      placeSummary: s.place || 'Auswählen',
+      friendSummary: s.friends.length ? s.friends.join(', ') : 'Niemand',
+      placeOther: s.place === 'Sonstiges',
+      flavorOther: s.flavor === 'Sonstiges',
+      price: fmt(s.price),
+      priceUp: () => this.setState({ price: s.price + 50 }),
+      priceDown: () => this.setState({ price: Math.max(0, s.price - 50) }),
+      ratingItems: [1, 2, 3, 4, 5].map((n) => ({
+        label: n + ' von 5',
+        filled: s.rating >= n,
+        empty: s.rating < n,
+        pick: () => this.setState({ rating: s.rating === n ? 0 : n }),
+      })),
+    };
+  }
+}
+</script>
+</body>
+</html>

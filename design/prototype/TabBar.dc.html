@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Tab-Leiste</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{text-decoration:none}
+/* Weicher Wechsel: Seite blendet über, die Leiste bleibt stehen */
+@view-transition{navigation:auto}
+nav{view-transition-name:tabbar}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
+nav a{transition:background-color .22s ease,color .22s ease,transform .15s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+nav a:active{transform:scale(.94)}
+nav a:not([aria-current]):hover{background:rgba(255,251,243,.14)}
+nav a:focus-visible{outline:2px solid #FFFBF3;outline-offset:-4px}
+nav a[aria-current]{animation:tabpop .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes tabpop{from{transform:scale(.9)}to{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){nav a,nav a[aria-current]{transition:none;animation:none}}
+</style>
+</helmet>
+<nav aria-label="Hauptnavigation" style="width: 358px; height: 64px; box-sizing: border-box; padding: 4px; display: grid; grid-template-columns: repeat(5, 1fr); border-radius: 999px; background: #17141C; color: #FFFBF3; box-shadow: 0 12px 32px rgba(23,20,28,.16); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif">
+  <sc-if value="{{startOn}}" hint-placeholder-val="{{ true }}">
+    <a href="/Home.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 999px; background: #FFC83D; color: #17141C; font-size: 11px; line-height: 13px; font-weight: 600">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10h14l-1.6 10.2a1 1 0 0 1-1 .8H7.6a1 1 0 0 1-1-.8z"></path><path d="M9.5 10l.5 11M14.5 10l-.5 11"></path><path d="M6 10a2.5 2.5 0 0 1 1.5-4.6A3 3 0 0 1 12 3.5a3 3 0 0 1 4.5 1.9A2.5 2.5 0 0 1 18 10"></path></svg>
+      <span>Start</span>
+    </a>
+  </sc-if>
+  <sc-if value="{{startOff}}" hint-placeholder-val="{{ false }}">
+    <a href="/Home.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 999px; color: #FFFBF3; font-size: 11px; line-height: 13px; font-weight: 600">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FFFBF3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10h14l-1.6 10.2a1 1 0 0 1-1 .8H7.6a1 1 0 0 1-1-.8z"></path><path d="M9.5 10l.5 11M14.5 10l-.5 11"></path><path d="M6 10a2.5 2.5 0 0 1 1.5-4.6A3 3 0 0 1 12 3.5a3 3 0 0 1 4.5 1.9A2.5 2.5 0 0 1 18 10"></path></svg>
+      <span>Start</span>
+    </a>
+  </sc-if>
+
+  <sc-if value="{{sammlungOn}}" hint-placeholder-val="{{ false }}">
+    <a href="/Sammlung.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 999px; background: #FFC83D; color: #17141C; font-size: 11px; line-height: 13px; font-weight: 600">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3c2.5 2.6 3.75 5.6 3.75 9s-1.25 6.4-3.75 9c-2.5-2.6-3.75-5.6-3.75-9S9.5 5.6 12 3z"></path></svg>
+      <span>Sammlung</span>
+    </a>
+  </sc-if>
+  <sc-if value="{{sammlungOff}}" hint-placeholder-val="{{ true }}">
+    <a href="/Sammlung.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 999px; color: #FFFBF3; font-size: 11px; line-height: 13px; font-weight: 600">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FFFBF3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3c2.5 2.6 3.75 5.6 3.75 9s-1.25 6.4-3.75 9c-2.5-2.6-3.75-5.6-3.75-9S9.5 5.6 12 3z"></path></svg>
+      <span>Sammlung</span>
+    </a>
+  </sc-if>
+
+  <sc-if value="{{freundeOn}}" hint-placeholder-val="{{ false }}">
+    <a href="/Freunde.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 999px; background: #FFC83D; color: #17141C; font-size: 11px; line-height: 13px; font-weight: 600">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 20a6 6 0 0 1 12 0"></path><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"></path><path d="M18 14.3A6 6 0 0 1 21 20"></path></svg>
+      <span>Freunde</span>
+    </a>
+  </sc-if>
+  <sc-if value="{{freundeOff}}" hint-placeholder-val="{{ true }}">
+    <a href="/Freunde.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 999px; color: #FFFBF3; font-size: 11px; line-height: 13px; font-weight: 600">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FFFBF3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 20a6 6 0 0 1 12 0"></path><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"></path><path d="M18 14.3A6 6 0 0 1 21 20"></path></svg>
+      <span>Freunde</span>
+    </a>
+  </sc-if>
+
+  <sc-if value="{{badgesOn}}" hint-placeholder-val="{{ false }}">
+    <a href="/Badges.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 999px; background: #FFC83D; color: #17141C; font-size: 11px; line-height: 13px; font-weight: 600">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"></circle><path d="M8.5 13.9L7 21l5-2.5 5 2.5-1.5-7.1"></path><path d="M10 9l1.5 1.5L14 8"></path></svg>
+      <span>Badges</span>
+    </a>
+  </sc-if>
+  <sc-if value="{{badgesOff}}" hint-placeholder-val="{{ true }}">
+    <a href="/Badges.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 999px; color: #FFFBF3; font-size: 11px; line-height: 13px; font-weight: 600">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FFFBF3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"></circle><path d="M8.5 13.9L7 21l5-2.5 5 2.5-1.5-7.1"></path><path d="M10 9l1.5 1.5L14 8"></path></svg>
+      <span>Badges</span>
+    </a>
+  </sc-if>
+
+  <sc-if value="{{profilOn}}" hint-placeholder-val="{{ false }}">
+    <a href="/Profil.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 999px; background: #FFC83D; color: #17141C; font-size: 11px; line-height: 13px; font-weight: 600">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="#FFC83D" stroke="#17141C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg>
+      <span>Profil</span>
+    </a>
+  </sc-if>
+  <sc-if value="{{profilOff}}" hint-placeholder-val="{{ true }}">
+    <a href="/Profil.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 999px; color: #FFFBF3; font-size: 11px; line-height: 13px; font-weight: 600">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FFFBF3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg>
+      <span>Profil</span>
+    </a>
+  </sc-if>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","default":"start","options":["start","sammlung","freunde","badges","profil"],"section":"Tab-Leiste"},"$preview":{"width":358,"height":64}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.active ?? 'start';
+    const v = {};
+    for (const k of ['start', 'sammlung', 'freunde', 'badges', 'profil']) {
+      v[k + 'On'] = a === k;
+      v[k + 'Off'] = a !== k;
+    }
+    return v;
+  }
+}
+</script>
+</body>
+</html>

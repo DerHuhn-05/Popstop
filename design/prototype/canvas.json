@@ -1,0 +1,216 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Badges.dc.html": {
+      "h": 3900,
+      "is_interactive": true,
+      "title": "Badges",
+      "w": 390,
+      "x": 940,
+      "y": 3973
+    },
+    "Checkin-Details.dc.html": {
+      "h": 1747,
+      "is_interactive": true,
+      "title": "Plopp: Details",
+      "w": 390,
+      "x": 940,
+      "y": 1340
+    },
+    "Checkin-Frage.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Plopp: Frage",
+      "w": 390,
+      "x": 470,
+      "y": 1340
+    },
+    "Chip.dc.html": {
+      "h": 48,
+      "title": "Baustein: Chip",
+      "w": 160,
+      "x": 1410,
+      "y": 2964
+    },
+    "Einstellungen.dc.html": {
+      "h": 1180,
+      "is_interactive": true,
+      "title": "Einstellungen",
+      "w": 390,
+      "x": 1880,
+      "y": 2780
+    },
+    "Freunde.dc.html": {
+      "h": 1100,
+      "is_interactive": true,
+      "title": "Freunde",
+      "w": 390,
+      "x": 1880,
+      "y": 1340
+    },
+    "Home.dc.html": {
+      "h": 2560,
+      "is_interactive": true,
+      "title": "Startseite",
+      "w": 390,
+      "x": 0,
+      "y": 1340
+    },
+    "Konto1-Zugang.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Konto 1: Zugang",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "Konto2-Profil.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Konto 2: Profil",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "Konto3-Code.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Konto 3: Code",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "Konto3b-Abschluss.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Konto 4: Abschluss",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "Konto4-Start.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Konto 5: Los geht's",
+      "w": 390,
+      "x": 2350,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Start",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "Profil.dc.html": {
+      "h": 1460,
+      "is_interactive": true,
+      "title": "Profil",
+      "w": 390,
+      "x": 470,
+      "y": 2780
+    },
+    "Sammlung.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Sammlung: Karte",
+      "w": 390,
+      "x": 1410,
+      "y": 1340
+    },
+    "Statistik.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Sammlung: Statistik",
+      "w": 390,
+      "x": 2350,
+      "y": 1340
+    },
+    "TabBar.dc.html": {
+      "h": 64,
+      "title": "Baustein: Tab-Leiste",
+      "w": 358,
+      "x": 1410,
+      "y": 2780
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-02T08:10:00Z",
+    "v": 1
+  },
+  "designSystems": [
+    {
+      "artifact": "https://claude.ai/artifact/Gd7XWP8TssTi3wA4XFFHeQ",
+      "copiedAt": "2026-12-02T08:10:00Z",
+      "namespace": "popstop",
+      "title": "Popstop",
+      "version": "1796140482-7224"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "row1",
+    "row2",
+    "row3",
+    "hint"
+  ],
+  "notes": {
+    "hint": {
+      "fill": "orange",
+      "text": "Tippe oben auf Abspielen und klick dich durch. Farben und Schrift änderst du im Theme-Menü, Tab-Leiste und Chips sind Bausteine: eine Änderung dort gilt auf allen Bildschirmen.",
+      "w": 300,
+      "x": 2830,
+      "y": 0
+    },
+    "row1": {
+      "kind": "title1",
+      "maxW": 2740,
+      "text": "1  Start und Konto anlegen",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "row2": {
+      "kind": "title1",
+      "maxW": 2740,
+      "text": "2  Plopp, Sammlung, Statistik, Freunde",
+      "w": 240,
+      "x": 0,
+      "y": 1080
+    },
+    "row3": {
+      "kind": "title1",
+      "maxW": 1800,
+      "text": "3  Profil, Einstellungen, Badges, Bausteine",
+      "w": 240,
+      "x": 470,
+      "y": 2520
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Konto1-Zugang.dc.html",
+    "Konto2-Profil.dc.html",
+    "Konto3-Code.dc.html",
+    "Konto3b-Abschluss.dc.html",
+    "Konto4-Start.dc.html",
+    "Home.dc.html",
+    "Checkin-Frage.dc.html",
+    "Checkin-Details.dc.html",
+    "Sammlung.dc.html",
+    "Freunde.dc.html",
+    "Statistik.dc.html",
+    "Profil.dc.html",
+    "Einstellungen.dc.html",
+    "Badges.dc.html",
+    "TabBar.dc.html",
+    "Chip.dc.html"
+  ],
+  "pages": [],
+  "title": "Popstop Prototyp"
+}
