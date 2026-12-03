@@ -47,7 +47,7 @@ export function App() {
   const [flow, setFlow] = useState<FlowMode | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [invite, setInvite] = useState<string | null>(() => captureInvite());
-  const openAsks = useStore((s) => s.requestsIn.length + s.tags.filter((t) => t.status === 'pending').length);
+  const openAsks = useStore((s) => s.requestsIn.length);
   const editing = useRef(false);
   const setEditing = useCallback((v: boolean) => {
     editing.current = v;

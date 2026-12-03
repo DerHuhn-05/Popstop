@@ -16,7 +16,8 @@ export type DetailRatings = {
   value?: number;
 };
 
-export type Photo = { id: string; dataUrl: string; alt?: string };
+/** Foto: neu aufgenommen mit dataUrl (auf dem Gerät), gespeichert mit path (Datei im Bucket popstop-photos). */
+export type Photo = { id: string; dataUrl?: string; path?: string; alt?: string };
 
 export type SessionDetails = {
   vibes: string[];

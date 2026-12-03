@@ -1,12 +1,27 @@
-/** Bild verkleinern und als JPEG neu kodieren: entfernt dabei den Aufnahmeort (EXIF). */
-export async function shrinkImage(file: File, max = 1024, quality = 0.72): Promise<string> {
+/** Höchstgröße einer Foto-Datei (der Bucket erlaubt 2 MB). */
+const MAX_BYTES = 1_800_000;
+
+/**
+ * Foto verkleinern und als JPEG neu kodieren: entfernt dabei den Aufnahmeort (EXIF). Lange Seite höchstens 1600 px,
+ * Qualität 0,85: das sieht beim Ansehen gut aus und bleibt meist unter 600 KB. Ist die Datei trotzdem zu groß,
+ * wird erst die Qualität, dann die Größe schrittweise verringert. (JPEG ist schon komprimiert, ein ZIP würde nichts sparen.)
+ */
+export async function shrinkImage(file: File, max = 1600, quality = 0.85): Promise<string> {
   const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
-  const c = document.createElement('canvas');
-  c.width = Math.round(bmp.width * scale);
-  c.height = Math.round(bmp.height * scale);
-  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', quality);
+  let side = max;
+  let q = quality;
+  for (let i = 0; i < 8; i++) {
+    const scale = Math.min(1, side / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale);
+    c.height = Math.round(bmp.height * scale);
+    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', q);
+    if (url.length * 0.75 <= MAX_BYTES) return url;
+    if (q > 0.65) q -= 0.1;
+    else side = Math.round(side * 0.8);
+  }
+  throw new Error('image_too_large');
 }
 
 /** Quadratischer Ausschnitt aus der Bildmitte, für Profilbilder. */

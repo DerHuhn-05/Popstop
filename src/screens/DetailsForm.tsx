@@ -4,6 +4,7 @@ import type { Photo, Profile, SessionDetails } from '../domain/types';
 import { DETAIL_RATINGS, DUDS, FLAVORS, MAX_VIBES, NOTE_MAX, ORIGINS, PHOTOS_MAX, PLACE_TYPES, SIZES, VIBES } from '../domain/options';
 import { ChipGroup, KernelRating } from '../components/ui';
 import { Icon } from '../components/Icon';
+import { PhotoImg } from '../components/PhotoImg';
 import { uid } from '../lib/format';
 import { shrinkImage as shrink } from '../lib/image';
 
@@ -66,7 +67,7 @@ export function DetailsForm({
         <div className="photos">
           {d.photos.map((p) => (
             <figure key={p.id} className="photo">
-              <img src={p.dataUrl} alt={p.alt ?? ''} />
+              <PhotoImg photo={p} />
               <input
                 className="input input-sm"
                 placeholder="Bildbeschreibung (optional)"
@@ -159,7 +160,7 @@ export function DetailsForm({
             <span className="val">{d.friends.length ? d.friends.map((f) => '@' + f).join(', ') : 'Niemand'}</span>
           </summary>
           {friends.length === 0 ? (
-            <p className="t-subhead muted">Noch keine Freunde zum Markieren.</p>
+            <p className="t-subhead muted">Noch keine Freunde zur Auswahl.</p>
           ) : (
             <>
               <div className="friend-pick">
@@ -173,7 +174,6 @@ export function DetailsForm({
                   );
                 })}
               </div>
-              <p className="t-footnote muted">Markierte Freunde erscheinen erst, wenn sie es bestätigen.</p>
             </>
           )}
         </details>

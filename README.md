@@ -17,7 +17,9 @@ npm run build    # PWA nach dist/ (für GitHub Pages)
 
 `.github/workflows/deploy.yml` baut die App bei jedem Push und veröffentlicht `dist/`. **Einmalig nötig:** im Repo unter *Settings → Pages → Build and deployment → Source* „GitHub Actions“ wählen. Steht dort „Deploy from a branch“, liefert Pages die Quelldateien aus; `index.html` lädt dann `/src/main.tsx`, das der Browser nicht ausführen kann, und die Seite bleibt leer.
 
-## Freunde, Markierungen, Meldungen (Migration 0004)
+## Freunde, Likes, Kommentare, Meldungen (Migration 0004)
+
+**Entfernt in 0009:** Reaktionen, Markierungen (`session_tags`, `tag_friends`, `respond_tag`) und die Wunschliste. „Wer war dabei?“ bleibt als einfache Angabe in den Details, ohne Bestätigung.
 
 - **Suche und Anfragen:** `search_users()` findet nur den Anfang eines Benutzernamens (ab 2 Zeichen, höchstens 20 Treffer, keine Namen oder Städte). Anfragen laufen über `request_friend()`, `respond_friend()`, `cancel_request()` und `end_friendship()`; direkt in die Tabelle schreiben geht nicht. Höchstens 50 offene Anfragen. Hat die andere Seite schon angefragt, entsteht sofort die Freundschaft. Gesperrte sind nicht zu finden und sehen dieselbe Meldung wie bei einem unbekannten Namen.
 - **Link „Füg mich hinzu“:** `#add=benutzername` wird beim Start gemerkt (übersteht Konto anlegen und Einführung) und danach als Anfrage angeboten (`src/lib/invite.ts`).
@@ -115,7 +117,7 @@ Popstop legt alles ins eigene Schema `popstop` und ändert nichts in `public`, w
 
 **Einrichten**
 1. Vorher eine Sicherung ziehen (Dashboard → Database → Backups oder `pg_dump`).
-2. Im SQL Editor `0001_popstop_schema.sql`, `0002_popstop_places.sql` und `0003_popstop_map.sql` und `0004_popstop_social.sql`, `0005_popstop_signup.sql`, `0006_popstop_no_age.sql`, `0007_popstop_push.sql` und `0008_popstop_sync.sql` nacheinander ausführen, danach die Orte importieren (siehe oben). Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
+2. Im SQL Editor `0001_popstop_schema.sql`, `0002_popstop_places.sql` und `0003_popstop_map.sql` und `0004_popstop_social.sql`, `0005_popstop_signup.sql`, `0006_popstop_no_age.sql`, `0007_popstop_push.sql`, `0008_popstop_sync.sql` und `0009_popstop_social_cleanup.sql` nacheinander ausführen, danach die Orte importieren (siehe oben). Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
 3. Unter Project Settings → API → *Exposed schemas* `popstop` hinzufügen. Ohne das erreicht die App das Schema nicht.
 4. In der App `createClient(url, key, { db: { schema: 'popstop' } })` verwenden.
 
@@ -142,11 +144,11 @@ Ohne die Variablen läuft die App wie bisher als lokale Vorschau.
 
 **Fehler „Database error saving new user“ beim Registrieren:** Ein Trigger auf `auth.users` (meist aus Tresenschicht, zum Beispiel `handle_new_user`) schlägt fehl, weil er ein Profil mit Pflichtfeldern anlegen will, die Popstop nicht mitschickt. Popstop schickt bei der Registrierung `app: 'popstop'` in den Metadaten mit (`raw_user_meta_data`). Der Trigger muss dann überspringen, zum Beispiel am Anfang seiner Funktion: `if new.raw_user_meta_data ->> 'app' = 'popstop' then return new; end if;`. Den Trigger findest du mit `select tgname, pg_get_functiondef(tgfoid) from pg_trigger where tgrelid = 'auth.users'::regclass and not tgisinternal;`.
 
-**Datenabgleich (Migration 0008, `src/lib/sync.ts`):** Bei echten Konten werden Plopp-Momente (anlegen, Nachtrag, Details, löschen, zurücknehmen), die „Nein“-Pause, Freunde, Anfragen und Sperren mit der Datenbank abgeglichen. Die App schreibt zuerst lokal und schickt die Änderung der Reihe nach zum Server, danach lädt sie Feed und Freunde neu (`feed()` und `friend_overview()`). Der Ort wird auf dem Gerät aufgelöst, der Server bekommt nur Land, Region, Stadt und den Stadtmittelpunkt, nie die eigene Position. **Noch nur auf dem Gerät:** Likes, Reaktionen, Kommentare, Markierungen, Wunschliste und die Foto-Dateien.
+**Datenabgleich (Migrationen 0008 und 0009, `src/lib/sync.ts`):** Bei echten Konten werden Plopp-Momente (anlegen, Nachtrag, Details, löschen, zurücknehmen), die „Nein“-Pause, Freunde, Anfragen, Sperren, **Likes, Kommentare und Fotos** mit der Datenbank abgeglichen. Die App schreibt zuerst lokal und schickt die Änderung der Reihe nach zum Server, danach lädt sie Feed, Freunde, Likes und Kommentare neu (`feed()`, `friend_overview()`, `social()`). Der Ort wird auf dem Gerät aufgelöst, der Server bekommt nur Land, Region, Stadt und den Stadtmittelpunkt, nie die eigene Position. **Fotos:** Beim Aufnehmen werden sie auf höchstens 1600 px (lange Seite) verkleinert und als JPEG mit Qualität 0,85 gespeichert (meist unter 600 KB, EXIF mit Aufnahmeort entfällt). Sie liegen als Datei im privaten Bucket `popstop-photos` (Ordner: eigene ID, Session, Foto), in der Datenbank steht nur der Pfad. Eigene und Fotos von Freunden werden über zeitlich begrenzte Adressen geladen. Ein ZIP würde bei JPEG nichts sparen, weil das Format schon komprimiert ist.
 
 ## Noch offen
 
-- **Abgleich, zweite Etappe:** Likes, Reaktionen, Kommentare, Markierungen („Freunde markieren“), Wunschliste und Fotos (Upload in den Bucket `popstop-photos`) mit der Datenbank abgleichen. Dazu gehört die Mitteilungsliste in der App.
-- **Mitteilungen testen:** Der Versand-Job (`popstop-send-push`) ist noch nie gelaufen. Mit dem Abgleich der Plopp-Momente und Anfragen lösen die Webhooks jetzt aus.
-- Oberfläche für den Prüfbereich (die Funktionen `admin_reports()` und `resolve_report()` stehen, Admins arbeiten bisher im SQL Editor).
+- **Mitteilungen testen:** Der Versand-Job (`popstop-send-push`) ist noch nie gelaufen. Eine Mitteilungsliste in der App fehlt.
+- **Fotos:** Für schnelle Feeds wären kleine Vorschaubilder (zum Beispiel 400 px) neben dem großen Foto sinnvoll.
+- Oberfläche für den Prüfbereich (die Funktionen `admin_reports()` und `resolve_report()` stehen, Admins arbeiten bisher im SQL Editor). „Beitrag melden“ in der App ist noch nicht mit `report_content()` verbunden.
 - Englische Sprache, Impressum-Angaben, rechtliche Prüfung (ohne Mindestalter: Einwilligung der Eltern bei Kindern unter 16 nach DSGVO klären).

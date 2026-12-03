@@ -25,7 +25,5 @@ export const DETAIL_RATINGS = [
   { key: 'value', label: 'Preis-Leistung' },
 ] as const;
 
-export const REACTIONS = ['lecker', 'neidisch', 'lustig', 'will ich auch'] as const;
-
 export const NOTE_MAX = 280;
 export const PHOTOS_MAX = 3;

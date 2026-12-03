@@ -97,7 +97,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'critic', group: 'Geschmack', name: 'Kritiker', condition: '50 Plopp-Momente mit allen Detailbewertungen', goal: 50, progress: (x) => count(x, hasAllRatings) },
 
   { id: 'midnight', group: 'Momente', name: 'Mitternachtssnack', condition: 'Plopp zwischen 0 und 4 Uhr', goal: 1, progress: (x) => count(x, (s) => new Date(s.at).getHours() < 4) },
-  { id: 'party', group: 'Momente', name: 'Popcorn-Party', condition: 'Plopp-Moment mit 3 markierten Freunden', goal: 1, progress: (x) => count(x, (s) => s.details.friends.length >= 3) },
+  { id: 'party', group: 'Momente', name: 'Popcorn-Party', condition: 'Plopp-Moment mit 3 Freunden dabei', goal: 1, progress: (x) => count(x, (s) => s.details.friends.length >= 3) },
   { id: 'streak', group: 'Momente', name: 'Dranbleiber', condition: '4 Wochen in Folge mindestens 1 Plopp-Moment', goal: 4, progress: longestWeekStreak },
   { id: 'photographer', group: 'Momente', name: 'Fotograf', condition: '10 Plopp-Momente mit Foto', goal: 10, progress: (x) => count(x, (s) => s.details.photos.length > 0) },
   { id: 'streak-long', group: 'Momente', name: 'Dauerläufer', condition: '12 Wochen in Folge mindestens 1 Plopp-Moment', goal: 12, progress: longestWeekStreak },

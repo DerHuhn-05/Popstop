@@ -1,29 +1,23 @@
-// Freunde finden, Anfragen beantworten, Markierungen übernehmen, Einladungslink.
+// Freunde finden, Anfragen beantworten, Einladungslink.
 import { useState } from 'react';
 import {
-  HAS_BACKEND, cancelRequest, findUser, relationOf, requestFriend, respondFriend, respondTag, searchUsers, useStore, userById,
+  HAS_BACKEND, cancelRequest, findUser, relationOf, requestFriend, respondFriend, searchUsers, useStore, userById,
   type Relation,
 } from '../data/store';
 import { DEMO_USERS } from '../data/demo';
-import { lateAllowed, RULES } from '../domain/rules';
 import type { Profile } from '../domain/types';
 import { Avatar, Sheet } from '../components/ui';
 import { Icon } from '../components/Icon';
-import { relTime } from '../lib/format';
 
 const who = (p: Profile) => `${p.firstName} ${p.lastName}`.trim();
 
-/** Anfragen an mich, eigene offene Anfragen und Markierungen. Zeigt nichts, wenn nichts offen ist. */
+/** Anfragen an mich und eigene offene Anfragen. Zeigt nichts, wenn nichts offen ist. */
 export function RequestsSection() {
   const requestsIn = useStore((s) => s.requestsIn);
   const requestsOut = useStore((s) => s.requestsOut);
-  const tags = useStore((s) => s.tags);
-  const friends = useStore((s) => s.friends);
-  const friendSessions = useStore((s) => s.friendSessions);
   const [note, setNote] = useState<string | null>(null);
 
-  const pendingTags = tags.filter((t) => t.status === 'pending' && friends.some((f) => f.id === t.fromId));
-  if (!requestsIn.length && !requestsOut.length && !pendingTags.length && !note) return null;
+  if (!requestsIn.length && !requestsOut.length && !note) return null;
 
   return (
     <section className="stack-3" aria-label="Offene Anfragen">
@@ -60,58 +54,6 @@ export function RequestsSection() {
                     </button>
                     <button className="btn btn-quiet btn-sm" aria-label={`Anfrage von @${u.username} ablehnen`} onClick={() => respondFriend(id, false)}>
                       Ablehnen
-                    </button>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
-
-      {pendingTags.length > 0 && (
-        <>
-          <h2 className="t-title-2">Markiert</h2>
-          <ul className="list card">
-            {pendingTags.map((t) => {
-              const from = userById(t.fromId);
-              const src = friendSessions.find((s) => s.id === t.sessionId);
-              if (!from || !src) return null;
-              const open = lateAllowed(src.at, Date.now());
-              return (
-                <li key={t.sessionId} className="row request-row stacked">
-                  <Avatar name={from.firstName} src={from.avatar} />
-                  <span className="grow">
-                    <span className="t-body block">
-                      @{from.username} hat dich bei {src.place.city} markiert
-                    </span>
-                    <span className="t-footnote muted">
-                      {relTime(src.at)}
-                      {open
-                        ? ' · Übernehmen legt den Plopp-Moment als Nachtrag in deiner Sammlung ab.'
-                        : ` · Abgelaufen: Übernehmen geht nur bis ${RULES.lateMaxH} Stunden danach.`}
-                    </span>
-                  </span>
-                  <span className="request-actions">
-                    {open && (
-                      <button
-                        className="btn btn-primary btn-sm"
-                        aria-label={`Plopp-Moment von @${from.username} in ${src.place.city} übernehmen`}
-                        onClick={() => {
-                          const r = respondTag(t.sessionId, true);
-                          if (r.ok)
-                            setNote(
-                              `Übernommen: ${src.place.city} liegt jetzt als Nachtrag in deiner Sammlung.` +
-                                (r.badges.length ? ` Neues Badge: ${r.badges.map((b) => b.name).join(', ')}.` : ''),
-                            );
-                          else setNote('Das geht nicht mehr: Die Markierung ist abgelaufen.');
-                        }}
-                      >
-                        Übernehmen
-                      </button>
-                    )}
-                    <button className="btn btn-quiet btn-sm" aria-label={`Markierung von @${from.username} ${open ? 'ablehnen' : 'entfernen'}`} onClick={() => respondTag(t.sessionId, false)}>
-                      {open ? 'Nein danke' : 'Entfernen'}
                     </button>
                   </span>
                 </li>

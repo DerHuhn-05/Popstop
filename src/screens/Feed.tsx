@@ -1,17 +1,15 @@
 import { useMemo, useState } from 'react';
-import { type Comment, addComment, blockUser, deleteComment, removeFriend, setReaction, toggleLike, useStore } from '../data/store';
-import { REACTIONS } from '../domain/options';
+import { type Comment, addComment, blockUser, deleteComment, removeFriend, toggleLike, useStore, userById } from '../data/store';
 import type { Profile } from '../domain/types';
 import { cities, statsOf } from '../domain/stats';
 import { MapView } from '../components/map/MapView';
-import { Header, Empty, Chip, Sheet } from '../components/ui';
+import { Header, Empty, Sheet } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { SessionCard } from './SessionCard';
 import { FriendSearch, RequestsSection } from './FriendRequests';
 
 const PAGE = 30;
 const NONE: string[] = [];
-const NO_REACTIONS: Record<string, string> = {};
 const NO_COMMENTS: Comment[] = [];
 
 export function Feed() {
@@ -85,14 +83,12 @@ function FeedItem({ sessionId, author }: { sessionId: string; author?: Profile }
   const s = useStore((st) => st.friendSessions.find((x) => x.id === sessionId));
   const me = useStore((st) => st.account?.id ?? 'me');
   const likes = useStore((st) => st.likes[sessionId]) ?? NONE;
-  const reactions = useStore((st) => st.reactions[sessionId]) ?? NO_REACTIONS;
   const comments = useStore((st) => st.comments[sessionId]) ?? NO_COMMENTS;
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [reported, setReported] = useState(false);
   if (!s || !author) return null;
   const liked = likes.includes(me);
-  const mine = reactions[me];
 
   return (
     <SessionCard session={s} author={author}>
@@ -108,19 +104,12 @@ function FeedItem({ sessionId, author }: { sessionId: string; author?: Profile }
           <span className="sr-only">Kommentare</span>
         </button>
       </div>
-      <div className="chips chips-sm">
-        {REACTIONS.map((r) => (
-          <Chip key={r} selected={mine === r} onClick={() => setReaction(s.id, r)}>
-            {r}
-          </Chip>
-        ))}
-      </div>
       {open && (
         <div className="comments stack-3">
           {comments.map((c) => (
             <div key={c.id} className="comment">
               <span className="t-subhead">
-                <strong>{c.userId === me ? 'Du' : '@' + author.username}</strong> {c.text}
+                <strong>{c.userId === me ? 'Du' : '@' + (userById(c.userId)?.username ?? 'unbekannt')}</strong> {c.text}
               </span>
               {c.userId === me && (
                 <button className="link" onClick={() => deleteComment(s.id, c.id)}>

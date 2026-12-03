@@ -3,6 +3,7 @@ import { PRIVATE_PLACE_TYPES } from '../domain/options';
 import { relTime, fmtMoney } from '../lib/format';
 import { KernelRating } from '../components/ui';
 import { Icon } from '../components/Icon';
+import { PhotoImg } from '../components/PhotoImg';
 import type { ReactNode } from 'react';
 
 export function SessionCard({ session: s, author, children, onClick }: { session: Session; author?: Profile; children?: ReactNode; onClick?: () => void }) {
@@ -48,14 +49,13 @@ export function SessionCard({ session: s, author, children, onClick }: { session
       {d.photos.length > 0 && (
         <div className="photo-strip">
           {d.photos.map((p) => (
-            <img key={p.id} src={p.dataUrl} alt={p.alt ?? 'Foto zur Session'} />
+            <PhotoImg key={p.id} photo={p} alt={p.alt ?? 'Foto zum Plopp-Moment'} />
           ))}
         </div>
       )}
       {d.friends.length > 0 && (
         <p className="t-footnote muted">
-          {author ? 'mit' : 'Markiert:'} {d.friends.map((f) => '@' + f).join(', ')}
-          {!author && ' (wartet auf Bestätigung)'}
+          mit {d.friends.map((f) => '@' + f).join(', ')}
         </p>
       )}
       {children}

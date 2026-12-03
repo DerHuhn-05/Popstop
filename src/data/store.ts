@@ -26,8 +26,6 @@ export type Comment = { id: string; userId: string; text: string; at: number };
 
 /** „friends“, „pending_out“ (ich habe angefragt), „pending_in“ (er/sie hat mich angefragt) oder „none“. */
 export type Relation = 'none' | 'pending_out' | 'pending_in' | 'friends';
-/** Ein Freund hat mich in seiner Session markiert (gemeinsame Session). */
-export type Tag = { sessionId: string; fromId: string; status: 'pending' | 'accepted' | 'declined' };
 
 /** Wird true, sobald die App an Supabase hängt. Bis dahin gibt es nur Beispielnutzer. */
 export const HAS_BACKEND = false;
@@ -45,13 +43,10 @@ export type State = {
   friends: Profile[];
   friendSessions: Session[];
   likes: Record<string, string[]>; // sessionId -> userIds
-  reactions: Record<string, Record<string, string>>; // sessionId -> userId -> reaction
   comments: Record<string, Comment[]>;
-  wishlist: { key: string; label: string }[];
   blocked: string[];
   requestsIn: string[]; // Nutzer-IDs, die mich angefragt haben
   requestsOut: string[]; // Nutzer-IDs, die ich angefragt habe
-  tags: Tag[];
   /** Bekannte Nutzer bei echten Konten: Freunde, Anfragende, Suchtreffer (Namen für Anzeige und Suche). */
   people: Profile[];
 };
@@ -73,13 +68,10 @@ const defaults = (): State => ({
   friends: [],
   friendSessions: [],
   likes: {},
-  reactions: {},
   comments: {},
-  wishlist: [],
   blocked: [],
   requestsIn: [],
   requestsOut: [],
-  tags: [],
   people: [],
 });
 
@@ -116,15 +108,19 @@ function remote(run: (m: typeof import('../lib/sync')) => void) {
   import('../lib/sync').then(run);
 }
 
-export type RemoteData = { sessions: Session[]; friendSessions: Session[]; friends: Profile[]; incoming: Profile[]; outgoing: Profile[]; blocked: Profile[] };
+export type RemoteData = {
+  sessions: Session[]; friendSessions: Session[]; friends: Profile[]; incoming: Profile[]; outgoing: Profile[]; blocked: Profile[];
+  likes: Record<string, string[]>; comments: Record<string, Comment[]>; commenters: Profile[];
+};
 
 const mergePeople = (...lists: Profile[][]): Profile[] => [...new Map(lists.flat().map((p) => [p.id, p])).values()];
 
 /** Stand vom Server übernehmen. Foto-Dateien bleiben vom Gerät (sie liegen noch nicht auf dem Server). */
 export function applyRemote(r: RemoteData) {
   if (!state.cloud) return;
-  const photos = new Map(state.sessions.map((s) => [s.id, s.details.photos]));
-  const sessions = r.sessions.map((s) => ({ ...s, details: { ...s.details, photos: photos.get(s.id) ?? [] } }));
+  // Fotos, die auf dem Gerät noch als Datei vorliegen, bleiben so lange sichtbar (schnell, ohne neuen Abruf).
+  const local = new Map(state.sessions.flatMap((s) => s.details.photos.map((p) => [p.id, p.dataUrl] as const)));
+  const sessions = r.sessions.map((s) => ({ ...s, details: { ...s.details, photos: s.details.photos.map((p) => ({ ...p, dataUrl: local.get(p.id) })) } }));
   set({
     ...state,
     sessions,
@@ -133,7 +129,19 @@ export function applyRemote(r: RemoteData) {
     requestsIn: r.incoming.map((p) => p.id),
     requestsOut: r.outgoing.map((p) => p.id),
     blocked: r.blocked.map((p) => p.id),
-    people: mergePeople(r.friends, r.incoming, r.outgoing, r.blocked, state.people),
+    likes: r.likes,
+    comments: r.comments,
+    people: mergePeople(r.friends, r.incoming, r.outgoing, r.blocked, r.commenters, state.people),
+  });
+}
+
+/** Nach dem Hochladen: Pfad der Datei an den lokalen Fotos merken. */
+export function setPhotoPaths(sessionId: string, paths: Record<string, string>) {
+  set({
+    ...state,
+    sessions: state.sessions.map((s) =>
+      s.id === sessionId ? { ...s, details: { ...s.details, photos: s.details.photos.map((p) => (paths[p.id] ? { ...p, path: paths[p.id] } : p)) } } : s,
+    ),
   });
 }
 
@@ -159,14 +167,13 @@ export function useStore<T>(select: (s: State) => T): T {
 
 // ---------- Konto ----------
 
-/** Beispieldaten für die Vorschau: drei Freunde, eine offene Anfrage von Mia, eine Markierung von Ana. */
-function seedSocial(now: number): Pick<State, 'friends' | 'friendSessions' | 'requestsIn' | 'requestsOut' | 'tags'> {
+/** Beispieldaten für die Vorschau: drei Freunde und eine offene Anfrage von Mia. */
+function seedSocial(now: number): Pick<State, 'friends' | 'friendSessions' | 'requestsIn' | 'requestsOut'> {
   return {
     friends: DEMO_FRIENDS,
     friendSessions: demoFriendSessions(now),
     requestsIn: ['u-mia'],
     requestsOut: [],
-    tags: [{ sessionId: 'd1', fromId: 'f-ana', status: 'pending' }],
   };
 }
 
@@ -240,8 +247,8 @@ export function deleteAccount() {
 }
 
 export function exportData(): string {
-  const { account, sessions, wishlist, settings } = state;
-  return JSON.stringify({ exportedAt: new Date().toISOString(), app: 'Popstop', account, sessions, wishlist, settings }, null, 2);
+  const { account, sessions, settings } = state;
+  return JSON.stringify({ exportedAt: new Date().toISOString(), app: 'Popstop', account, sessions, settings }, null, 2);
 }
 
 // ---------- Check-in ----------
@@ -281,7 +288,9 @@ export function updateDetails(id: string, details: SessionDetails): BadgeDef[] {
   const before = state.sessions;
   const after = before.map((s) => (s.id === id ? { ...s, details } : s));
   set({ ...state, sessions: after });
-  remote((m) => m.pushDetails(id, details));
+  const keep = new Set(details.photos.map((p) => p.id));
+  const removed = (before.find((x) => x.id === id)?.details.photos ?? []).filter((p) => p.path && !keep.has(p.id)).map((p) => p.path!);
+  remote((m) => m.pushDetails(id, details, removed));
   return newlyEarned(before, after);
 }
 
@@ -289,13 +298,14 @@ export function undoCheckIn(id: string): boolean {
   const s = state.sessions.find((x) => x.id === id);
   if (!s || !canUndo(s, Date.now())) return false;
   set({ ...state, sessions: state.sessions.filter((x) => x.id !== id) });
-  remote((m) => m.pushUndo(id));
+  remote((m) => m.pushUndo(id, s.details.photos.flatMap((p) => (p.path ? [p.path] : []))));
   return true;
 }
 
 export function deleteSession(id: string) {
+  const paths = (state.sessions.find((x) => x.id === id)?.details.photos ?? []).flatMap((p) => (p.path ? [p.path] : []));
   set({ ...state, sessions: state.sessions.filter((x) => x.id !== id) });
-  remote((m) => m.pushDelete(id));
+  remote((m) => m.pushDelete(id, paths));
 }
 
 export function sayNo() {
@@ -310,34 +320,28 @@ export function toggleLike(sessionId: string) {
   const cur = state.likes[sessionId] ?? [];
   const next = cur.includes(me) ? cur.filter((x) => x !== me) : [...cur, me];
   set({ ...state, likes: { ...state.likes, [sessionId]: next } });
-}
-
-export function setReaction(sessionId: string, reaction: string | null) {
-  const me = state.account?.id ?? 'me';
-  const cur = { ...(state.reactions[sessionId] ?? {}) };
-  if (reaction === null || cur[me] === reaction) delete cur[me];
-  else cur[me] = reaction;
-  set({ ...state, reactions: { ...state.reactions, [sessionId]: cur } });
+  remote((m) => (cur.includes(me) ? m.pushUnlike(sessionId) : m.pushLike(sessionId)));
 }
 
 export function addComment(sessionId: string, text: string) {
   const me = state.account?.id ?? 'me';
-  const c: Comment = { id: uid(), userId: me, text: text.slice(0, 500), at: Date.now() };
+  const c: Comment = { id: state.cloud ? crypto.randomUUID() : uid(), userId: me, text: text.slice(0, 500), at: Date.now() };
   set({ ...state, comments: { ...state.comments, [sessionId]: [...(state.comments[sessionId] ?? []), c] } });
+  remote((m) => m.pushComment(sessionId, c));
 }
 
 export function deleteComment(sessionId: string, commentId: string) {
   set({ ...state, comments: { ...state.comments, [sessionId]: (state.comments[sessionId] ?? []).filter((c) => c.id !== commentId) } });
+  remote((m) => m.pushDeleteComment(commentId));
 }
 
-/** Freundschaft beenden, ohne Benachrichtigung. Offene Markierungen dieses Freundes verfallen. */
+/** Freundschaft beenden, ohne Benachrichtigung. */
 export function removeFriend(id: string) {
   remote((m) => m.pushEndFriendship(id));
   set({
     ...state,
     friends: state.friends.filter((f) => f.id !== id),
     friendSessions: state.friendSessions.filter((s) => s.userId !== id),
-    tags: state.tags.filter((t) => !(t.fromId === id && t.status === 'pending')),
   });
 }
 
@@ -347,7 +351,6 @@ export function blockUser(id: string) {
     ...state,
     friends: state.friends.filter((f) => f.id !== id),
     friendSessions: state.friendSessions.filter((s) => s.userId !== id),
-    tags: state.tags.filter((t) => !(t.fromId === id && t.status === 'pending')),
   });
   set({
     ...state,
@@ -357,7 +360,7 @@ export function blockUser(id: string) {
   });
 }
 
-// ---------- Freunde finden, Anfragen, gemeinsame Session ----------
+// ---------- Freunde finden und Anfragen ----------
 
 const MAX_PENDING_REQUESTS = 50;
 const normalizeName = (v: string) => v.trim().replace(/^@/, '').toLowerCase();
@@ -444,42 +447,12 @@ export function cancelRequest(id: string) {
   set({ ...state, requestsOut: state.requestsOut.filter((x) => x !== id) });
 }
 
-export type TagResult = { ok: true; session?: Session; badges: BadgeDef[] } | { ok: false; reason: 'none' | 'expired' };
-
-/**
- * Markierung annehmen: legt die Session als Nachtrag an (Ort und Zeit des Originals, ohne GPS, ohne Badge-Wertung
- * für neue Länder, löst keine Sperre aus). Nur bis 24 Std. nach dem Popcorn. Ablehnen: nichts wird angelegt.
- */
-export function respondTag(sessionId: string, accept: boolean): TagResult {
-  const tag = state.tags.find((t) => t.sessionId === sessionId && t.status === 'pending');
-  if (!tag) return { ok: false, reason: 'none' };
-  const mark = (status: Tag['status']) => state.tags.map((t) => (t === tag ? { ...t, status } : t));
-  if (!accept) {
-    set({ ...state, tags: mark('declined') });
-    return { ok: true, badges: [] };
-  }
-  const src = state.friendSessions.find((s) => s.id === sessionId);
-  if (!src || !state.friends.some((f) => f.id === tag.fromId)) return { ok: false, reason: 'none' };
-  const now = Date.now();
-  if (!lateAllowed(src.at, now)) return { ok: false, reason: 'expired' };
-  const copy: Session = { id: uid(), userId: state.account?.id ?? 'me', at: src.at, createdAt: now, late: true, place: src.place, details: emptyDetails() };
-  const before = state.sessions;
-  const after = [copy, ...before];
-  set({ ...state, sessions: after, tags: mark('accepted') });
-  return { ok: true, session: copy, badges: newlyEarned(before, after) };
-}
-
 export function unblockUser(id: string) {
   remote((m) => m.pushUnblock(id));
   set({ ...state, blocked: state.blocked.filter((x) => x !== id) });
 }
 
-// ---------- Merkliste & Einstellungen ----------
-
-export function toggleWish(key: string, label: string) {
-  const has = state.wishlist.some((w) => w.key === key);
-  set({ ...state, wishlist: has ? state.wishlist.filter((w) => w.key !== key) : [...state.wishlist, { key, label }] });
-}
+// ---------- Einstellungen ----------
 
 export function setTheme(theme: Theme) {
   set({ ...state, settings: { ...state.settings, theme } });

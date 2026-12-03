@@ -3,6 +3,7 @@ import type { Profile, Session } from '../domain/types';
 import { relTime } from '../lib/format';
 import { toggleLike, useStore } from '../data/store';
 import { Avatar, KernelRating } from '../components/ui';
+import { PhotoImg } from '../components/PhotoImg';
 import { Icon, Mark } from '../components/Icon';
 
 const GRADIENTS = [
@@ -43,7 +44,7 @@ export function PostCard({ session: s, author, mine }: { session: Session; autho
         {typeof d.rating === 'number' && <KernelRating label="Note" value={d.rating} size={16} />}
       </header>
       {photo ? (
-        <img className="post-photo" src={photo.dataUrl} alt={photo.alt ?? `Foto: ${title}`} />
+        <PhotoImg photo={photo} className="post-photo" alt={photo.alt ?? `Foto: ${title}`} />
       ) : (
         <div className="post-photo is-placeholder" role="img" aria-label={`Foto: ${title}`} style={{ background: pick(s.id) }}>
           <Mark size={120} color="var(--kernel)" />

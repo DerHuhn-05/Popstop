@@ -71,7 +71,7 @@ export function Legal({ page }: { page: LegalPage }) {
           </tr>
           <tr>
             <td>Push-Mitteilungen</td>
-            <td>Anfragen, Freunde, Markierungen, Sprüche</td>
+            <td>Anfragen, Freunde, Likes, Kommentare</td>
             <td>Einwilligung, jederzeit widerrufbar</td>
             <td>bis zum Widerruf</td>
           </tr>
@@ -85,7 +85,7 @@ export function Legal({ page }: { page: LegalPage }) {
       </table>
       <p className="t-body">
         Ortsauflösung: Die Position geht an Photon (komoot) und wird dort mit Ländergrenzen und Städten verglichen; dabei werden IP-Adresse und Position
-        übertragen. Markierte Freunde erscheinen erst nach eigener Bestätigung. Weitere Empfänger: Supabase (Frankfurt), GitHub Pages, Push-Dienste von Apple,
+        übertragen. Weitere Empfänger: Supabase (Frankfurt), GitHub Pages, Push-Dienste von Apple,
         Google und Mozilla. Kartendaten © OpenStreetMap-Mitwirkende.
       </p>
       <p className="t-body">

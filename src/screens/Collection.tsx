@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { deleteSession, toggleWish, updateDetails, useStore } from '../data/store';
+import { deleteSession, updateDetails, useStore } from '../data/store';
 import { cities, countries, statsOf } from '../domain/stats';
 import { CONTINENTS, CONTINENT_TOTAL, COUNTRY_TOTAL, currencyOf, type ContinentCode } from '../domain/geo';
 import { PLACE_TYPES } from '../domain/options';
 import type { Session, SessionDetails } from '../domain/types';
-import { Chip, Empty, Header, Sheet } from '../components/ui';
+import { Empty, Header, Sheet } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { SessionCard } from './SessionCard';
 import { DetailsForm } from './DetailsForm';
@@ -122,10 +122,8 @@ function Countries() {
 function Cities() {
   const sessions = useStore((s) => s.sessions);
   const friendSessions = useStore((s) => s.friendSessions);
-  const wishlist = useStore((s) => s.wishlist);
   const list = useMemo(() => cities(sessions), [sessions]);
   const friendsHere = (key: string) => new Set(friendSessions.filter((s) => `${s.place.countryCode}|${s.place.region}|${s.place.city}` === key).map((s) => s.userId)).size;
-  const friendOnly = useMemo(() => cities(friendSessions).filter((c) => !list.some((x) => x.key === c.key)), [friendSessions, list]);
 
   return (
     <div className="stack-6">
@@ -152,38 +150,6 @@ function Cities() {
         </ul>
       )}
 
-      <section className="stack-3">
-        <h2 className="t-title-2">Will ich hin</h2>
-        <p className="t-subhead muted">Hier will ich mal Popcorn essen.</p>
-        {wishlist.length > 0 && (
-          <ul className="list card">
-            {wishlist.map((w) => (
-              <li key={w.key} className="row">
-                <Icon name="pin" />
-                <span className="grow t-body">{w.label}</span>
-                <button className="link" onClick={() => toggleWish(w.key, w.label)}>
-                  Entfernen
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {friendOnly.length > 0 && (
-          <>
-            <p className="t-footnote muted">Wo deine Freunde schon waren:</p>
-            <div className="chips">
-              {friendOnly.map((c) => {
-                const on = wishlist.some((w) => w.key === c.key);
-                return (
-                  <Chip key={c.key} selected={on} onClick={() => toggleWish(c.key, `${c.city}, ${c.country}`)}>
-                    {c.city}
-                  </Chip>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </section>
     </div>
   );
 }

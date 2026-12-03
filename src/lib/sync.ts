@@ -1,17 +1,18 @@
 // Datenabgleich mit Supabase (nur bei echten Konten, state.cloud). Die App schreibt zuerst lokal (damit nichts wartet),
 // schickt dieselbe Änderung der Reihe nach zum Server und lädt danach Feed und Freunde neu. Fehler kommen als Meldung.
 //   Abgeglichen:  Plopp-Momente (anlegen, Nachtrag, Details, löschen, zurücknehmen), „Nein“-Pause, Freunde, Anfragen, Sperren.
-//   Noch lokal:   Likes, Reaktionen, Kommentare, Markierungen, Wunschliste, Fotos (die Foto-Dateien bleiben auf dem Gerät).
+//                 Likes, Kommentare und Fotos (Dateien im Bucket popstop-photos, als JPEG höchstens 1600 px).
 import type { Profile, Session, SessionDetails } from '../domain/types';
 import { emptyDetails } from '../domain/types';
 import { continentOf } from '../domain/geo';
-import { applyRemote, addPeople, getState } from '../data/store';
+import { applyRemote, addPeople, getState, setPhotoPaths, type Comment } from '../data/store';
 import { getClient, type PopstopClient } from './supabase';
 
 type FeedRow = {
   id: string; user_id: string; at: string; created_at: string; late: boolean; country_code: string; country: string;
   region: string; city: string; accuracy_m: number | null; details: Partial<SessionDetails> | null; lat: number | null; lon: number | null;
 };
+type CommentRow = { id: string; session_id: string; user_id: string; username: string; body: string; created_at: string };
 type Person = { id: string; username: string; first_name?: string; last_name?: string; city?: string; avatar_path?: string | null };
 type Overview = { friends: Person[]; incoming: Person[]; outgoing: Person[]; blocked: Person[] };
 
@@ -31,7 +32,7 @@ export const toSession = (r: FeedRow): Session => ({
   late: r.late,
   place: { countryCode: r.country_code, country: r.country, region: r.region, city: r.city, lat: r.lat ?? undefined, lon: r.lon ?? undefined },
   accuracy: r.accuracy_m ?? undefined,
-  details: { ...emptyDetails(), ...(r.details ?? {}), photos: [] }, // Fotos bleiben vorerst auf dem Gerät
+  details: { ...emptyDetails(), ...(r.details ?? {}) }, // photos: [{ id, path, alt }] vom Server
 });
 
 const MESSAGES: Record<string, string> = {
@@ -85,14 +86,23 @@ export async function refresh(): Promise<void> {
   if (!st.cloud || !st.account || pending > 0) return;
   try {
     const c = await getClient();
-    const [feed, ov] = await Promise.all([c.rpc('feed'), c.rpc('friend_overview')]);
+    const [feed, ov, soc] = await Promise.all([c.rpc('feed'), c.rpc('friend_overview'), c.rpc('social')]);
     if (feed.error) throw feed.error;
     if (ov.error) throw ov.error;
+    if (soc.error) throw soc.error;
     const o = ov.data as Overview | null;
     if (!o || pending > 0) return;
     const me = st.account.id;
     const rows = (feed.data ?? []) as FeedRow[];
+    const sc = (soc.data ?? { likes: [], comments: [] }) as { likes: { session_id: string; user_id: string }[]; comments: CommentRow[] };
+    const likes: Record<string, string[]> = {};
+    for (const l of sc.likes) (likes[l.session_id] ??= []).push(l.user_id);
+    const comments: Record<string, Comment[]> = {};
+    for (const x of sc.comments) (comments[x.session_id] ??= []).push({ id: x.id, userId: x.user_id, text: x.body, at: Date.parse(x.created_at) });
     applyRemote({
+      likes,
+      comments,
+      commenters: sc.comments.map((x) => toProfile({ id: x.user_id, username: x.username })),
       sessions: rows.filter((r) => r.user_id === me).map(toSession),
       friendSessions: rows.filter((r) => r.user_id !== me).map(toSession),
       friends: o.friends.map(toProfile),
@@ -121,19 +131,88 @@ export function pushCheckIn(s: Session) {
   });
 }
 
-/** Details ohne Foto-Dateien (die liegen noch auf dem Gerät). */
-export function pushDetails(id: string, details: SessionDetails) {
-  const { photos: _photos, ...rest } = details;
-  void _photos;
-  enqueue((c) => c.from('sessions').update({ details: rest }).eq('id', id));
+const BUCKET = 'popstop-photos';
+
+/**
+ * Details speichern. Neue Fotos gehen zuerst in den Bucket (Ordner = eigene ID, dann Session, dann Foto),
+ * in der Datenbank steht nur der Pfad. Entfernte Fotos werden auch als Datei gelöscht.
+ */
+export function pushDetails(id: string, details: SessionDetails, removedPaths: string[] = []) {
+  enqueue(async (c) => {
+    const me = getState().account?.id;
+    if (!me) return;
+    const photos: { id: string; path: string; alt?: string }[] = [];
+    const uploaded: Record<string, string> = {};
+    for (const p of details.photos) {
+      if (p.path) {
+        photos.push({ id: p.id, path: p.path, alt: p.alt });
+        continue;
+      }
+      if (!p.dataUrl) continue;
+      const blob = await (await fetch(p.dataUrl)).blob();
+      const path = `${me}/${id}/${p.id}.jpg`;
+      const up = await c.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+      if (up.error) throw up.error;
+      photos.push({ id: p.id, path, alt: p.alt });
+      uploaded[p.id] = path;
+    }
+    const { photos: _local, ...rest } = details;
+    void _local;
+    const res = await c.from('sessions').update({ details: { ...rest, photos } }).eq('id', id);
+    if (res.error) throw res.error;
+    if (Object.keys(uploaded).length) setPhotoPaths(id, uploaded);
+    if (removedPaths.length) await c.storage.from(BUCKET).remove(removedPaths);
+    return res;
+  });
 }
 
-export function pushUndo(id: string) {
-  enqueue((c) => c.rpc('undo_check_in', { session_id: id }));
+const urls = new Map<string, { url: string; until: number }>();
+/** Zeitlich begrenzte Adresse für ein gespeichertes Foto (eigene und die von Freunden). */
+export async function photoUrl(path: string): Promise<string | undefined> {
+  const hit = urls.get(path);
+  if (hit && hit.until > Date.now()) return hit.url;
+  try {
+    const c = await getClient();
+    const { data, error } = await c.storage.from(BUCKET).createSignedUrl(path, 3600);
+    if (error || !data) return undefined;
+    urls.set(path, { url: data.signedUrl, until: Date.now() + 50 * 60_000 });
+    return data.signedUrl;
+  } catch {
+    return undefined;
+  }
 }
 
-export function pushDelete(id: string) {
-  enqueue((c) => c.from('sessions').delete().eq('id', id));
+export function pushUndo(id: string, paths: string[] = []) {
+  enqueue(async (c) => {
+    const r = await c.rpc('undo_check_in', { session_id: id });
+    if (!r.error && paths.length) await c.storage.from(BUCKET).remove(paths);
+    return r;
+  });
+}
+
+export function pushDelete(id: string, paths: string[] = []) {
+  enqueue(async (c) => {
+    const r = await c.from('sessions').delete().eq('id', id);
+    if (!r.error && paths.length) await c.storage.from(BUCKET).remove(paths);
+    return r;
+  });
+}
+
+// ---------- Likes und Kommentare ----------
+
+export function pushLike(sessionId: string) {
+  const me = getState().account?.id;
+  enqueue((c) => c.from('likes').upsert({ session_id: sessionId, user_id: me }, { onConflict: 'session_id,user_id', ignoreDuplicates: true }));
+}
+export function pushUnlike(sessionId: string) {
+  const me = getState().account?.id;
+  enqueue((c) => c.from('likes').delete().eq('session_id', sessionId).eq('user_id', me));
+}
+export function pushComment(sessionId: string, c: Comment) {
+  enqueue((cl) => cl.from('comments').insert({ id: c.id, session_id: sessionId, user_id: c.userId, body: c.text }));
+}
+export function pushDeleteComment(id: string) {
+  enqueue((c) => c.from('comments').delete().eq('id', id));
 }
 
 export function pushSayNo() {
