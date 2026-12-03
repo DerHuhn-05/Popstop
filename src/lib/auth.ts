@@ -1,7 +1,7 @@
 // Anmeldung, Registrierung und Profil gegen Supabase. Jede Funktion liefert { ok: true, … } oder
 // { ok: false, code, message } mit deutscher Meldung, wirft nie.
 import type { Profile } from '../domain/types';
-import { appUrl, getClient } from './supabase';
+import { appUrl, getClient, type PopstopClient } from './supabase';
 
 export type AuthCode =
   | 'exists' | 'invalid_credentials' | 'not_confirmed' | 'bad_code' | 'rate_limit' | 'weak_password'
@@ -368,5 +368,38 @@ export function saveNotificationPrefs(userId: string, p: { friendRequest: boolea
       { onConflict: 'user_id' },
     );
     return error ? mapError(error) : { ok: true };
+  });
+}
+
+// ---------- Konto löschen: Dateien ----------
+
+/** Alle Dateien unter einem Ordner löschen (auch in Unterordnern). SQL löscht keine Dateien, das muss die App tun. */
+async function removeFolder(c: PopstopClient, bucket: string, prefix: string): Promise<void> {
+  let last = '';
+  for (let page = 0; page < 20; page++) {
+    const { data, error } = await c.storage.from(bucket).list(prefix, { limit: 1000 });
+    if (error) throw error;
+    if (!data?.length) return;
+    const files: string[] = [];
+    for (const item of data) {
+      if (item.id === null) await removeFolder(c, bucket, `${prefix}/${item.name}`); // Unterordner (eine Session)
+      else files.push(`${prefix}/${item.name}`);
+    }
+    if (!files.length) return;
+    // Dieselben Dateien noch da, obwohl sie gelöscht sein sollten: abbrechen, damit nichts halb gelöscht wird.
+    if (files.join('|') === last) throw new Error('Dateien ließen sich nicht entfernen');
+    last = files.join('|');
+    const r = await c.storage.from(bucket).remove(files);
+    if (r.error) throw r.error;
+  }
+}
+
+/** Fotos und Profilbild dieses Kontos aus dem Speicher entfernen. Danach erst die Daten löschen (deleteMyData). */
+export function deleteMyFiles(userId: string): Promise<Result> {
+  return guarded(async () => {
+    const c = await getClient();
+    await removeFolder(c, 'popstop-photos', userId);
+    await removeFolder(c, 'popstop-avatars', userId);
+    return { ok: true };
   });
 }

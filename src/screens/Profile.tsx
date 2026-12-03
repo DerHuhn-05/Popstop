@@ -6,7 +6,7 @@ import {
 import { ratingCounts, statsOf } from '../domain/stats';
 import { PostCard } from './PostCard';
 import { enablePush, pushState, type PushState } from '../lib/push';
-import { deleteMyData, saveNotificationPrefs, savePushSubscription, signOut } from '../lib/auth';
+import { deleteMyData, deleteMyFiles, saveNotificationPrefs, savePushSubscription, signOut } from '../lib/auth';
 import { Avatar, Empty, Header, Sheet, Toggle } from '../components/ui';
 import { squareAvatar } from '../lib/image';
 import { Icon } from '../components/Icon';
@@ -63,7 +63,11 @@ function SettingsScreen({ onBack }: { onBack: () => void }) {
   };
   const doDelete = async () => {
     if (!confirm('Konto löschen? Alle Plopp-Momente, Fotos und Badges werden sofort gelöscht.')) return;
-    if (getState().cloud) {
+    const st = getState();
+    if (st.cloud && st.account) {
+      // Erst die Dateien (Fotos, Profilbild), dann die Daten. Klappt etwas nicht, bleibt alles stehen und man kann es noch mal versuchen.
+      const files = await deleteMyFiles(st.account.id);
+      if (!files.ok) return alert(`Die Fotos konnten nicht gelöscht werden, deshalb wurde nichts gelöscht. ${files.message}`);
       const r = await deleteMyData();
       if (!r.ok) return alert(r.message);
       await signOut();

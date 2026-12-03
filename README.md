@@ -126,7 +126,7 @@ Popstop legt alles ins eigene Schema `popstop` und ändert nichts in `public`, w
 - Tresenschicht ist ab 18, Popstop hat kein Mindestalter. Prüft Tresenschicht nur die Anmeldung und nicht ein eigenes Profil, könnte sich ein jüngerer Popstop-Nutzer dort anmelden. Das vor dem Start in Tresenschicht prüfen.
 - Hat Tresenschicht einen Trigger auf `auth.users`, legt eine Popstop-Registrierung dort ein Profil an. Prüfen mit `select tgname from pg_trigger where tgrelid = 'auth.users'::regclass and not tgisinternal;`.
 - Einstellungen unter Authentication (E-Mail-Vorlagen, Weiterleitungs-URLs, Passwortregeln, Bestätigungspflicht) gelten für das ganze Projekt.
-- „Konto löschen“ in Popstop (`popstop.delete_my_data()`) entfernt nur die Popstop-Daten, nicht das Anmeldekonto.
+- „Konto löschen“ in Popstop entfernt zuerst alle Foto- und Profilbild-Dateien des Kontos aus dem Speicher (`deleteMyFiles`), dann die Popstop-Daten (`popstop.delete_my_data()`), nicht das Anmeldekonto. Schlägt das Löschen der Dateien fehl, bleibt alles stehen.
 
 ## Anmeldung mit Supabase
 
