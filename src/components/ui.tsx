@@ -98,7 +98,7 @@ export function Sheet({ open, onClose, title, children, dismissable = true }: { 
   );
 }
 
-export function Toast({ children, onDone, ms = 2500 }: { children: ReactNode; onDone: () => void; ms?: number }) {
+export function Toast({ children, onDone, ms = 6000 }: { children: ReactNode; onDone: () => void; ms?: number }) {
   useEffect(() => {
     const t = setTimeout(onDone, ms);
     return () => clearTimeout(t);

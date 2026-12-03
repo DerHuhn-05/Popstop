@@ -46,9 +46,14 @@ const MESSAGES: Record<string, string> = {
 };
 
 function report(e: unknown) {
-  const err = e as { message?: string } | null;
+  const err = e as { message?: string; code?: string; details?: string } | null;
   const key = String(err?.message ?? '');
-  const text = MESSAGES[key] ?? (/failed to fetch|load failed|network/i.test(key) ? 'Keine Verbindung zum Server.' : 'Das Speichern auf dem Server hat nicht geklappt.');
+  const detail = [err?.code, key].filter(Boolean).join(': ').slice(0, 140);
+  const text =
+    MESSAGES[key] ??
+    (/failed to fetch|load failed|network/i.test(key)
+      ? 'Keine Verbindung zum Server.'
+      : `Das Speichern auf dem Server hat nicht geklappt${detail ? ` (${detail})` : ''}.`);
   console.error('[popstop sync]', e);
   window.dispatchEvent(new CustomEvent('popstop:sync-error', { detail: text }));
 }
