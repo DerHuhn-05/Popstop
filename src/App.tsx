@@ -18,6 +18,7 @@ import { AUTH_CONFIGURED } from './lib/supabase';
 import { SignupWizard } from './screens/signup/SignupWizard';
 import { signOut } from './lib/auth';
 import { Mark } from './components/Icon';
+import { PushAsk, shouldAskPush } from './components/PushAsk';
 
 type Tab = 'start' | 'collection' | 'friends' | 'badges' | 'profile';
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -47,6 +48,8 @@ export function App() {
   const [flow, setFlow] = useState<FlowMode | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [invite, setInvite] = useState<string | null>(() => captureInvite());
+  const sessionCount = useStore((s) => s.sessions.length);
+  const [pushAsk, setPushAsk] = useState(false);
   const openAsks = useStore((s) => s.requestsIn.length);
   const editing = useRef(false);
   const setEditing = useCallback((v: boolean) => {
@@ -100,6 +103,14 @@ export function App() {
       window.removeEventListener('popstop:sync-error', onError);
     };
   }, [cloud, account?.id]);
+
+  // Nach dem ersten Plopp einmal nach Mitteilungen fragen (nur wenn der Browser es kann und der Server dafür eingerichtet ist).
+  useEffect(() => {
+    if (cloud && account && onboarded && !flow && shouldAskPush(sessionCount)) {
+      const t = setTimeout(() => setPushAsk(true), 1500);
+      return () => clearTimeout(t);
+    }
+  }, [cloud, account, onboarded, flow, sessionCount]);
 
   const closeToast = useCallback(() => setToast(null), []);
 
@@ -166,6 +177,7 @@ export function App() {
         />
       )}
       {flow && <CheckInFlow mode={flow} onClose={() => setFlow(null)} onEditingChange={setEditing} onToast={setToast} />}
+      {pushAsk && <PushAsk onClose={() => setPushAsk(false)} />}
       {toast && <Toast onDone={closeToast}>{toast}</Toast>}
     </div>
   );

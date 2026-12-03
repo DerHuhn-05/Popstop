@@ -5,7 +5,8 @@
 import type { Profile, Session, SessionDetails } from '../domain/types';
 import { emptyDetails } from '../domain/types';
 import { continentOf } from '../domain/geo';
-import { applyRemote, addPeople, getState, setPhotoPaths, type Comment } from '../data/store';
+import { applyRemote, addPeople, getState, setPhotoPaths, setPhotoSpace, type Comment } from '../data/store';
+import { makeThumb } from './image';
 import { getClient, type PopstopClient } from './supabase';
 
 type FeedRow = {
@@ -86,7 +87,9 @@ export async function refresh(): Promise<void> {
   if (!st.cloud || !st.account || pending > 0) return;
   try {
     const c = await getClient();
-    const [feed, ov, soc] = await Promise.all([c.rpc('feed'), c.rpc('friend_overview'), c.rpc('social')]);
+    const [feed, ov, soc, cap] = await Promise.all([c.rpc('feed'), c.rpc('friend_overview'), c.rpc('social'), c.rpc('photo_capacity')]);
+    const space = (cap.data as { remaining_photos?: number } | null)?.remaining_photos;
+    if (typeof space === 'number') setPhotoSpace(space); // fehlt die Funktion (Migration 0010), bleibt es ohne Warnung
     if (feed.error) throw feed.error;
     if (ov.error) throw ov.error;
     if (soc.error) throw soc.error;
@@ -151,8 +154,14 @@ export function pushDetails(id: string, details: SessionDetails, removedPaths: s
       if (!p.dataUrl) continue;
       const blob = await (await fetch(p.dataUrl)).blob();
       const path = `${me}/${id}/${p.id}.jpg`;
-      const up = await c.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+      // Das große Foto und daneben ein kleines Vorschaubild (…_s.jpg). Die Dateien ändern sich nie, der Browser darf sie ein Jahr behalten.
+      const up = await c.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' });
       if (up.error) throw up.error;
+      try {
+        await c.storage.from(BUCKET).upload(thumbPath(path), await makeThumb(p.dataUrl), { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' });
+      } catch (e) {
+        console.error('[popstop sync] Vorschaubild', e); // ohne Vorschaubild zeigt die App das große Foto
+      }
       photos.push({ id: p.id, path, alt: p.alt });
       uploaded[p.id] = path;
     }
@@ -161,12 +170,24 @@ export function pushDetails(id: string, details: SessionDetails, removedPaths: s
     const res = await c.from('sessions').update({ details: { ...rest, photos } }).eq('id', id);
     if (res.error) throw res.error;
     if (Object.keys(uploaded).length) setPhotoPaths(id, uploaded);
-    if (removedPaths.length) await c.storage.from(BUCKET).remove(removedPaths);
+    if (removedPaths.length) await c.storage.from(BUCKET).remove(withThumbs(removedPaths));
     return res;
   });
 }
 
+/** Pfad des Vorschaubilds zu einem Foto. */
+export const thumbPath = (path: string) => path.replace(/\.jpg$/, '_s.jpg');
+const withThumbs = (paths: string[]) => paths.flatMap((p) => [p, thumbPath(p)]);
+
 const urls = new Map<string, { url: string; until: number }>();
+const URL_KEY = 'popstop:photo-urls';
+try {
+  // Adressen überleben ein Neuladen, solange sie gültig sind: so greift der Zwischenspeicher des Browsers und dieselben Bilder werden nicht noch mal geladen.
+  for (const [k, v] of Object.entries(JSON.parse(sessionStorage.getItem(URL_KEY) ?? '{}') as Record<string, { url: string; until: number }>)) if (v.until > Date.now()) urls.set(k, v);
+} catch {
+  /* ohne Zwischenspeicher weiter */
+}
+
 /** Zeitlich begrenzte Adresse für ein gespeichertes Foto (eigene und die von Freunden). */
 export async function photoUrl(path: string): Promise<string | undefined> {
   const hit = urls.get(path);
@@ -176,6 +197,11 @@ export async function photoUrl(path: string): Promise<string | undefined> {
     const { data, error } = await c.storage.from(BUCKET).createSignedUrl(path, 3600);
     if (error || !data) return undefined;
     urls.set(path, { url: data.signedUrl, until: Date.now() + 50 * 60_000 });
+    try {
+      sessionStorage.setItem(URL_KEY, JSON.stringify(Object.fromEntries(urls)));
+    } catch {
+      /* voll: egal */
+    }
     return data.signedUrl;
   } catch {
     return undefined;
@@ -185,7 +211,7 @@ export async function photoUrl(path: string): Promise<string | undefined> {
 export function pushUndo(id: string, paths: string[] = []) {
   enqueue(async (c) => {
     const r = await c.rpc('undo_check_in', { session_id: id });
-    if (!r.error && paths.length) await c.storage.from(BUCKET).remove(paths);
+    if (!r.error && paths.length) await c.storage.from(BUCKET).remove(withThumbs(paths));
     return r;
   });
 }
@@ -193,7 +219,7 @@ export function pushUndo(id: string, paths: string[] = []) {
 export function pushDelete(id: string, paths: string[] = []) {
   enqueue(async (c) => {
     const r = await c.from('sessions').delete().eq('id', id);
-    if (!r.error && paths.length) await c.storage.from(BUCKET).remove(paths);
+    if (!r.error && paths.length) await c.storage.from(BUCKET).remove(withThumbs(paths));
     return r;
   });
 }

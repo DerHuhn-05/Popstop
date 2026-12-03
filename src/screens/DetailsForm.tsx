@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon';
 import { PhotoImg } from '../components/PhotoImg';
 import { uid } from '../lib/format';
 import { shrinkImage as shrink } from '../lib/image';
+import { useStore } from '../data/store';
 
 const one = <T extends string>(v?: T) => (v ? [v] : []);
 // `name` macht aus den Zeilen eine Gruppe, in der nur eine offen ist (neuere Browser).
@@ -47,10 +48,17 @@ export function DetailsForm({
 
   const rated = DETAIL_RATINGS.map((r) => d.ratings?.[r.key]).filter((v): v is number => typeof v === 'number');
   const avg = rated.length ? `Ø ${(rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(1).replace('.', ',')} von 5` : 'Nicht bewertet';
-  const full = d.photos.length >= PHOTOS_MAX;
+  const space = useStore((st) => (st.cloud ? st.photoSpace : undefined));
+  const noSpace = space !== undefined && space <= 0;
+  const full = d.photos.length >= PHOTOS_MAX || noSpace;
 
   return (
     <div className="stack-6">
+      {space !== undefined && space <= 50 && (
+        <p className={`t-footnote ${noSpace ? 'danger' : 'warn'}`} role={noSpace ? 'alert' : 'status'}>
+          {noSpace ? 'Der Speicher für Fotos ist voll. Neue Fotos gehen gerade nicht, der Plopp-Moment lässt sich trotzdem speichern.' : `Der Speicher für Fotos ist fast voll: Es passen nur noch etwa ${space} Fotos hinein.`}
+        </p>
+      )}
       <div className="photo-tiles">
         <label className={`photo-tile photo-tile-primary${full ? ' is-disabled' : ''}`}>
           <Icon name="camera" size={32} />

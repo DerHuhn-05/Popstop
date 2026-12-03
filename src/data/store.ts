@@ -49,6 +49,8 @@ export type State = {
   requestsOut: string[]; // Nutzer-IDs, die ich angefragt habe
   /** Bekannte Nutzer bei echten Konten: Freunde, Anfragende, Suchtreffer (Namen für Anzeige und Suche). */
   people: Profile[];
+  /** Wie viele Fotos noch in den Speicher passen (vom Server, nur bei echten Konten). */
+  photoSpace?: number;
 };
 
 const KEY = 'popstop:v1';
@@ -133,6 +135,11 @@ export function applyRemote(r: RemoteData) {
     comments: r.comments,
     people: mergePeople(r.friends, r.incoming, r.outgoing, r.blocked, r.commenters, state.people),
   });
+}
+
+/** Platz für Fotos merken (vom Server). */
+export function setPhotoSpace(n: number) {
+  if (state.photoSpace !== n) set({ ...state, photoSpace: n });
 }
 
 /** Nach dem Hochladen: Pfad der Datei an den lokalen Fotos merken. */
