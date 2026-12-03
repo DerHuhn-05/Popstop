@@ -117,7 +117,7 @@ Popstop legt alles ins eigene Schema `popstop` und ändert nichts in `public`, w
 
 **Einrichten**
 1. Vorher eine Sicherung ziehen (Dashboard → Database → Backups oder `pg_dump`).
-2. Im SQL Editor `0001_popstop_schema.sql`, `0002_popstop_places.sql` und `0003_popstop_map.sql` und `0004_popstop_social.sql`, `0005_popstop_signup.sql`, `0006_popstop_no_age.sql`, `0007_popstop_push.sql`, `0008_popstop_sync.sql`, `0009_popstop_social_cleanup.sql` und `0010_popstop_photo_space.sql` nacheinander ausführen, danach die Orte importieren (siehe oben). Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
+2. Im SQL Editor `0001_popstop_schema.sql`, `0002_popstop_places.sql` und `0003_popstop_map.sql` und `0004_popstop_social.sql`, `0005_popstop_signup.sql`, `0006_popstop_no_age.sql`, `0007_popstop_push.sql`, `0008_popstop_sync.sql`, `0009_popstop_social_cleanup.sql`, `0010_popstop_photo_space.sql` und `0011_popstop_orphans.sql` nacheinander ausführen, danach die Orte importieren (siehe oben). Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
 3. Unter Project Settings → API → *Exposed schemas* `popstop` hinzufügen. Ohne das erreicht die App das Schema nicht.
 4. In der App `createClient(url, key, { db: { schema: 'popstop' } })` verwenden.
 
@@ -152,3 +152,11 @@ Ohne die Variablen läuft die App wie bisher als lokale Vorschau.
 - **Fotos:** Für schnelle Feeds wären kleine Vorschaubilder (zum Beispiel 400 px) neben dem großen Foto sinnvoll.
 - Oberfläche für den Prüfbereich (die Funktionen `admin_reports()` und `resolve_report()` stehen, Admins arbeiten bisher im SQL Editor). „Beitrag melden“ in der App ist noch nicht mit `report_content()` verbunden.
 - Englische Sprache, Impressum-Angaben, rechtliche Prüfung (ohne Mindestalter: Einwilligung der Eltern bei Kindern unter 16 nach DSGVO klären).
+
+
+## Schutz vor Bots
+
+- **Captcha (Cloudflare Turnstile):** Widget unter cloudflare.com → Turnstile anlegen (Domain `derhuhn-05.github.io`). Den Site Key als GitHub-Variable `VITE_TURNSTILE_SITE_KEY` setzen, den Secret Key in Supabase als Secret `POPSTOP_TURNSTILE_SECRET` der Edge Function. Ohne Key gibt es kein Captcha.
+- **Wegwerf-Adressen:** Liste in `src/domain/disposable.ts` (Hinweis im Formular) und in `supabase/functions/popstop-signup/index.ts` (wird wirklich durchgesetzt). Die Funktion danach neu deployen.
+- **Kleine Hürden:** verstecktes Feld (Honeypot), Mindestzeit von 2,5 s im Formular, 5 Konten je Aufrufer und Stunde, Suche nach Benutzernamen erst ab 3 Zeichen.
+- **Aufräumen (0011):** `popstop.cleanup_orphans()` löscht Popstop-Konten ohne Profil, die älter als 2 Tage sind. Läuft täglich per pg_cron, sofern die Erweiterung aktiv ist, sonst von Hand: `select popstop.cleanup_orphans();`.

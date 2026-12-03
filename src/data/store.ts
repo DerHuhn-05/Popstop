@@ -390,14 +390,14 @@ export function relationOf(id: string): Relation {
 /** Genau ein Benutzername, z. B. aus dem Einladungslink. */
 export function findUser(name: string): Profile | undefined {
   const n = normalizeName(name);
-  if (state.cloud && n.length >= 2) remote((m) => void m.searchRemote(n));
+  if (state.cloud && n.length >= 3) remote((m) => void m.searchRemote(n));
   return findable().find((u) => u.username === n);
 }
 
-/** Suche nach dem Anfang eines Benutzernamens: mindestens 2 Zeichen, höchstens 20 Treffer. */
+/** Suche nach dem Anfang eines Benutzernamens: mindestens 3 Zeichen, höchstens 20 Treffer. */
 export function searchUsers(q: string): { user: Profile; relation: Relation }[] {
   const t = normalizeName(q);
-  if (t.length < 2) return [];
+  if (t.length < 3) return [];
   if (state.cloud) remote((m) => void m.searchRemote(t)); // Treffer kommen vom Server und füllen den Zwischenspeicher
   return findable()
     .filter((u) => u.username.startsWith(t))

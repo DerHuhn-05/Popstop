@@ -13,6 +13,7 @@ import { AUTH_CONFIGURED } from '../../lib/supabase';
 import { RESERVED_USERNAMES, USERNAME_MAX, normalizeUsername, passwordChecks, usernameError } from '../../domain/account';
 import { ACCESS_ORDER, FINISH_ORDER, PROFILE_ORDER, accessErrors, finishErrors, firstInvalid, profileErrors } from '../../domain/signup';
 import { Icon } from '../../components/Icon';
+import { TURNSTILE_KEY, Turnstile } from '../../components/Turnstile';
 import { Sheet } from '../../components/ui';
 import { Legal, type LegalPage } from '../Legal';
 import { squareAvatar } from '../../lib/image';
@@ -90,6 +91,10 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
   const [legal, setLegal] = useState<LegalPage | null>(null);
   const [busy, setBusy] = useState(false);
   const headRef = useRef<HTMLHeadingElement>(null);
+  const [captcha, setCaptcha] = useState<string | undefined>();
+  const [captchaKey, setCaptchaKey] = useState(0);
+  const [hp, setHp] = useState(''); // Honeypot: Menschen sehen das Feld nicht
+  const openedAt = useRef(Date.now());
 
   const steps = STEPS;
   const total = steps.length + 1; // der letzte Schritt („Los geht's“) ist das Onboarding nach dem Anlegen
@@ -180,12 +185,18 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
     if (id === 'access') {
       const bad = firstInvalid(aErr, ACCESS_ORDER);
       if (bad) return fail(bad);
+      if (AUTH_CONFIGURED && TURNSTILE_KEY && !captcha) {
+        setServerError('Bitte bestätige zuerst die Sicherheitsprüfung unten.');
+        return fail('repeat');
+      }
       if (AUTH_CONFIGURED) {
         setBusy(true);
         setServerError(undefined);
-        const r = await signUpInstant(draft.email, password);
+        const r = await signUpInstant(draft.email, password, { captcha, hp, ms: Date.now() - openedAt.current });
         setBusy(false);
         if (!r.ok) {
+          setCaptcha(undefined);
+          setCaptchaKey((k) => k + 1); // ein Token gilt nur einmal
           setServerError(r.message);
           return fail('email');
         }
@@ -299,6 +310,13 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
                   value={repeat} onChange={(e) => setRepeat(e.target.value)} aria-invalid={!!show(aErr, 'repeat')} aria-describedby="e-repeat"
                 />
               </Field>
+              <div className="hp" aria-hidden="true">
+                <label>
+                  Bitte leer lassen
+                  <input tabIndex={-1} autoComplete="off" name="website" value={hp} onChange={(e) => setHp(e.target.value)} />
+                </label>
+              </div>
+              <Turnstile onToken={setCaptcha} resetKey={captchaKey} />
             </Step>
           )}
 

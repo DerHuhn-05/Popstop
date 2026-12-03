@@ -162,11 +162,11 @@ function FindFriendsBody() {
         </div>
       </label>
       <p id="find-hint" className="t-footnote muted">
-        Such nach dem Anfang eines Benutzernamens, mindestens 2 Zeichen. Namen und Städte lassen sich nicht durchsuchen.
+        Such nach dem Anfang eines Benutzernamens, mindestens 3 Zeichen. Namen und Städte lassen sich nicht durchsuchen.
         {!HAS_BACKEND && ` Vorschau: Es gibt nur Beispielnutzer (${DEMO_USERS.map((u) => '@' + u.username).join(', ')}).`}
       </p>
       <div aria-live="polite">
-        {typed >= 2 && results.length === 0 && <p className="t-body muted">Niemand mit diesem Namen.</p>}
+        {typed >= 3 && results.length === 0 && <p className="t-body muted">Niemand mit diesem Namen.</p>}
         {results.length > 0 && (
           <ul className="list card">
             {results.map(({ user, relation }) => (
@@ -270,7 +270,7 @@ export function FriendSearch() {
         />
       </div>
       <div aria-live="polite">
-        {typed >= 2 && results.length === 0 && <p className="t-subhead muted">Niemand mit diesem Namen gefunden.</p>}
+        {typed >= 3 && results.length === 0 && <p className="t-subhead muted">Niemand mit diesem Namen gefunden.</p>}
         {results.length > 0 && (
           <ul className="list card">
             {results.map(({ user, relation }) => (

@@ -1,3 +1,4 @@
+import { isDisposableEmail } from './disposable';
 // Prüfung der Registrierung, ein Block je Wizard-Schritt: alle Felder eines Schritts werden zusammen geprüft,
 // damit man alle Fehler auf einmal sieht. Ob ein Benutzername frei ist, klärt der Wizard (Server) extra.
 import { emailError, nameError, passwordError, usernameError } from './account';
@@ -22,7 +23,7 @@ const clean = <K extends string>(e: Partial<Record<K, string | undefined>>) =>
 
 export function accessErrors(v: AccessValues): Partial<Record<AccessKey, string>> {
   return clean<AccessKey>({
-    email: emailError(v.email),
+    email: emailError(v.email) ?? (isDisposableEmail(v.email) ? 'Wegwerf-Adressen sind nicht erlaubt. Nimm deine normale E-Mail-Adresse.' : undefined),
     password: passwordError(v.password, v.email),
     repeat: v.repeat === v.password ? undefined : 'Die Passwörter sind nicht gleich.',
   });

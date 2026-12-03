@@ -96,3 +96,7 @@
 .lightbox-wait { width: 60vw; height: 60vw; max-width: 320px; max-height: 320px; }
 .lightbox-close { position: absolute; top: max(16px, env(safe-area-inset-top)); right: 16px; }
 .warn { color: var(--warning, #b25e00); }
+
+/* Honeypot gegen Bots: für Menschen unsichtbar, für Screenreader ausgeblendet */
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.turnstile { min-height: 65px; }

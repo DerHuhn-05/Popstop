@@ -5,7 +5,7 @@ import { appUrl, getClient, type PopstopClient } from './supabase';
 
 export type AuthCode =
   | 'exists' | 'invalid_credentials' | 'not_confirmed' | 'bad_code' | 'rate_limit' | 'weak_password'
-  | 'username_taken' | 'signup_blocked' | 'mail_failed' | 'invalid_username' | 'no_session' | 'signup_unavailable' | 'network' | 'not_configured' | 'unknown';
+  | 'username_taken' | 'signup_blocked' | 'mail_failed' | 'invalid_username' | 'no_session' | 'signup_unavailable' | 'disposable' | 'captcha' | 'network' | 'not_configured' | 'unknown';
 
 export type AuthFailure = { ok: false; code: AuthCode; message: string };
 export type Result<T extends object = object> = ({ ok: true } & T) | AuthFailure;
@@ -20,6 +20,8 @@ const MESSAGES: Record<AuthCode, string> = {
   username_taken: 'Dieser Benutzername ist schon vergeben.',
   mail_failed: 'Die Bestätigungs-Mail konnte nicht verschickt werden. Der Mailversand (SMTP) in Supabase ist nicht richtig eingerichtet oder wird vom Anbieter abgelehnt.',
   signup_blocked: 'Das Konto konnte nicht angelegt werden: Beim Speichern des neuen Kontos schlägt in der Datenbank eine Regel fehl (vermutlich ein Trigger auf auth.users aus einer anderen App im selben Projekt). Das muss in Supabase behoben werden.',
+  disposable: 'Wegwerf-Adressen sind nicht erlaubt. Nimm bitte deine normale E-Mail-Adresse.',
+  captcha: 'Die Sicherheitsprüfung hat nicht geklappt. Versuch es noch mal.',
   invalid_username: 'Dieser Benutzername ist nicht erlaubt.',
   no_session: 'Du bist nicht angemeldet. Melde dich noch mal an.',
   network: 'Keine Verbindung zum Server. Prüf dein Netz und versuch es noch mal.',
@@ -137,7 +139,7 @@ function signupUrl(base: string): string {
   return `${base}/functions/v1/${v || 'clever-service'}`; // Kurzname, den Supabase der Funktion popstop-signup gegeben hat
 }
 
-export function signUpInstant(email: string, password: string): Promise<Result<{ verified: boolean }>> {
+export function signUpInstant(email: string, password: string, extra: { captcha?: string; hp?: string; ms?: number } = {}): Promise<Result<{ verified: boolean }>> {
   return guarded(async () => {
     const url = import.meta.env.VITE_SUPABASE_URL as string;
     const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
@@ -147,7 +149,7 @@ export function signUpInstant(email: string, password: string): Promise<Result<{
       res = await fetch(signupUrl(url), {
         method: 'POST',
         headers: { 'content-type': 'application/json', apikey: key, authorization: `Bearer ${key}` },
-        body: JSON.stringify({ email: normalizeEmail(email), password }),
+        body: JSON.stringify({ email: normalizeEmail(email), password, ...extra }),
       });
     } catch (e) {
       netErr = String((e as Error)?.message ?? e).slice(0, 80);
@@ -175,7 +177,7 @@ export function signUpInstant(email: string, password: string): Promise<Result<{
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     if (res.status === 409) return fail('exists');
     if (res.status === 429) return fail('rate_limit');
-    if (res.status === 400) return fail(body.error === 'weak_password' ? 'weak_password' : 'unknown');
+    if (res.status === 400) return fail(body.error === 'weak_password' ? 'weak_password' : body.error === 'disposable' ? 'disposable' : body.error === 'captcha' ? 'captcha' : 'unknown');
     if (!res.ok) return fail('unknown');
     const signed = await signIn(email, password);
     if (!signed.ok) return signed;
