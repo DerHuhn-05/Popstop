@@ -152,6 +152,10 @@ function SettingsScreen({ onBack }: { onBack: () => void }) {
         </button>
       </div>
 
+      <p className="t-caption muted" style={{ textAlign: 'center' }}>
+        Version {__BUILD__}
+      </p>
+
       <Sheet open={panel !== null} onClose={() => setPanel(null)} title="Profil">
         {panel === 'edit' && <EditProfile onDone={() => setPanel(null)} />}
         {panel === 'privacy' && <WhoSeesWhat />}

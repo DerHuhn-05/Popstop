@@ -64,6 +64,9 @@ export function Welcome() {
         <button className="link muted" onClick={() => setLegal('privacy-policy')}>
           Datenschutz
         </button>
+        <span className="muted" aria-label="Version">
+          Version {__BUILD__}
+        </span>
       </footer>
       <Sheet open={!!legal} onClose={() => setLegal(null)} title="Rechtliches">
         {legal && <Legal page={legal} />}
