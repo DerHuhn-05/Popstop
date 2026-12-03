@@ -133,7 +133,7 @@ export function signUp(email: string, password: string): Promise<Result<{ verifi
  * (zum Beispiel clever-server), der vom angezeigten Namen abweicht. Darum lässt sich die Adresse über die Variable
  * VITE_SIGNUP_FUNCTION einstellen: entweder die ganze Adresse (aus der Liste kopiert) oder nur der Kurzname.
  */
-function signupUrl(base: string): string {
+export function signupUrl(base: string): string {
   const v = String(import.meta.env.VITE_SIGNUP_FUNCTION ?? '').trim();
   if (/^https?:\/\//.test(v)) return v;
   return `${base}/functions/v1/${v || 'clever-service'}`; // Kurzname, den Supabase der Funktion popstop-signup gegeben hat

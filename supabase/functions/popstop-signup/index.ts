@@ -2,8 +2,8 @@
 // Die Projekteinstellung „Confirm email“ bleibt an (für Tresenschicht). Diese Funktion legt das Konto dagegen schon
 // als bestätigt an. Die App meldet sich danach mit E-Mail und Passwort an. Bereitstellen ohne JWT-Prüfung
 // („Verify JWT“ aus). Achtung: Jeder kann damit ein bestätigtes Konto mit beliebiger Adresse anlegen (auch für
-// Tresenschicht, die Anmeldung ist geteilt). Schutz davor: Cloudflare Turnstile (Secret `POPSTOP_TURNSTILE_SECRET`;
-// ohne Secret wird kein Captcha verlangt), Sperre von Wegwerf-Adressen, verstecktes Feld (Honeypot), Mindestzeit fürs
+// Tresenschicht, die Anmeldung ist geteilt). Schutz davor: ein eigenes Captcha (Proof of Work, Secret
+// `POPSTOP_CAPTCHA_SECRET`; ohne Secret wird keins verlangt), Sperre von Wegwerf-Adressen, verstecktes Feld (Honeypot), Mindestzeit fürs
 // Ausfüllen und ein Limit je Aufrufer. Alles Riskante passiert im Handler und wird als Antwort gemeldet, damit die
 // Funktion beim Start nie abstürzt.
 
@@ -247,16 +247,50 @@ const isDisposable = (email: string) => {
   const parts = host.split('.');
   return parts.some((_, i) => DISPOSABLE.has(parts.slice(i).join('.')));
 };
+// Captcha ohne Fremdanbieter (Proof of Work): GET liefert eine signierte Aufgabe (finde die Zahl, deren SHA-256 mit dem Salz die
+// Vorgabe ergibt), das Gerät rechnet kurz daran, beim Anlegen kommt die Lösung mit. Jede Aufgabe gilt einmal (je Instanz) und 10 Minuten.
+const MAX_NUMBER = 150_000;
+const enc = new TextEncoder();
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+const sha256 = async (t: string) => hex(await crypto.subtle.digest('SHA-256', enc.encode(t)));
+async function hmac(secret: string, t: string) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', key, enc.encode(t)));
+}
+async function makeChallenge(secret: string) {
+  const rnd = crypto.getRandomValues(new Uint32Array(1))[0] % (MAX_NUMBER + 1);
+  const salt = `${crypto.randomUUID().replaceAll('-', '')}?e=${Date.now() + 600_000}`;
+  const challenge = await sha256(salt + rnd);
+  return { salt, challenge, signature: await hmac(secret, `${salt}|${challenge}`), maxnumber: MAX_NUMBER };
+}
+const usedSalts = new Map<string, number>();
+async function solved(secret: string, raw: unknown): Promise<boolean> {
+  try {
+    const p = JSON.parse(atob(String(raw))) as { salt: string; challenge: string; signature: string; number: number };
+    if (typeof p.salt !== 'string' || typeof p.number !== 'number' || p.number < 0 || p.number > MAX_NUMBER) return false;
+    const exp = Number(/[?&]e=(\d+)/.exec(p.salt)?.[1] ?? 0);
+    const now = Date.now();
+    for (const [k, t] of usedSalts) if (t < now) usedSalts.delete(k);
+    if (exp < now || usedSalts.has(p.salt)) return false;
+    if ((await hmac(secret, `${p.salt}|${p.challenge}`)) !== p.signature) return false;
+    if ((await sha256(p.salt + p.number)) !== p.challenge) return false;
+    usedSalts.set(p.salt, exp);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 // Notbehelf gegen Missbrauch: höchstens 5 neue Konten je Aufrufer und Stunde (gilt je Instanz).
 const hits = new Map<string, number[]>();
-function limited(ip: string): boolean {
+function limited(ip: string, max = 5): boolean {
   const now = Date.now();
   const list = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);
   list.push(now);
   hits.set(ip, list);
-  return list.length > 5;
+  return list.length > max;
 }
 
 Deno.serve(async (req: Request) => {
@@ -264,7 +298,7 @@ Deno.serve(async (req: Request) => {
   const cors: Record<string, string> = {
     'access-control-allow-origin': origins.includes(origin) ? origin : origins[0],
     'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
-    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
     'content-type': 'application/json',
     vary: 'origin',
   };
@@ -272,10 +306,16 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-    if (req.method !== 'POST') return reply(405, { error: 'method' });
+    if (req.method !== 'POST' && req.method !== 'GET') return reply(405, { error: 'method' });
     if (origin && !origins.includes(origin)) return reply(403, { error: 'origin' });
 
     const ip = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
+    const secret = Deno.env.get('POPSTOP_CAPTCHA_SECRET');
+    if (req.method === 'GET') {
+      if (!secret) return reply(200, { off: true });
+      if (limited('c' + ip, 60)) return reply(429, { error: 'rate_limit' });
+      return reply(200, await makeChallenge(secret));
+    }
     if (limited(ip)) return reply(429, { error: 'rate_limit' });
 
     const input = (await req.json().catch(() => ({}))) as { email?: string; password?: string; captcha?: string; hp?: string; ms?: number };
@@ -285,16 +325,7 @@ Deno.serve(async (req: Request) => {
     if ((typeof input.hp === 'string' && input.hp !== '') || (typeof input.ms === 'number' && input.ms < 2500)) return reply(200, { ok: true });
     if (!EMAIL.test(email)) return reply(400, { error: 'bad_email' });
     if (isDisposable(email)) return reply(400, { error: 'disposable' });
-    const secret = Deno.env.get('POPSTOP_TURNSTILE_SECRET');
-    if (secret) {
-      const token = typeof input.captcha === 'string' ? input.captcha : '';
-      if (!token) return reply(400, { error: 'captcha' });
-      const check = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-        method: 'POST',
-        body: new URLSearchParams({ secret, response: token, remoteip: ip }),
-      }).then((r) => r.json() as Promise<{ success?: boolean }>).catch(() => ({ success: false }));
-      if (!check.success) return reply(400, { error: 'captcha' });
-    }
+    if (secret && !(await solved(secret, input.captcha))) return reply(400, { error: 'captcha' });
     if (password.length < 8 || password.length > 72) return reply(400, { error: 'weak_password' });
 
     const url = Deno.env.get('SUPABASE_URL');

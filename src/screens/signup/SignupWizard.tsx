@@ -13,7 +13,8 @@ import { AUTH_CONFIGURED } from '../../lib/supabase';
 import { RESERVED_USERNAMES, USERNAME_MAX, normalizeUsername, passwordChecks, usernameError } from '../../domain/account';
 import { ACCESS_ORDER, FINISH_ORDER, PROFILE_ORDER, accessErrors, finishErrors, firstInvalid, profileErrors } from '../../domain/signup';
 import { Icon } from '../../components/Icon';
-import { TURNSTILE_KEY, Turnstile } from '../../components/Turnstile';
+import { startPow } from '../../lib/pow';
+import { signupUrl } from '../../lib/auth';
 import { Sheet } from '../../components/ui';
 import { Legal, type LegalPage } from '../Legal';
 import { squareAvatar } from '../../lib/image';
@@ -91,8 +92,12 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
   const [legal, setLegal] = useState<LegalPage | null>(null);
   const [busy, setBusy] = useState(false);
   const headRef = useRef<HTMLHeadingElement>(null);
-  const [captcha, setCaptcha] = useState<string | undefined>();
-  const [captchaKey, setCaptchaKey] = useState(0);
+  const pow = useRef<Promise<string | undefined> | null>(null); // Captcha-Aufgabe, rechnet schon während man tippt
+  const solve = () => (pow.current = startPow(signupUrl(import.meta.env.VITE_SUPABASE_URL as string), import.meta.env.VITE_SUPABASE_ANON_KEY as string));
+  useEffect(() => {
+    if (AUTH_CONFIGURED && !resume) solve();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [hp, setHp] = useState(''); // Honeypot: Menschen sehen das Feld nicht
   const openedAt = useRef(Date.now());
 
@@ -185,18 +190,20 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
     if (id === 'access') {
       const bad = firstInvalid(aErr, ACCESS_ORDER);
       if (bad) return fail(bad);
-      if (AUTH_CONFIGURED && TURNSTILE_KEY && !captcha) {
-        setServerError('Bitte bestätige zuerst die Sicherheitsprüfung unten.');
-        return fail('repeat');
-      }
       if (AUTH_CONFIGURED) {
         setBusy(true);
         setServerError(undefined);
+        const captcha = await (pow.current ?? solve());
+        if (captcha === undefined) {
+          setBusy(false);
+          solve();
+          setServerError('Die Sicherheitsprüfung hat nicht geklappt. Versuch es noch mal.');
+          return fail('email');
+        }
         const r = await signUpInstant(draft.email, password, { captcha, hp, ms: Date.now() - openedAt.current });
         setBusy(false);
         if (!r.ok) {
-          setCaptcha(undefined);
-          setCaptchaKey((k) => k + 1); // ein Token gilt nur einmal
+          solve(); // jede Aufgabe gilt nur einmal
           setServerError(r.message);
           return fail('email');
         }
@@ -316,7 +323,6 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
                   <input tabIndex={-1} autoComplete="off" name="website" value={hp} onChange={(e) => setHp(e.target.value)} />
                 </label>
               </div>
-              <Turnstile onToken={setCaptcha} resetKey={captchaKey} />
             </Step>
           )}
 

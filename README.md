@@ -156,7 +156,7 @@ Ohne die Variablen läuft die App wie bisher als lokale Vorschau.
 
 ## Schutz vor Bots
 
-- **Captcha (Cloudflare Turnstile):** Widget unter cloudflare.com → Turnstile anlegen (Domain `derhuhn-05.github.io`). Den Site Key als GitHub-Variable `VITE_TURNSTILE_SITE_KEY` setzen, den Secret Key in Supabase als Secret `POPSTOP_TURNSTILE_SECRET` der Edge Function. Ohne Key gibt es kein Captcha.
+- **Captcha ohne Fremdanbieter (Proof of Work):** Die Edge Function liefert per GET eine signierte Rechenaufgabe, das Gerät löst sie im Hintergrund (1 bis 3 s, während man tippt), beim Anlegen geht die Lösung mit. Jede Aufgabe gilt 10 Minuten und einmal. Einschalten: in Supabase bei der Funktion das Secret `POPSTOP_CAPTCHA_SECRET` setzen (beliebiger langer Zufallstext). Ohne Secret gibt es kein Captcha. Es bremst Massenanmeldungen, erkennt aber keine Menschen.
 - **Wegwerf-Adressen:** Liste in `src/domain/disposable.ts` (Hinweis im Formular) und in `supabase/functions/popstop-signup/index.ts` (wird wirklich durchgesetzt). Die Funktion danach neu deployen.
 - **Kleine Hürden:** verstecktes Feld (Honeypot), Mindestzeit von 2,5 s im Formular, 5 Konten je Aufrufer und Stunde, Suche nach Benutzernamen erst ab 3 Zeichen.
 - **Aufräumen (0011):** `popstop.cleanup_orphans()` löscht Popstop-Konten ohne Profil, die älter als 2 Tage sind. Läuft täglich per pg_cron, sofern die Erweiterung aktiv ist, sonst von Hand: `select popstop.cleanup_orphans();`.
