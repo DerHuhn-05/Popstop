@@ -4,15 +4,15 @@ import type { Place, Profile, Session, SessionDetails } from '../domain/types';
 import { Sheet } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { DetailsForm } from './DetailsForm';
-import { checkIn, previewCheckIn, sayNo, undoCheckIn, updateDetails, useStore, StorageFullError, type CheckInResult } from '../data/store';
+import { checkIn, practiceResult, previewCheckIn, sayNo, undoCheckIn, updateDetails, useStore, StorageFullError, type CheckInResult } from '../data/store';
 import { locate, LOCATE_ERRORS } from '../lib/location';
 import { canUndo, formatCountdown, RULES } from '../domain/rules';
 import { currencyOf } from '../domain/geo';
 import { cities } from '../domain/stats';
 import type { BadgeDef } from '../domain/badges';
-import { visit } from '../lib/tour';
+import { endPractice } from '../lib/tour';
 
-export type FlowMode = 'ask' | 'button' | 'late';
+export type FlowMode = 'ask' | 'button' | 'late' | 'practice';
 
 type Step =
   | { k: 'ask' }
@@ -46,7 +46,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
   const demo = useStore((s) => s.demo);
   const friends = useStore((s) => s.friends);
   const sessions = useStore((s) => s.sessions);
-  const [step, setStep] = useState<Step>(mode === 'late' ? { k: 'late' } : mode === 'button' ? { k: 'locating' } : { k: 'ask' });
+  const [step, setStep] = useState<Step>(mode === 'practice' ? { k: 'locating' } : mode === 'late' ? { k: 'late' } : mode === 'button' ? { k: 'locating' } : { k: 'ask' });
   const [details, setDetails] = useState<SessionDetails | null>(null);
   const [now, setNow] = useState(Date.now());
 
@@ -57,7 +57,6 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
 
   useEffect(() => {
     onEditingChange(step.k === 'done');
-    if (step.k === 'done') visit('form');
   }, [step.k, onEditingChange]);
 
   const cancelled = useRef(false); // abgebrochen, bevor der Ort da war
@@ -92,16 +91,22 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
     if (started.current) return;
     started.current = true;
     if (mode === 'button') run();
+    if (mode === 'practice') finish(practiceResult(), false); // Übung: kein Standort, nichts wird gespeichert
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const close = () => {
+    if (mode === 'practice') endPractice();
     cancelled.current = true;
     onEditingChange(false);
     onClose();
   };
 
   const save = () => {
+    if (mode === 'practice') {
+      onToast('Übung geschafft! Jetzt ploppst du richtig.');
+      return close();
+    }
     if (step.k === 'done' && details) {
       try {
         let id = committedId.current;
@@ -201,6 +206,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
           friends={friends}
           badges={step.result.badges}
           committed={step.committed}
+          practice={mode === 'practice'}
           onDiscard={discard}
           onUndo={() => {
             if (undoCheckIn(step.result.session.id)) {
@@ -227,7 +233,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
   );
 }
 
-function DoneStep({ result, now, details, setDetails, friends, badges, committed, onDiscard, onUndo, onSave }: {
+function DoneStep({ result, now, details, setDetails, friends, badges, committed, practice, onDiscard, onUndo, onSave }: {
   result: Extract<CheckInResult, { ok: true }>;
   now: number;
   details: SessionDetails;
@@ -235,6 +241,7 @@ function DoneStep({ result, now, details, setDetails, friends, badges, committed
   friends: Profile[];
   badges: BadgeDef[];
   committed: boolean;
+  practice: boolean;
   onDiscard: () => void;
   onUndo: () => void;
   onSave: () => void;
@@ -251,11 +258,17 @@ function DoneStep({ result, now, details, setDetails, friends, badges, committed
           <span className="kernel k2" />
           <span className="kernel k3" />
         </div>
-        <h2 className="t-title-2">{headline(result)}</h2>
+        <h2 className="t-title-2">{practice ? 'Probe-Plopp' : headline(result)}</h2>
         <p className="t-subhead muted">
-          {s.place.city}, {s.place.region !== s.place.city ? `${s.place.region}, ` : ''}
-          {s.place.country}
-          {s.late && ' · Nachtrag'}
+          {practice ? (
+            'Nur zum Üben: Nichts wird gespeichert.'
+          ) : (
+            <>
+              {s.place.city}, {s.place.region !== s.place.city ? `${s.place.region}, ` : ''}
+              {s.place.country}
+              {s.late && ' · Nachtrag'}
+            </>
+          )}
         </p>
         {badges.length > 0 && (
           <ul className="badge-pop" aria-label="Neu erreichte Badges">
@@ -269,7 +282,7 @@ function DoneStep({ result, now, details, setDetails, friends, badges, committed
       </div>
       <DetailsForm value={details} onChange={setDetails} currency={currencyOf(s.place.countryCode)} friends={friends} />
       <div className="sheet-actions">
-        <button className="btn btn-primary btn-lg" onClick={onSave}>
+        <button className="btn btn-primary btn-lg" data-tour="done" onClick={onSave}>
           Fertig
         </button>
         {undoable && (

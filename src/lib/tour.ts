@@ -5,22 +5,30 @@ import { useSyncExternalStore } from 'react';
 import type { Mood } from '../components/Mascot';
 import { getState } from '../data/store';
 
-export type Section = 'start' | 'form' | 'collection' | 'friends' | 'badges' | 'profile';
+export type Section = 'start' | 'practice' | 'collection' | 'friends' | 'badges' | 'profile';
 export type TourStep = {
   /** Wert von data-tour am Element, das hell bleibt und angetippt werden darf (fehlt: alles wird dunkel). */
   target?: string;
   mood: Mood;
   text: string;
+  /** Kein „Weiter“: es geht erst weiter, wenn man das Erklärte tut (Überspringen gibt es trotzdem). */
+  noNext?: boolean;
 };
 
 // Bewusst kurz: ein Gedanke je Sprechblase.
 export const SECTIONS: Record<Section, TourStep[]> = {
   start: [
-    { target: 'pop', mood: 'wave', text: 'Hi, ich bin Popi! Halt das Maiskorn gedrückt, dann ploppt es.' },
+    { target: 'pop', mood: 'wave', noNext: true, text: 'Hi, ich bin Popi! Halt ein Maiskorn knapp eine Sekunde gedrückt, dann ploppt es. Probier es aus!' },
     { target: 'late', mood: 'idle', text: 'Popcorn verpasst? Hier trägst du es nach.' },
     { mood: 'happy', text: 'Wir speichern nur Stadt und Land, nie deinen genauen Standort.' },
   ],
-  form: [{ mood: 'happy', text: 'Alles hier ist freiwillig. „Fertig“ steht ganz unten.' }],
+  // Probe-Plopp: das echte Formular, aber nichts wird gespeichert und keine Pause startet.
+  practice: [
+    { target: 'photo', mood: 'wave', text: 'Mach ein Foto von deinem Popcorn: mit der Kamera oder aus dem Album.' },
+    { target: 'rating', mood: 'idle', text: 'Bewerte es mit deiner Gesamtnote.' },
+    { target: 'faq', mood: 'happy', text: 'Es gibt noch mehr zu bewerten: Detailbewertung, wer dabei war, Notiz und mehr.' },
+    { target: 'done', mood: 'happy', text: 'Tipp auf „Fertig“, dann ist dein Plopp gespeichert. Jetzt nur zur Übung: Es wird nichts gespeichert.' },
+  ],
   collection: [
     { target: 'map', mood: 'wave', text: 'Jeder Plopp färbt ein Land auf deiner Karte.' },
     { target: 'stats', mood: 'idle', text: 'Hier findest du deine Statistik.' },
@@ -106,7 +114,7 @@ function save(remote = true) {
 // ---- Steuerung ----
 /** Beim Betreten eines Bereichs: erklären, falls noch nie gesehen. */
 export function visit(section: Section) {
-  if (seen.has(section) || state.section === section) return;
+  if (practicing || seen.has(section) || state.section === section) return;
   set({ section, idx: 0, collapsed: false });
 }
 /** Auf Wunsch (zum Beispiel aus der leeren Freundesliste): Bereich noch mal erklären. */
@@ -128,7 +136,11 @@ function closeSection() {
 }
 export function tourNext() {
   if (!state.section) return;
-  if (state.idx + 1 >= SECTIONS[state.section].length) return closeSection();
+  if (state.idx + 1 >= SECTIONS[state.section].length) {
+    // Beim Üben bleibt das Formular offen, bis man „Fertig“ tippt; danach geht es mit dem Start weiter.
+    if (state.section === 'practice') return set({ section: null, idx: 0, collapsed: false });
+    return closeSection();
+  }
   set({ ...state, idx: state.idx + 1 });
 }
 export const tourCollapse = (collapsed: boolean) => set({ ...state, collapsed });
@@ -143,4 +155,23 @@ export function resetTour() {
   seen = new Set();
   save();
   set({ section: null, idx: 0, collapsed: false });
+}
+
+// ---- Probe-Plopp ----
+let practicing = false;
+/** Wartet die Tour gerade darauf, dass man das Maiskorn hält? Dann darf der Knopf auch während einer Sperre benutzt werden. */
+export const wantsPractice = (t: { section: Section | null; idx: number }) => t.section === 'start' && t.idx === 0;
+/** Der Probe-Plopp beginnt: Popi erklärt das Formular. */
+export function startPractice() {
+  practicing = true;
+  set({ section: 'practice', idx: 0, collapsed: false });
+}
+/** Der Probe-Plopp ist vorbei (Fertig oder Abbrechen): zurück zum Start, dort geht es mit „Nachtragen“ weiter. */
+export function endPractice() {
+  if (!practicing) return;
+  practicing = false;
+  seen.add('practice');
+  save();
+  if (!seen.has('start')) set({ section: 'start', idx: 1, collapsed: false });
+  else set({ section: null, idx: 0, collapsed: false });
 }

@@ -1,7 +1,7 @@
 // Beitrag im Feed: Kopfzeile, großes Bild, Herz und Kommentare, Beschreibung, Tags (wie im Prototyp).
 import type { Profile, Session } from '../domain/types';
 import { relTime } from '../lib/format';
-import { toggleLike, useStore } from '../data/store';
+import { deleteSession, toggleLike, useStore } from '../data/store';
 import { Avatar, KernelRating } from '../components/ui';
 import { PhotoImg } from '../components/PhotoImg';
 import { Icon, Mark } from '../components/Icon';
@@ -61,6 +61,16 @@ export function PostCard({ session: s, author, mine }: { session: Session; autho
             <Icon name="comment" size={22} />
             <span className="t-counter">{comments || ''}</span>
           </span>
+          {mine && (
+            <button
+              className="link danger post-delete"
+              onClick={() => {
+                if (confirm('Diesen Plopp-Moment löschen? Das lässt sich nicht rückgängig machen.')) deleteSession(s.id);
+              }}
+            >
+              Löschen
+            </button>
+          )}
         </div>
         {(d.occasion || d.note) && (
           <p className="t-subhead">

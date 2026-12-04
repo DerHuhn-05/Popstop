@@ -298,6 +298,20 @@ export function previewCheckIn(input: CheckInInput): CheckInResult {
   return { ok: true, session: b.session, novelty: noveltyOf(state.sessions, b.session), badges: newlyEarned(state.sessions, [b.session, ...state.sessions]) };
 }
 
+/** Probe-Plopp für die Tour: ein Beispiel-Ergebnis, das nie gespeichert wird und keine Sperre auslöst. */
+export function practiceResult(): Extract<CheckInResult, { ok: true }> {
+  const session: Session = {
+    id: 'practice',
+    userId: state.account?.id ?? 'me',
+    at: Date.now(),
+    createdAt: Date.now(),
+    late: false,
+    place: { countryCode: 'DE', country: 'Popcornland', region: 'Probe', city: 'Probestadt', lat: 0, lon: 0 },
+    details: emptyDetails(),
+  };
+  return { ok: true, session, novelty: noveltyOf([], session), badges: [] };
+}
+
 export function checkIn(input: CheckInInput): CheckInResult {
   const b = build(input);
   if (!b.ok) return b;

@@ -126,26 +126,26 @@
 .pop-ring-bg { stroke: rgba(23, 20, 28, .14); }
 .pop-ring-fill { stroke: var(--ink); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
 .pop-kernel { display: grid; transition: opacity .15s ease; }
-.pop-corn { opacity: 0; transform: scale(.4); transition: transform .3s ease, opacity .15s ease; }
-.pop-bits { position: relative; width: 0; height: 0; }
-.pop-bits i { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--ink); opacity: 0; }
+/* zwei Körner: links aufrecht, rechts kopfüber */
+.pop-k1 { translate: -30px 8px; rotate: -12deg; }
+.pop-k2 { translate: 30px -8px; rotate: 168deg; }
+.pop-corn { opacity: 0; transform: scale(.4); transition: transform .3s ease .08s, opacity .15s ease .08s; }
 .pop-label { min-height: 1.5em; text-align: center; }
 
-/* Halten: Knopf wird etwas kleiner, der Ring füllt sich, das Korn zittert leicht */
+/* Halten: Knopf wird etwas kleiner, der Ring füllt sich, die Körner zittern gegenläufig */
 .is-holding .pop-btn { transform: scale(.95); }
-.is-holding .pop-ring-fill { stroke-dashoffset: 0; transition: stroke-dashoffset 1.25s linear; }
-.is-holding .pop-kernel { animation: kernel-shake .5s linear infinite; }
-@keyframes kernel-shake { 0%, 100% { translate: 0 0; } 25% { translate: -2px 0; } 75% { translate: 2px 0; } }
+.is-holding .pop-ring-fill { stroke-dashoffset: 0; transition: stroke-dashoffset .9s linear; }
+.is-holding .pop-k1 { animation: shake-a .4s linear infinite; }
+.is-holding .pop-k2 { animation: shake-b .4s linear infinite; }
+@keyframes shake-a { 0%, 100% { translate: -30px 8px; } 25% { translate: -32px 8px; } 75% { translate: -28px 8px; } }
+@keyframes shake-b { 0%, 100% { translate: 30px -8px; } 25% { translate: 28px -8px; } 75% { translate: 32px -8px; } }
 
-/* Plopp: Korn weg, Popcorn da, ein paar Punkte fliegen weg */
+/* Plopp: ein Korn fliegt weg, das andere wird zu Popcorn */
 .is-popped .pop-ring-fill { stroke-dashoffset: 0; }
-.is-popped .pop-kernel { opacity: 0; }
+.is-popped .pop-k2 { animation: fly .5s ease-in forwards; }
+.is-popped .pop-k1 { opacity: 0; }
 .is-popped .pop-corn { opacity: 1; transform: scale(1); }
-.is-popped .pop-bits i { animation: bit .45s ease-out forwards; }
-.pop-bits i:nth-child(1) { --x: -92px; --y: -60px; } .pop-bits i:nth-child(2) { --x: 96px; --y: -50px; }
-.pop-bits i:nth-child(3) { --x: -70px; --y: 80px; }  .pop-bits i:nth-child(4) { --x: 80px; --y: 78px; }
-.pop-bits i:nth-child(5) { --x: 0; --y: -110px; }    .pop-bits i:nth-child(6) { --x: 4px; --y: 108px; }
-@keyframes bit { from { opacity: 1; transform: translate(0, 0); } to { opacity: 0; transform: translate(var(--x), var(--y)); } }
+@keyframes fly { from { translate: 30px -8px; opacity: 1; } to { translate: 150px -170px; rotate: 420deg; opacity: 0; } }
 
 /* Gesperrt (20 Minuten nach einem Plopp): blass */
 .pop-wrap.is-off .pop-btn { background: var(--butter-soft); cursor: default; }
@@ -165,7 +165,7 @@ body.is-holding .home-rest, body.is-holding .tabbar, body.is-holding .hero .btn-
 .app.is-flow .content { padding-bottom: var(--space-8); }
 
 @media (prefers-reduced-motion: reduce) {
-  .is-holding .pop-kernel, .is-popped .pop-bits i, .inline-flow { animation: none; }
+  .is-holding .pop-kernel, .is-popped .pop-k2, .inline-flow { animation: none; }
 }
 
 /* ---------- Popi und die Tour ---------- */
@@ -204,3 +204,5 @@ body.is-holding .home-rest, body.is-holding .tabbar, body.is-holding .hero .btn-
 .tour-mini-open { display: flex; align-items: center; gap: var(--space-2); background: none; border: 0; padding: 0; cursor: pointer; color: var(--ink); font: inherit; font-size: 17px; font-weight: 700; }
 body.tour-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .tour-hole, .mascot-eyes circle, .mascot-wave, .tour-dim, .tour-popi { animation: none; } }
+
+.post-delete { margin-left: auto; min-height: 44px; padding: 0 var(--space-2); }

@@ -7,6 +7,7 @@ import { Wordmark, Empty } from '../components/ui';
 import { PostCard } from './PostCard';
 import { CheckInFlow, type FlowMode } from './CheckInFlow';
 import { PopButton } from '../components/PopButton';
+import { startPractice, useTour, wantsPractice } from '../lib/tour';
 
 export function Home({ flow, onCheckIn, onFlowClose, onEditingChange, onToast }: {
   flow: FlowMode | null;
@@ -25,7 +26,9 @@ export function Home({ flow, onCheckIn, onFlowClose, onEditingChange, onToast }:
     return () => clearInterval(t);
   }, []);
   const wait = cooldownLeft(sessions, now);
-  const inline = flow === 'button';
+  const tour = useTour();
+  const practice = wantsPractice(tour); // die Tour wartet auf den Probe-Plopp
+  const inline = flow === 'button' || flow === 'practice';
   // Ist das Formular zu, steht die Seite sonst mitten im Feed: zurück nach oben zum Knopf.
   const wasInline = useRef(false);
   useEffect(() => {
@@ -44,7 +47,12 @@ export function Home({ flow, onCheckIn, onFlowClose, onEditingChange, onToast }:
       <section className="hero">
         <p className="t-subhead muted home-rest">Hallo {account?.firstName || '@' + account?.username}</p>
         <h1 className="t-large-title">Popcorn gefunden?</h1>
-        <PopButton disabled={wait > 0} busy={inline} onPop={() => onCheckIn('button')} hint={wait > 0 ? `Nächster Plopp in ${formatCountdown(wait)}` : undefined} />
+        <PopButton disabled={wait > 0 && !practice} busy={inline} onPop={() => {
+            if (practice) {
+              startPractice();
+              onCheckIn('practice');
+            } else onCheckIn('button');
+          }} hint={wait > 0 ? `Nächster Plopp in ${formatCountdown(wait)}` : undefined} />
         {!inline && (
           <button className="btn btn-quiet" data-tour="late" onClick={() => onCheckIn('late')}>
             <Icon name="clock" size={20} /> Hatte vorhin Popcorn
@@ -54,7 +62,7 @@ export function Home({ flow, onCheckIn, onFlowClose, onEditingChange, onToast }:
 
       {inline && (
         <div className="inline-flow">
-          <CheckInFlow inline mode="button" onClose={onFlowClose} onEditingChange={onEditingChange} onToast={onToast} />
+          <CheckInFlow inline mode={flow === 'practice' ? 'practice' : 'button'} onClose={onFlowClose} onEditingChange={onEditingChange} onToast={onToast} />
         </div>
       )}
 

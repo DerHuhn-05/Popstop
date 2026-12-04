@@ -13,9 +13,16 @@ function useTargetBox(target: string | undefined, on: boolean): Box | null {
   useEffect(() => {
     if (!on || !target) return setBox(null);
     let raf = 0;
+    let scrolled = false;
     const measure = () => {
       const el = document.querySelector(`[data-tour="${target}"]`);
       if (el) {
+        // Liegt das Ziel (z. B. im langen Formular) nicht im Blick, einmal dorthin scrollen.
+        if (!scrolled) {
+          scrolled = true;
+          const r0 = el.getBoundingClientRect();
+          if (r0.top < 80 || r0.bottom > window.innerHeight - 80) el.scrollIntoView({ block: 'center' });
+        }
         const r = el.getBoundingClientRect();
         setBox((b) =>
           b && Math.abs(b.top - r.top) < 1 && Math.abs(b.left - r.left) < 1 && Math.abs(b.width - r.width) < 1 && Math.abs(b.height - r.height) < 1
@@ -95,9 +102,11 @@ export function Tour() {
             <button className="tour-skip" onClick={skipAll}>
               Überspringen
             </button>
-            <button className="btn btn-primary" onClick={tourNext}>
-              {last ? 'Verstanden' : 'Weiter'}
-            </button>
+            {!step.noNext && (
+              <button className="btn btn-primary" onClick={tourNext}>
+                {last ? 'Verstanden' : 'Weiter'}
+              </button>
+            )}
           </div>
         </div>
       </section>

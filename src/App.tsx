@@ -151,7 +151,7 @@ export function App() {
   if (!onboarded) return <Onboarding />;
 
   return (
-    <div className={`app${flow === 'button' ? ' is-flow' : ''}`}>
+    <div className={`app${flow === 'button' || flow === 'practice' ? ' is-flow' : ''}`}>
       <div className="content" key={tab}>
         {tab === 'start' && <Home flow={flow} onCheckIn={setFlow} onFlowClose={() => setFlow(null)} onEditingChange={setEditing} onToast={setToast} />}
         {tab === 'collection' && <Collection />}
@@ -182,7 +182,7 @@ export function App() {
           }}
         />
       )}
-      {flow && flow !== 'button' && <CheckInFlow mode={flow} onClose={() => setFlow(null)} onEditingChange={setEditing} onToast={setToast} />}
+      {flow && flow !== 'button' && flow !== 'practice' && <CheckInFlow mode={flow} onClose={() => setFlow(null)} onEditingChange={setEditing} onToast={setToast} />}
       <Tour />
       {pushAsk && <PushAsk onClose={() => setPushAsk(false)} />}
       {toast && <Toast onDone={closeToast}>{toast}</Toast>}

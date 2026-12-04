@@ -61,7 +61,7 @@ export function DetailsForm({
           {noSpace ? 'Der Speicher für Fotos ist voll. Neue Fotos gehen gerade nicht, der Plopp-Moment lässt sich trotzdem speichern.' : `Der Speicher für Fotos ist fast voll: Es passen nur noch etwa ${space} Fotos hinein.`}
         </p>
       )}
-      <div className="photo-tiles">
+      <div className="photo-tiles" data-tour="photo">
         <label className={`photo-tile photo-tile-primary${full ? ' is-disabled' : ''}`}>
           <Icon name="camera" size={32} />
           <span>Kamera</span>
@@ -86,7 +86,7 @@ export function DetailsForm({
         </div>
       )}
 
-      <div className="note-card">
+      <div className="note-card" data-tour="rating">
         <div className="t-headline">Gesamtnote</div>
         <KernelRating label="Gesamtnote" size={40} value={d.rating} onChange={(rating) => up({ rating })} />
       </div>
@@ -122,7 +122,7 @@ export function DetailsForm({
         </span>
       </label>
 
-      <div className="faq">
+      <div className="faq" data-tour="faq">
         <details className="acc" {...FAQ}>
           <summary>
             <span>Wo bist du?</span>
