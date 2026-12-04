@@ -111,73 +111,59 @@
 .social-btn .t-counter { font-size: 20px; }
 .btn-xs { min-height: 30px; padding: 0 var(--space-3); font-size: 14px; gap: 6px; }
 
-/* ---------- Plopp-Knopf: Maiskorn gedrückt halten ---------- */
-.pop-wrap { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; position: relative; z-index: 2; }
+/* ---------- Plopp-Knopf: Maiskorn gedrückt halten (flach) ---------- */
+.pop-wrap { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; }
 .pop-btn {
   position: relative; width: 176px; height: 176px; border-radius: 50%; border: 0; padding: 0;
-  background: radial-gradient(circle at 35% 30%, #FFE08A, var(--butter) 60%, #F0AE1E);
-  box-shadow: 0 10px 28px rgba(23, 20, 28, .22), inset 0 -6px 0 rgba(0, 0, 0, .08);
-  display: grid; place-items: center; cursor: pointer;
+  background: var(--butter); display: grid; place-items: center; cursor: pointer;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; -webkit-tap-highlight-color: transparent;
-  transition: transform .25s var(--ease-pop, cubic-bezier(.34, 1.56, .64, 1)), box-shadow .25s ease, filter .25s ease;
+  transition: transform .2s ease;
 }
 .pop-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 6px; }
 .pop-btn > * { grid-area: 1 / 1; pointer-events: none; }
 .pop-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
-.pop-ring circle { fill: none; stroke-width: 6; }
-.pop-ring-bg { stroke: rgba(23, 20, 28, .12); }
-.pop-ring-fill { stroke: #17141C; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .25s ease; }
-.pop-kernel { display: grid; transition: transform .2s ease, opacity .15s ease; }
-.pop-corn { opacity: 0; transform: scale(.2) rotate(-30deg); filter: drop-shadow(0 2px 0 #17141C) drop-shadow(0 -1px 0 #17141C); transition: transform .45s var(--ease-pop, cubic-bezier(.34, 1.56, .64, 1)), opacity .15s ease; }
+.pop-ring circle { fill: none; stroke-width: 3; }
+.pop-ring-bg { stroke: rgba(23, 20, 28, .14); }
+.pop-ring-fill { stroke: var(--ink); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.pop-kernel { display: grid; transition: opacity .15s ease; }
+.pop-corn { opacity: 0; transform: scale(.4); transition: transform .3s ease, opacity .15s ease; }
 .pop-bits { position: relative; width: 0; height: 0; }
-.pop-bits i { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #FFFDF6; box-shadow: 0 0 0 2px #17141C; opacity: 0; }
+.pop-bits i { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--ink); opacity: 0; }
 .pop-label { min-height: 1.5em; text-align: center; }
 
-/* Halten: Knopf drückt sich ein, Ring füllt sich, Korn zittert stärker und glüht */
-.is-holding .pop-btn { transform: scale(.94); box-shadow: 0 0 0 10px rgba(255, 200, 61, .35), 0 0 48px 8px rgba(255, 160, 40, .55); }
+/* Halten: Knopf wird etwas kleiner, der Ring füllt sich, das Korn zittert leicht */
+.is-holding .pop-btn { transform: scale(.95); }
 .is-holding .pop-ring-fill { stroke-dashoffset: 0; transition: stroke-dashoffset 1.25s linear; }
-.is-holding .pop-kernel { animation: kernel-shake .9s ease-in infinite, kernel-heat 1.25s linear forwards; }
-@keyframes kernel-shake {
-  0%, 100% { translate: 0 0; rotate: 0deg; }
-  20% { translate: -1px 1px; rotate: -4deg; }
-  40% { translate: 2px -1px; rotate: 5deg; }
-  60% { translate: -2px 0; rotate: -6deg; }
-  80% { translate: 2px 1px; rotate: 6deg; }
-}
-@keyframes kernel-heat { from { scale: 1; filter: none; } to { scale: 1.18; filter: saturate(1.6) brightness(1.08) drop-shadow(0 0 8px rgba(255, 120, 0, .8)); } }
+.is-holding .pop-kernel { animation: kernel-shake .5s linear infinite; }
+@keyframes kernel-shake { 0%, 100% { translate: 0 0; } 25% { translate: -2px 0; } 75% { translate: 2px 0; } }
 
-/* Plopp: Korn verschwindet, Popcorn springt heraus, Krümel fliegen */
-.is-popped .pop-btn { animation: pop-bounce .5s var(--ease-pop, cubic-bezier(.34, 1.56, .64, 1)); }
+/* Plopp: Korn weg, Popcorn da, ein paar Punkte fliegen weg */
 .is-popped .pop-ring-fill { stroke-dashoffset: 0; }
-.is-popped .pop-kernel { opacity: 0; transform: scale(1.6); }
-.is-popped .pop-corn { opacity: 1; transform: scale(1) rotate(0); }
-.is-popped .pop-bits i { animation: bit .6s ease-out forwards; }
+.is-popped .pop-kernel { opacity: 0; }
+.is-popped .pop-corn { opacity: 1; transform: scale(1); }
+.is-popped .pop-bits i { animation: bit .45s ease-out forwards; }
 .pop-bits i:nth-child(1) { --x: -92px; --y: -60px; } .pop-bits i:nth-child(2) { --x: 96px; --y: -50px; }
 .pop-bits i:nth-child(3) { --x: -70px; --y: 80px; }  .pop-bits i:nth-child(4) { --x: 80px; --y: 78px; }
 .pop-bits i:nth-child(5) { --x: 0; --y: -110px; }    .pop-bits i:nth-child(6) { --x: 4px; --y: 108px; }
-@keyframes bit { 0% { opacity: 1; transform: translate(0, 0) scale(.4); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1); } }
-@keyframes pop-bounce { 0% { transform: scale(.94); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes bit { from { opacity: 1; transform: translate(0, 0); } to { opacity: 0; transform: translate(var(--x), var(--y)); } }
 
-/* Gesperrt (20 Minuten nach einem Plopp oder während man ausfüllt): Popcorn bleibt stehen, Knopf blass */
-.pop-wrap.is-off .pop-btn { background: var(--butter-soft); box-shadow: none; cursor: default; }
-.pop-wrap.is-off .pop-kernel { opacity: .5; filter: grayscale(.6); }
+/* Gesperrt (20 Minuten nach einem Plopp): blass */
+.pop-wrap.is-off .pop-btn { background: var(--butter-soft); cursor: default; }
+.pop-wrap.is-off .pop-kernel { opacity: .45; }
 .pop-wrap.is-off .pop-label { color: var(--ink-muted); font-weight: 500; }
 .app.is-flow .pop-btn { cursor: default; }
 
-/* Rest des Bildschirms beim Halten: blass, unscharf, nicht antippbar */
-.home-rest, .tabbar { transition: opacity .25s ease, filter .25s ease; }
-body.is-holding .home-rest, body.is-holding .tabbar, body.is-holding .hero .btn-quiet { opacity: .25; filter: blur(3px) grayscale(1); pointer-events: none; }
-body.is-holding { overflow: hidden; }
-/* Während man den Plopp ausfüllt, bleibt die Leiste unten gesperrt (sonst ginge der Plopp verloren) */
-.app.is-flow .tabbar { opacity: .35; pointer-events: none; filter: grayscale(1); }
+/* Rest des Bildschirms beim Halten: nur blasser und nicht antippbar */
+.home-rest, .tabbar { transition: opacity .2s ease; }
+body.is-holding .home-rest, body.is-holding .tabbar, body.is-holding .hero .btn-quiet { opacity: .3; pointer-events: none; }
 
-/* Formular an der Stelle des Feeds */
-.inline-flow { animation: flow-in .45s var(--ease-pop, cubic-bezier(.34, 1.56, .64, 1)); scroll-margin-top: var(--space-4); }
+/* Beim Ausfüllen: Leiste unten weg (alles frei lesbar), Formular ohne Übergang, „Fertig“ steht am Ende und nicht schwebend */
+.app.is-flow .tabbar { display: none; }
+.inline-flow { animation: fade .2s ease; }
 .inline-card { padding: var(--space-6) var(--space-4); }
-@keyframes flow-in { from { opacity: 0; transform: translateY(24px) scale(.98); } to { opacity: 1; transform: none; } }
+.inline-card .sheet-actions { position: static; padding-bottom: 0; }
+.app.is-flow .content { padding-bottom: var(--space-8); }
 
 @media (prefers-reduced-motion: reduce) {
-  .is-holding .pop-kernel { animation: none; }
-  .is-popped .pop-btn, .inline-flow { animation: none; }
-  .is-popped .pop-bits i { animation: none; }
+  .is-holding .pop-kernel, .is-popped .pop-bits i, .inline-flow { animation: none; }
 }

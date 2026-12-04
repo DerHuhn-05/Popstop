@@ -183,7 +183,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
 
   if (inline)
     return (
-      <section className="card inline-card" aria-label={title} ref={(el) => el?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })}>
+      <section className="card inline-card" aria-label={title}>
         {body}
       </section>
     );

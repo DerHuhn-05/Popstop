@@ -7,10 +7,9 @@ export const HOLD_MS = 1250;
 
 function Kernel() {
   return (
-    <svg viewBox="0 0 64 64" width="88" height="88" aria-hidden="true">
-      <path d="M32 7c13 0 20 10 19 22-1 13-9 25-19 28-10-3-18-15-19-28C12 17 19 7 32 7z" fill="var(--butter)" stroke="#17141C" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M32 40c4 4 6 9 5 15-2 1-3 1.6-5 2-2-.4-3-1-5-2-1-6 1-11 5-15z" fill="#F4E3B0" stroke="#17141C" strokeWidth="2" strokeLinejoin="round" />
-      <ellipse cx="25" cy="19" rx="4" ry="6" fill="#fff" opacity=".55" transform="rotate(-20 25 19)" />
+    <svg viewBox="0 0 64 64" width="84" height="84" aria-hidden="true">
+      <path d="M32 8c12 0 19 10 18 21-1 12-8 24-18 27-10-3-17-15-18-27C13 18 20 8 32 8z" fill="var(--ink)" />
+      <path d="M32 38c3.5 3.5 5 8 4.5 13-1.5.8-3 1.3-4.5 1.7-1.5-.4-3-.9-4.5-1.7-.5-5 1-9.5 4.5-13z" fill="var(--butter)" />
     </svg>
   );
 }
@@ -87,7 +86,7 @@ export function PopButton({ disabled, busy, onPop, hint }: { disabled?: boolean;
           <Kernel />
         </span>
         <span className="pop-corn" aria-hidden="true">
-          <Mark size={96} color="#FFFDF6" />
+          <Mark size={104} color="var(--ink)" />
         </span>
         <span className="pop-bits" aria-hidden="true">
           <i /><i /><i /><i /><i /><i />
