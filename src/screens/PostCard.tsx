@@ -1,7 +1,9 @@
 // Beitrag im Feed: Kopfzeile, großes Bild, Herz und Kommentare, Beschreibung, Tags (wie im Prototyp).
+import { useState } from 'react';
 import type { Profile, Session } from '../domain/types';
+import { EditSession } from './EditSession';
 import { relTime } from '../lib/format';
-import { deleteSession, toggleLike, useStore } from '../data/store';
+import { toggleLike, useStore } from '../data/store';
 import { Avatar, KernelRating } from '../components/ui';
 import { PhotoImg } from '../components/PhotoImg';
 import { Icon, Mark } from '../components/Icon';
@@ -22,6 +24,7 @@ function pick(id: string) {
 
 export function PostCard({ session: s, author, mine }: { session: Session; author?: Profile; mine?: boolean }) {
   const me = useStore((st) => st.account?.id ?? 'me');
+  const [editing, setEditing] = useState(false);
   const likes = useStore((st) => st.likes[s.id]) ?? NONE;
   const comments = useStore((st) => st.comments[s.id]?.length ?? 0);
   const d = s.details;
@@ -62,13 +65,8 @@ export function PostCard({ session: s, author, mine }: { session: Session; autho
             {comments > 0 && <span className="t-counter">{comments}</span>}
           </span>
           {mine && (
-            <button
-              className="link danger post-delete"
-              onClick={() => {
-                if (confirm('Diesen Plopp-Moment löschen? Das lässt sich nicht rückgängig machen.')) deleteSession(s.id);
-              }}
-            >
-              Löschen
+            <button className="icon-btn post-edit" onClick={() => setEditing(true)} aria-label="Plopp-Moment bearbeiten oder löschen">
+              <Icon name="edit" size={22} />
             </button>
           )}
         </div>
@@ -87,6 +85,7 @@ export function PostCard({ session: s, author, mine }: { session: Session; autho
           </ul>
         )}
       </div>
+      {editing && <EditSession session={s} onClose={() => setEditing(false)} />}
     </article>
   );
 }

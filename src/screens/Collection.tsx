@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
-import { deleteSession, updateDetails, useStore } from '../data/store';
+import { deleteSession, useStore } from '../data/store';
 import { cities, countries, statsOf } from '../domain/stats';
-import { CONTINENTS, CONTINENT_TOTAL, COUNTRY_TOTAL, currencyOf, type ContinentCode } from '../domain/geo';
+import { CONTINENTS, CONTINENT_TOTAL, COUNTRY_TOTAL, type ContinentCode } from '../domain/geo';
 import { PLACE_TYPES } from '../domain/options';
-import type { Session, SessionDetails } from '../domain/types';
-import { Empty, Header, Sheet } from '../components/ui';
+import type { Session } from '../domain/types';
+import { Empty, Header } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { SessionCard } from './SessionCard';
-import { DetailsForm } from './DetailsForm';
+import { EditSession } from './EditSession';
 import { fmtDate, fmtMoney } from '../lib/format';
 import { MapView } from '../components/map/MapView';
 
@@ -174,9 +174,7 @@ function PlaceTypes() {
 
 function Sessions() {
   const sessions = useStore((s) => s.sessions);
-  const friends = useStore((s) => s.friends);
   const [editing, setEditing] = useState<Session | null>(null);
-  const [draft, setDraft] = useState<SessionDetails | null>(null);
   if (!sessions.length) return <Empty>Noch kein Plopp-Moment.</Empty>;
   return (
     <div className="stack-3">
@@ -185,10 +183,7 @@ function Sessions() {
           <div className="card-actions">
             <button
               className="btn btn-secondary btn-sm"
-              onClick={() => {
-                setEditing(s);
-                setDraft(s.details);
-              }}
+              onClick={() => setEditing(s)}
             >
               Bearbeiten
             </button>
@@ -203,23 +198,7 @@ function Sessions() {
           </div>
         </SessionCard>
       ))}
-      <Sheet open={!!editing} onClose={() => setEditing(null)} title="Plopp-Moment bearbeiten">
-        {editing && draft && (
-          <div className="stack-6">
-            <h2 className="t-title-2">{editing.place.city}</h2>
-            <DetailsForm value={draft} onChange={setDraft} currency={currencyOf(editing.place.countryCode)} friends={friends} />
-            <button
-              className="btn btn-primary btn-lg"
-              onClick={() => {
-                updateDetails(editing.id, draft);
-                setEditing(null);
-              }}
-            >
-              Speichern
-            </button>
-          </div>
-        )}
-      </Sheet>
+      {editing && <EditSession session={editing} onClose={() => setEditing(null)} />}
     </div>
   );
 }

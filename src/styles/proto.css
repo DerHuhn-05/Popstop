@@ -234,7 +234,7 @@ body.is-holding .home-rest, body.is-holding .tabbar, body.is-holding .hero .btn-
 body.tour-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .tour-hole, .mascot-eyes circle, .mascot-wave, .tour-dim, .tour-popi, .tour-popi-wrap, .tour-bit, .tour-popi .tour-bubble { animation: none; } .tour-bit { display: none; } }
 
-.post-delete { margin-left: auto; min-height: 44px; padding: 0 var(--space-2); }
+.post-edit { margin-left: auto; }
 
 /* Like und Kommentar: linksbündig, jede Taste ist so breit wie Symbol plus Zahl, die zweite rückt entsprechend nach */
 .social, .post-actions { justify-content: flex-start; gap: var(--space-2); }
