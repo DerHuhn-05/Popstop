@@ -1,6 +1,6 @@
 // Popi erklärt in einer Sprechblase. Alles außer dem Element, das man antippen soll, wird dunkel.
 // Einklappen macht daraus ein kleines Popi-Symbol, „Überspringen“ gibt es immer (auch eingeklappt).
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Mascot } from './Mascot';
 import { Icon } from './Icon';
 import { SECTIONS, skipAll, tourCollapse, tourNext, useTour } from '../lib/tour';
@@ -8,11 +8,15 @@ import { SECTIONS, skipAll, tourCollapse, tourNext, useTour } from '../lib/tour'
 type Box = { top: number; left: number; width: number; height: number };
 const PAD = 8;
 
-function useTargetBox(target: string | undefined, on: boolean): Box | null {
+/** `stable`: zwei Messungen hintereinander gleich (Scrollen und Aufbau sind fertig), erst dann erscheint Popi. */
+function useTargetBox(target: string | undefined, on: boolean): { box: Box | null; stable: boolean } {
   const [box, setBox] = useState<Box | null>(null);
+  const [stable, setStable] = useState(false);
   useEffect(() => {
+    setStable(false);
     if (!on || !target) return setBox(null);
     let raf = 0;
+    let prev: Box | null = null;
     let scrolled = false;
     const measure = () => {
       const el = document.querySelector(`[data-tour="${target}"]`);
@@ -24,18 +28,24 @@ function useTargetBox(target: string | undefined, on: boolean): Box | null {
           if (r0.top < 80 || r0.bottom > window.innerHeight - 80) el.scrollIntoView({ block: 'center' });
         }
         const r = el.getBoundingClientRect();
+        const same = !!prev && Math.abs(prev.top - r.top) < 1 && Math.abs(prev.left - r.left) < 1 && Math.abs(prev.width - r.width) < 1 && Math.abs(prev.height - r.height) < 1;
+        prev = { top: r.top, left: r.left, width: r.width, height: r.height };
+        setStable(same);
         setBox((b) =>
           b && Math.abs(b.top - r.top) < 1 && Math.abs(b.left - r.left) < 1 && Math.abs(b.width - r.width) < 1 && Math.abs(b.height - r.height) < 1
             ? b
             : { top: r.top, left: r.left, width: r.width, height: r.height },
         );
-      } else setBox(null);
+      } else {
+        setBox(null);
+        setStable(false);
+      }
       raf = window.setTimeout(measure, 150); // Layout ändert sich (Reiterwechsel, Laden)
     };
     measure();
     return () => clearTimeout(raf);
   }, [target, on]);
-  return box;
+  return { box, stable };
 }
 
 export function Tour() {
@@ -43,7 +53,20 @@ export function Tour() {
   const steps = t.section ? SECTIONS[t.section] : [];
   const step = steps[t.idx];
   const open = !!step && !t.collapsed;
-  const box = useTargetBox(step?.target, open);
+  const { box, stable } = useTargetBox(step?.target, open);
+  const group = useRef<HTMLElement>(null);
+  const [h, setH] = useState(170);
+  const [gaveUp, setGaveUp] = useState(false); // Ziel nicht gefunden: Popi erscheint unten
+  const stepKey = `${t.section}${t.idx}`;
+  useEffect(() => {
+    setGaveUp(false);
+    if (!step?.target) return;
+    const id = setTimeout(() => setGaveUp(true), 1500);
+    return () => clearTimeout(id);
+  }, [stepKey]);
+  useLayoutEffect(() => {
+    if (group.current) setH(group.current.offsetHeight);
+  });
 
   useEffect(() => {
     document.body.classList.toggle('tour-open', open);
@@ -75,8 +98,18 @@ export function Tour() {
   const vh = window.innerHeight;
   const vw = window.innerWidth;
   const hole = box && { top: box.top - PAD, left: box.left - PAD, width: box.width + 2 * PAD, height: box.height + 2 * PAD };
-  // Liegt das Ziel unten, sitzt Popi oben, sonst unten.
-  const top = !!box && box.top > vh * 0.42;
+  const waiting = !!step.target && !stable && !gaveUp; // Popi wartet, bis das Ziel an seinem Platz ist
+
+  // Popi und Sprechblase direkt am Ziel: darunter, sonst darüber; passt beides nicht, unten am Rand.
+  const GAP = 14;
+  const EDGE = 12;
+  let place: { top: number } | { bottom: number } = { bottom: 20 };
+  if (hole && stable) {
+    const below = vh - (hole.top + hole.height) - GAP - EDGE;
+    const above = hole.top - GAP - EDGE;
+    if (below >= h) place = { top: hole.top + hole.height + GAP };
+    else if (above >= h) place = { top: hole.top - GAP - h };
+  }
 
   return (
     <div className="tour-layer" role="region" aria-label="Popi erklärt">
@@ -91,8 +124,13 @@ export function Tour() {
       ) : (
         <div className="tour-dim is-full" style={{ inset: 0 }} />
       )}
-      <section className={`tour-popi ${top ? 'is-top' : 'is-bottom'}`} aria-live="polite">
-        <Mascot size={96} mood={step.mood} key={`${t.section}${t.idx}`} />
+      {!waiting && (
+      <section className="tour-popi" ref={group} style={place} key={stepKey} aria-live="polite">
+        <span className="tour-popi-wrap">
+          <Mascot size={96} mood={step.mood} />
+          <i className="tour-bit b1" />
+          <i className="tour-bit b2" />
+        </span>
         <div className="tour-bubble">
           <button className="icon-btn tour-fold" onClick={() => tourCollapse(true)} aria-label="Popi einklappen">
             <Icon name="chevron" size={20} style={{ transform: 'rotate(90deg)' }} />
@@ -110,6 +148,7 @@ export function Tour() {
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 }
