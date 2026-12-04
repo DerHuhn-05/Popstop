@@ -125,6 +125,8 @@ export function App() {
     if (t === tab) return;
     const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const dir = TABS.findIndex((x) => x.id === t) > TABS.findIndex((x) => x.id === tab) ? 'fwd' : 'back';
+    document.documentElement.dataset.dir = dir;
     if (doc.startViewTransition && !calm) doc.startViewTransition(() => flushSync(() => setTab(t)));
     else setTab(t);
   };
@@ -159,7 +161,8 @@ export function App() {
         {tab === 'badges' && <Badges />}
         {tab === 'profile' && <ProfileScreen />}
       </div>
-      <nav className="tabbar" aria-label="Hauptnavigation">
+      <nav className="tabbar" aria-label="Hauptnavigation" style={{ ['--i' as string]: Math.max(0, TABS.findIndex((x) => x.id === tab)) }}>
+        <span className="tab-pill" aria-hidden="true" />
         {TABS.map((t) => (
           <button key={t.id} data-tour={`tab-${t.id}`} className={`tab${tab === t.id ? ' is-active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} onClick={() => switchTab(t.id)}>
             <span className="tab-icon">

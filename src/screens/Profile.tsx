@@ -11,6 +11,7 @@ import { deleteMyData, deleteMyFiles, saveNotificationPrefs, savePushSubscriptio
 import { Avatar, Empty, Header, Sheet, Toggle } from '../components/ui';
 import { squareAvatar } from '../lib/image';
 import { Icon } from '../components/Icon';
+import { SlideOver } from '../components/SlideOver';
 import { locate, LOCATE_ERRORS } from '../lib/location';
 import { Legal, type LegalPage } from './Legal';
 import { userById } from '../data/store';
@@ -365,8 +366,11 @@ export function ProfileScreen() {
   const st = statsOf(sessions);
   const { counts, total, avg } = ratingCounts(sessions);
   const max = Math.max(1, ...counts);
-  if (view === 'settings') return <SettingsScreen onBack={() => setView('profile')} />;
   return (
+    <>
+    {view === 'settings' && (
+      <SlideOver onClosed={() => setView('profile')}>{(close) => <SettingsScreen onBack={close} />}</SlideOver>
+    )}
     <main className="screen">
       <Header
         title="Profil"
@@ -435,5 +439,6 @@ export function ProfileScreen() {
         {sessions.length === 0 ? <Empty>Noch kein Plopp-Moment.</Empty> : sessions.slice(0, 20).map((s) => <PostCard key={s.id} session={s} mine author={account} />)}
       </section>
     </main>
+    </>
   );
 }
