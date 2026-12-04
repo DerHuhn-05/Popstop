@@ -175,32 +175,32 @@ body.is-holding .home-rest, body.is-holding .tabbar, body.is-holding .hero .btn-
 .mascot-wave { animation: popi-hop .7s ease 1; }
 @keyframes popi-hop { 30% { transform: translateY(-8px) rotate(-4deg); } 60% { transform: translateY(0) rotate(3deg); } 80% { transform: translateY(-3px); } }
 
-.tour {
-  position: fixed; z-index: 60; left: 50%; transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + var(--space-3) * 2);
-  width: min(calc(100% - 2 * var(--space-4)), 480px);
-  background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4) var(--space-3);
-  box-shadow: inset 0 0 0 1.5px var(--ink); display: flex; flex-direction: column; gap: var(--space-3);
-  animation: fade .2s ease;
+/* Popi in einer Sprechblase, Rest des Bildschirms dunkel (nur das Erklärte bleibt hell und antippbar) */
+.tour-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.tour-dim { position: fixed; pointer-events: auto; }
+.tour-dim.is-full { background: rgba(23, 20, 28, .74); animation: fade .2s ease; }
+.tour-hole { position: fixed; border-radius: 22px; outline: 3px solid var(--butter); outline-offset: 0; box-shadow: 0 0 0 200vmax rgba(23, 20, 28, .74); pointer-events: none; animation: tour-pulse 1.3s ease-in-out infinite; }
+@keyframes tour-pulse { 50% { outline-color: transparent; } }
+.tour-popi {
+  position: fixed; left: 50%; transform: translateX(-50%); width: min(calc(100% - 2 * var(--space-4)), 480px);
+  display: flex; align-items: flex-end; gap: var(--space-2); pointer-events: auto; animation: fade .2s ease;
 }
-.tour-bar { display: flex; gap: 3px; }
-.tour-bar span { flex: 1; height: 3px; border-radius: 2px; background: var(--line); }
-.tour-bar span.is-on { background: var(--ink); }
-.tour-body { display: grid; grid-template-columns: 72px 1fr auto; gap: var(--space-3); align-items: start; }
-.tour-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.tour-fold { margin: -8px -8px 0 0; }
-.tour-actions { display: flex; align-items: center; gap: var(--space-2); }
-.tour-skip { background: none; border: 0; padding: var(--space-2) 0; min-height: 40px; font: inherit; font-size: 15px; color: var(--ink-muted); text-decoration: underline; cursor: pointer; }
+.tour-popi.is-bottom { bottom: calc(env(safe-area-inset-bottom) + var(--space-5)); }
+.tour-popi.is-top { top: calc(env(safe-area-inset-top) + var(--space-4)); }
+.tour-popi > .mascot { flex: none; }
+.tour-bubble { position: relative; flex: 1; min-width: 0; background: var(--surface); color: var(--ink); border: 2px solid var(--ink); border-radius: 22px; padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: 8px; }
+.tour-bubble::before { content: ''; position: absolute; left: -11px; bottom: 26px; width: 18px; height: 18px; background: var(--surface); border-left: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(45deg); }
+.tour-say { font-size: 19px; line-height: 1.35; font-weight: 600; padding-right: 28px; }
+.tour-fold { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; }
+.tour-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.tour-actions .btn { min-height: 48px; font-size: 17px; padding: 0 var(--space-5); }
+.tour-skip { background: none; border: 0; padding: var(--space-2) 0; min-height: 44px; font: inherit; font-size: 16px; color: var(--ink-muted); text-decoration: underline; cursor: pointer; }
 .tour-mini {
   position: fixed; z-index: 60; right: var(--space-4); left: var(--space-4); margin-left: auto; max-width: 328px;
   bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + var(--space-3) * 2);
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-  background: var(--surface); border-radius: 999px; padding: 4px var(--space-4) 4px 4px; box-shadow: inset 0 0 0 1.5px var(--ink);
+  background: var(--surface); border-radius: 999px; padding: 4px var(--space-4) 4px 4px; box-shadow: inset 0 0 0 2px var(--ink);
 }
-.tour-mini-open { display: flex; align-items: center; gap: var(--space-2); background: none; border: 0; padding: 0; cursor: pointer; color: var(--ink); font: inherit; font-weight: 600; }
-
-/* Umrandung des gerade erklärten Elements */
-.tour-hl { outline: 3px solid var(--ink); outline-offset: 5px; animation: tour-pulse 1.3s ease-in-out infinite; position: relative; z-index: 5; }
-@keyframes tour-pulse { 50% { outline-color: transparent; } }
-body.tour-open .content { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 300px); }
-@media (prefers-reduced-motion: reduce) { .tour-hl, .mascot-eyes circle, .mascot-wave, .tour { animation: none; } }
+.tour-mini-open { display: flex; align-items: center; gap: var(--space-2); background: none; border: 0; padding: 0; cursor: pointer; color: var(--ink); font: inherit; font-size: 17px; font-weight: 700; }
+body.tour-open { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .tour-hole, .mascot-eyes circle, .mascot-wave, .tour-dim, .tour-popi { animation: none; } }

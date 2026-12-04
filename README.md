@@ -161,6 +161,12 @@ Ohne die Variablen läuft die App wie bisher als lokale Vorschau.
 - **Kleine Hürden:** verstecktes Feld (Honeypot), Mindestzeit von 2,5 s im Formular, 5 Konten je Aufrufer und Stunde, Suche nach Benutzernamen erst ab 3 Zeichen.
 - **Aufräumen (0011):** `popstop.cleanup_orphans()` löscht Popstop-Konten ohne Profil, die älter als 2 Tage sind. Läuft täglich per pg_cron, sofern die Erweiterung aktiv ist, sonst von Hand: `select popstop.cleanup_orphans();`.
 
-## Tour mit Popi
+## Popi erklärt (Tutorial)
 
-Beim ersten Start nach der Einführung führt **Popi**, das Popcorn-Maskottchen (dasselbe Wesen wie bei leeren Listen), in 12 Schritten durch die App: Ploppen, Formular, Nachtragen, Standort-Datenschutz, Sammlung, Statistik, Freunde, Liken, Badges, Profil. Die Schritte stehen in `src/lib/tour.ts`, die Oberfläche in `src/components/Tour.tsx`. Die Tour lässt sich **einklappen** (kleines Popi-Symbol unten, Tipp öffnet sie wieder) und **überspringen** (immer sichtbar, auch eingeklappt). Jedes Konto bekommt die Tour einmal von selbst: direkt nach der Einführung bei neuen Konten, beim nächsten Öffnen bei bestehenden. „Schon gesehen“ steht im Browser (`popstop:tour:<id>`) und bei echten Konten zusätzlich in den Konto-Metadaten (`popstop_tour`), damit sie auf einem anderen Gerät nicht noch mal kommt. Neu starten: Profil → Einstellungen → Hilfe und Kontakt → Tour starten, oder in der leeren Freundesliste „Popi erklärt dir, wie Freunde funktionieren“.
+**Popi**, das Popcorn-Maskottchen (dasselbe Wesen wie bei leeren Listen), erklärt jeden Bereich beim **ersten Besuch**: Start, Plopp-Formular, Sammlung, Freunde, Badges, Profil. Pro Bereich gibt es ein bis drei kurze Sprechblasen (Schrift ab 19 px). Der Rest des Bildschirms wird dunkel, nur das Erklärte bleibt hell und antippbar. Die Texte stehen in `src/lib/tour.ts`, die Oberfläche in `src/components/Tour.tsx`.
+
+- **Einklappen** (Pfeil in der Blase) macht daraus ein kleines Popi-Symbol, ein Tipp klappt es wieder auf (auch Esc).
+- **Überspringen** gibt es immer, auch eingeklappt; es beendet alle Erklärungen.
+- „Schon gesehen“ gilt je Bereich und Konto: im Browser (`popstop:tour:<id>`) und bei echten Konten in den Konto-Metadaten (`popstop_tour`), damit nichts auf einem zweiten Gerät noch mal kommt.
+- Wer ploppt, hat die Start-Erklärung erledigt; das Formular wird beim ersten Mal erklärt.
+- Noch mal sehen: Profil → Einstellungen → Hilfe und Kontakt → „Erklärungen zurücksetzen“, oder in der leeren Freundesliste „Popi erklärt dir, wie Freunde funktionieren“.

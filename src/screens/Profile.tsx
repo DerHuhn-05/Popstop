@@ -5,7 +5,7 @@ import {
 } from '../data/store';
 import { ratingCounts, statsOf } from '../domain/stats';
 import { PostCard } from './PostCard';
-import { startTour } from '../lib/tour';
+import { resetTour, visit } from '../lib/tour';
 import { enablePush, pushState, type PushState } from '../lib/push';
 import { deleteMyData, deleteMyFiles, saveNotificationPrefs, savePushSubscription, signOut } from '../lib/auth';
 import { Avatar, Empty, Header, Sheet, Toggle } from '../components/ui';
@@ -298,12 +298,13 @@ function Help({ onClose }: { onClose: () => void }) {
     <div className="stack-6">
       <h2 className="t-title-2">Hilfe und Kontakt</h2>
       <details className="card">
-        <summary className="t-headline">Tour mit Popi</summary>
-        <p className="t-body">Popi zeigt dir die App Schritt für Schritt.</p>
+        <summary className="t-headline">Popi noch mal fragen</summary>
+        <p className="t-body">Popi erklärt jeden Bereich beim nächsten Besuch noch einmal.</p>
         <button className="btn btn-primary btn-sm" onClick={() => {
             onClose();
-            startTour();
-          }}>Tour starten</button>
+            resetTour();
+            visit('profile');
+          }}>Erklärungen zurücksetzen</button>
       </details>
       <details className="card">
         <summary className="t-headline">Wie ploppe ich?</summary>

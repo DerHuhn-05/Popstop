@@ -10,6 +10,7 @@ import { canUndo, formatCountdown, RULES } from '../domain/rules';
 import { currencyOf } from '../domain/geo';
 import { cities } from '../domain/stats';
 import type { BadgeDef } from '../domain/badges';
+import { visit } from '../lib/tour';
 
 export type FlowMode = 'ask' | 'button' | 'late';
 
@@ -56,6 +57,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
 
   useEffect(() => {
     onEditingChange(step.k === 'done');
+    if (step.k === 'done') visit('form');
   }, [step.k, onEditingChange]);
 
   const finish = (r: CheckInResult) => {

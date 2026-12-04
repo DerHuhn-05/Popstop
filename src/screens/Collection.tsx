@@ -72,7 +72,7 @@ function CollectionMap() {
   const n = new Set(sessions.map((s) => s.place.countryCode)).size;
   return (
     <div className="stack-3">
-      <MapView cities={list} height={540} label="Deine Sammlung" />
+      <div data-tour="map"><MapView cities={list} height={540} label="Deine Sammlung" /></div>
       <p className="t-subhead muted">
         <span className="t-counter">{n}</span> von {COUNTRY_TOTAL} Ländern, <span className="t-counter">{list.length}</span> {list.length === 1 ? 'Stadt' : 'Städte'}. Tipp auf ein Land oder einen Punkt.
       </p>

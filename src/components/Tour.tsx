@@ -1,99 +1,106 @@
-// Popi führt durch die App: Sprechblase unten über der Leiste, passender Reiter wird geöffnet, das Gemeinte wird umrandet.
+// Popi erklärt in einer Sprechblase. Alles außer dem Element, das man antippen soll, wird dunkel.
 // Einklappen macht daraus ein kleines Popi-Symbol, „Überspringen“ gibt es immer (auch eingeklappt).
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Mascot } from './Mascot';
 import { Icon } from './Icon';
-import { TOUR, endTour, tourCollapse, tourGo, useTour, type TourTab } from '../lib/tour';
+import { SECTIONS, skipAll, tourCollapse, tourNext, useTour } from '../lib/tour';
 
-export function Tour({ onGoTab }: { onGoTab: (t: TourTab) => void }) {
+type Box = { top: number; left: number; width: number; height: number };
+const PAD = 8;
+
+function useTargetBox(target: string | undefined, on: boolean): Box | null {
+  const [box, setBox] = useState<Box | null>(null);
+  useEffect(() => {
+    if (!on || !target) return setBox(null);
+    let raf = 0;
+    const measure = () => {
+      const el = document.querySelector(`[data-tour="${target}"]`);
+      if (el) {
+        const r = el.getBoundingClientRect();
+        setBox((b) =>
+          b && Math.abs(b.top - r.top) < 1 && Math.abs(b.left - r.left) < 1 && Math.abs(b.width - r.width) < 1 && Math.abs(b.height - r.height) < 1
+            ? b
+            : { top: r.top, left: r.left, width: r.width, height: r.height },
+        );
+      } else setBox(null);
+      raf = window.setTimeout(measure, 150); // Layout ändert sich (Reiterwechsel, Laden)
+    };
+    measure();
+    return () => clearTimeout(raf);
+  }, [target, on]);
+  return box;
+}
+
+export function Tour() {
   const t = useTour();
-  const step = TOUR[t.step];
-
-  // Passenden Reiter öffnen (kein Scrollen, die Ziele liegen oben).
-  useEffect(() => {
-    if (t.active) onGoTab(step.tab);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t.active, t.step]);
-
-  // Ziel umranden. Der Reiter wird gerade erst gezeichnet, deshalb ein paar Versuche.
-  useEffect(() => {
-    if (!t.active || !step.target) return;
-    let el: Element | null = null;
-    let tries = 0;
-    const find = () => {
-      el = document.querySelector(`[data-tour="${step.target}"]`);
-      if (el) el.classList.add('tour-hl');
-      else if (tries++ < 10) timer = window.setTimeout(find, 150);
-    };
-    let timer = window.setTimeout(find, 80);
-    return () => {
-      clearTimeout(timer);
-      document.querySelectorAll('.tour-hl').forEach((x) => x.classList.remove('tour-hl'));
-    };
-  }, [t.active, t.step, step.target]);
+  const steps = t.section ? SECTIONS[t.section] : [];
+  const step = steps[t.idx];
+  const open = !!step && !t.collapsed;
+  const box = useTargetBox(step?.target, open);
 
   useEffect(() => {
-    document.body.classList.toggle('tour-open', t.active && !t.collapsed);
+    document.body.classList.toggle('tour-open', open);
     return () => document.body.classList.remove('tour-open');
-  }, [t.active, t.collapsed]);
-
+  }, [open]);
   useEffect(() => {
-    if (!t.active) return;
+    if (!t.section) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && tourCollapse(!t.collapsed);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [t.active, t.collapsed]);
+  }, [t.section, t.collapsed]);
 
-  if (!t.active) return null;
-  const last = t.step === TOUR.length - 1;
+  if (!step) return null;
 
   if (t.collapsed)
     return (
-      <div className="tour-mini" role="region" aria-label="Tour mit Popi, eingeklappt">
-        <button className="tour-mini-open" onClick={() => tourCollapse(false)} aria-label="Tour wieder aufklappen">
-          <Mascot size={44} />
-          <span className="t-subhead">Weiter mit Popi</span>
+      <div className="tour-mini" role="region" aria-label="Popi, eingeklappt">
+        <button className="tour-mini-open" onClick={() => tourCollapse(false)} aria-label="Popi wieder aufklappen">
+          <Mascot size={48} />
+          <span>Popi</span>
         </button>
-        <button className="tour-skip" onClick={() => endTour(false)}>
+        <button className="tour-skip" onClick={skipAll}>
           Überspringen
         </button>
       </div>
     );
 
+  const last = t.idx === steps.length - 1;
+  const vh = window.innerHeight;
+  const vw = window.innerWidth;
+  const hole = box && { top: box.top - PAD, left: box.left - PAD, width: box.width + 2 * PAD, height: box.height + 2 * PAD };
+  // Liegt das Ziel unten, sitzt Popi oben, sonst unten.
+  const top = !!box && box.top > vh * 0.42;
+
   return (
-    <section className="tour" role="region" aria-label="Tour mit Popi" aria-live="polite">
-      <div className="tour-bar" aria-hidden="true">
-        {TOUR.map((_, i) => (
-          <span key={i} className={i <= t.step ? 'is-on' : ''} />
-        ))}
-      </div>
-      <div className="tour-body">
-        <Mascot size={72} mood={step.mood} className="tour-popi" key={step.id} />
-        <div className="tour-text">
-          <p className="t-caption muted">
-            Schritt {t.step + 1} von {TOUR.length}
-          </p>
-          <h2 className="t-headline">{step.title}</h2>
-          <p className="t-subhead">{step.text}</p>
-        </div>
-        <button className="icon-btn tour-fold" onClick={() => tourCollapse(true)} aria-label="Tour einklappen">
-          <Icon name="chevron" size={20} style={{ transform: 'rotate(90deg)' }} />
-        </button>
-      </div>
-      <div className="tour-actions">
-        <button className="tour-skip" onClick={() => endTour(false)}>
-          Überspringen
-        </button>
-        <span className="grow" />
-        {t.step > 0 && (
-          <button className="btn btn-quiet btn-sm" onClick={() => tourGo(-1)}>
-            Zurück
+    <div className="tour-layer" role="region" aria-label="Popi erklärt">
+      {hole ? (
+        <>
+          <div className="tour-dim" style={{ top: 0, left: 0, right: 0, height: Math.max(0, hole.top) }} />
+          <div className="tour-dim" style={{ top: hole.top + hole.height, left: 0, right: 0, bottom: 0 }} />
+          <div className="tour-dim" style={{ top: hole.top, left: 0, width: Math.max(0, hole.left), height: hole.height }} />
+          <div className="tour-dim" style={{ top: hole.top, left: hole.left + hole.width, right: 0, height: hole.height }} />
+          <div className="tour-hole" style={{ top: hole.top, left: hole.left, width: Math.min(hole.width, vw), height: hole.height }} />
+        </>
+      ) : (
+        <div className="tour-dim is-full" style={{ inset: 0 }} />
+      )}
+      <section className={`tour-popi ${top ? 'is-top' : 'is-bottom'}`} aria-live="polite">
+        <Mascot size={96} mood={step.mood} key={`${t.section}${t.idx}`} />
+        <div className="tour-bubble">
+          <button className="icon-btn tour-fold" onClick={() => tourCollapse(true)} aria-label="Popi einklappen">
+            <Icon name="chevron" size={20} style={{ transform: 'rotate(90deg)' }} />
           </button>
-        )}
-        <button className="btn btn-primary btn-sm" onClick={() => tourGo(1)}>
-          {last ? 'Los geht’s' : 'Weiter'}
-        </button>
-      </div>
-    </section>
+          <p className="tour-say">{step.text}</p>
+          <div className="tour-actions">
+            <button className="tour-skip" onClick={skipAll}>
+              Überspringen
+            </button>
+            <button className="btn btn-primary" onClick={tourNext}>
+              {last ? 'Verstanden' : 'Weiter'}
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }
