@@ -1,5 +1,6 @@
 // Angaben zum Plopp-Moment (wie im Prototyp): oben Kamera und Album, dann Gesamtnote, Vibe, Geschmack, Portion,
 // Preis und eine FAQ-Liste zum Aufklappen (Wo bist du?, Detailbewertung, Wer war dabei?, Notiz, Mehr Angaben).
+import { useState } from 'react';
 import type { Photo, Profile, SessionDetails } from '../domain/types';
 import { DETAIL_RATINGS, DUDS, FLAVORS, MAX_VIBES, NOTE_MAX, ORIGINS, PHOTOS_MAX, PLACE_TYPES, SIZES, VIBES } from '../domain/options';
 import { ChipGroup, KernelRating } from '../components/ui';
@@ -31,6 +32,7 @@ export function DetailsForm({
 }: { value: SessionDetails; onChange: (d: SessionDetails) => void; currency: string; friends: Profile[] }) {
   const d = value;
   const up = (p: Partial<SessionDetails>) => onChange({ ...d, ...p });
+  const [priceText, setPriceText] = useState(() => (d.price ? String(d.price.amount).replace('.', ',') : ''));
 
   const addPhotos = async (files: FileList | null) => {
     if (!files) return;
@@ -107,9 +109,12 @@ export function DetailsForm({
             inputMode="decimal"
             aria-label={`Preis in ${d.price?.currency ?? currency}`}
             placeholder="0,00"
-            value={d.price ? String(d.price.amount).replace('.', ',') : ''}
+            value={priceText}
             onChange={(e) => {
-              const n = parseFloat(e.target.value.replace(',', '.'));
+              // Der Text bleibt, wie getippt (auch „12,“), nur der Betrag wird daraus gelesen.
+              const t = e.target.value.replace(/[^\d.,]/g, '');
+              setPriceText(t);
+              const n = parseFloat(t.replace(',', '.'));
               up({ price: Number.isFinite(n) && n >= 0 ? { amount: n, currency: d.price?.currency ?? currency } : undefined });
             }}
           />

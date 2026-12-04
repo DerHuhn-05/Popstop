@@ -100,3 +100,7 @@
 /* Honeypot gegen Bots: für Menschen unsichtbar, für Screenreader ausgeblendet */
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .turnstile { min-height: 65px; }
+
+/* Preisfeld: kein blauer Kasten um das Eingabefeld, der Rahmen der Pille wird beim Tippen nur dunkler */
+.price-input input:focus, .price-input input:focus-visible { outline: none; }
+.price-input:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
