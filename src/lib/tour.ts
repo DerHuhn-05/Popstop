@@ -1,6 +1,7 @@
 // Die Tour mit Popi: Stand (läuft, Schritt, eingeklappt) und „schon gesehen“ je Konto auf diesem Gerät.
 import { useSyncExternalStore } from 'react';
 import type { Mood } from '../components/Mascot';
+import { getState } from '../data/store';
 
 export type TourTab = 'start' | 'collection' | 'friends' | 'badges' | 'profile';
 export type TourStep = {
@@ -61,7 +62,30 @@ const remember = (v: 'done' | 'skipped') => {
   } catch {
     /* egal */
   }
+  // Echte Konten: auch am Konto vermerken, damit die Tour auf einem anderen Gerät nicht noch mal kommt.
+  if (getState().cloud)
+    import('./supabase')
+      .then((m) => m.getClient())
+      .then((c) => c.auth.updateUser({ data: { popstop_tour: v } }))
+      .catch(() => {});
 };
+
+/** Muss dieses Konto die Tour noch machen? Echte Konten fragen zusätzlich das Konto (nicht nur diesen Browser). */
+export async function tourNeeded(accountId: string): Promise<boolean> {
+  if (tourSeen(accountId)) return false;
+  if (!getState().cloud) return true;
+  try {
+    const c = await (await import('./supabase')).getClient();
+    const { data } = await c.auth.getUser();
+    if (data.user?.user_metadata?.popstop_tour) {
+      localStorage.setItem(KEY(accountId), String(data.user.user_metadata.popstop_tour));
+      return false;
+    }
+  } catch {
+    /* offline: lieber zeigen als überspringen */
+  }
+  return true;
+}
 
 /** Tour starten, optional bei einem bestimmten Schritt (Kennung aus TOUR). */
 export function startTour(at?: string) {

@@ -19,7 +19,7 @@ import { signOut } from './lib/auth';
 import { Mark } from './components/Icon';
 import { PushAsk, shouldAskPush } from './components/PushAsk';
 import { Tour } from './components/Tour';
-import { startTour, tourFor, tourSeen } from './lib/tour';
+import { startTour, tourFor, tourNeeded } from './lib/tour';
 
 type Tab = 'start' | 'collection' | 'friends' | 'badges' | 'profile';
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -90,13 +90,19 @@ export function App() {
     };
   }, [cloud, account?.id]);
 
-  // Beim ersten Mal (nach der Einführung) startet Popi die Tour. Wer sie überspringt, sieht sie nicht wieder von selbst.
+  // Beim ersten Mal (nach der Einführung) startet Popi die Tour. Jedes Konto bekommt sie einmal von selbst, auch wer sie überspringt, sieht sie nicht wieder.
   useEffect(() => {
     if (!account || !onboarded) return;
     tourFor(account.id);
-    if (tourSeen(account.id)) return;
-    const t = setTimeout(() => startTour(), 900);
-    return () => clearTimeout(t);
+    let gone = false;
+    let timer: number | undefined;
+    tourNeeded(account.id).then((need) => {
+      if (need && !gone) timer = window.setTimeout(() => startTour(), 900);
+    });
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
   }, [account?.id, onboarded]);
 
   // Nach dem ersten Plopp einmal nach Mitteilungen fragen (nur wenn der Browser es kann und der Server dafür eingerichtet ist).
