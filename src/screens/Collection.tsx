@@ -40,8 +40,8 @@ export function Collection() {
       <Header
         title="Sammlung"
         right={
-          <button className="btn btn-primary btn-sm" onClick={() => setView('stats')}>
-            <Icon name="chart" size={20} /> Statistik
+          <button className="btn btn-primary btn-xs" onClick={() => setView('stats')}>
+            <Icon name="chart" size={16} /> Statistik
           </button>
         }
       />

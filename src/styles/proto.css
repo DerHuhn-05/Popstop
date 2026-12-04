@@ -104,3 +104,9 @@
 /* Preisfeld: kein blauer Kasten um das Eingabefeld, der Rahmen der Pille wird beim Tippen nur dunkler */
 .price-input input:focus, .price-input input:focus-visible { outline: none; }
 .price-input:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
+
+/* Like und Kommentar im Feed: größer und leichter zu treffen; Statistik-Knopf: kompakt */
+.social { gap: var(--space-4); }
+.social-btn { min-height: 52px; min-width: 52px; gap: var(--space-2); padding: 0 var(--space-3); }
+.social-btn .t-counter { font-size: 20px; }
+.btn-xs { min-height: 30px; padding: 0 var(--space-3); font-size: 14px; gap: 6px; }

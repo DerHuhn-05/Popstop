@@ -94,12 +94,12 @@ function FeedItem({ sessionId, author }: { sessionId: string; author?: Profile }
     <SessionCard session={s} author={author}>
       <div className="social">
         <button className={`social-btn${liked ? ' is-on' : ''}`} aria-pressed={liked} onClick={() => toggleLike(s.id)}>
-          <Icon name="like" size={22} selected={liked} />
+          <Icon name="like" size={30} selected={liked} />
           <span className="t-counter">{likes.length || ''}</span>
           <span className="sr-only">Like</span>
         </button>
         <button className="social-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <Icon name="comment" size={22} />
+          <Icon name="comment" size={30} />
           <span className="t-counter">{comments.length || ''}</span>
           <span className="sr-only">Kommentare</span>
         </button>
