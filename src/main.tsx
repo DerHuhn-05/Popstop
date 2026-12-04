@@ -5,11 +5,13 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles/tokens.css';
 import './styles/app.css';
 import './styles/proto.css';
+import { ConfirmHost } from './components/Confirm';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
       <App />
+      <ConfirmHost />
     </ErrorBoundary>
   </StrictMode>,
 );

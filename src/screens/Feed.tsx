@@ -8,6 +8,7 @@ import { Header, Empty, Sheet } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { SessionCard } from './SessionCard';
 import { FriendSearch, RequestsSection } from './FriendRequests';
+import { askConfirm } from '../components/Confirm';
 
 const PAGE = 30;
 const NONE: string[] = [];
@@ -183,8 +184,8 @@ function FriendProfile({ friend, onDone }: { friend: Profile; onDone: () => void
       <div className="stack-3">
         <button
           className="btn btn-secondary"
-          onClick={() => {
-            if (confirm(`Freundschaft mit @${friend.username} beenden? Sie bekommen keine Nachricht.`)) {
+          onClick={async () => {
+            if (await askConfirm(`Freundschaft mit @${friend.username} beenden? Sie bekommen keine Nachricht.`, { title: 'Freundschaft beenden?', ok: 'Beenden', danger: true })) {
               removeFriend(friend.id);
               onDone();
             }
@@ -194,8 +195,8 @@ function FriendProfile({ friend, onDone }: { friend: Profile; onDone: () => void
         </button>
         <button
           className="btn btn-quiet danger"
-          onClick={() => {
-            if (confirm(`@${friend.username} sperren?`)) {
+          onClick={async () => {
+            if (await askConfirm(`@${friend.username} sperren? Ihr seht euch dann nicht mehr.`, { title: 'Nutzer sperren?', ok: 'Sperren', danger: true })) {
               blockUser(friend.id);
               onDone();
             }

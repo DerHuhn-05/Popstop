@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { Profile, Session } from '../domain/types';
 import { EditSession } from './EditSession';
+import { PostDetail } from './PostDetail';
 import { relTime } from '../lib/format';
 import { toggleLike, useStore } from '../data/store';
 import { Avatar, KernelRating } from '../components/ui';
@@ -25,6 +26,7 @@ function pick(id: string) {
 export function PostCard({ session: s, author, mine }: { session: Session; author?: Profile; mine?: boolean }) {
   const me = useStore((st) => st.account?.id ?? 'me');
   const [editing, setEditing] = useState(false);
+  const [detail, setDetail] = useState(false);
   const likes = useStore((st) => st.likes[s.id]) ?? NONE;
   const comments = useStore((st) => st.comments[s.id]?.length ?? 0);
   const d = s.details;
@@ -46,13 +48,15 @@ export function PostCard({ session: s, author, mine }: { session: Session; autho
         </div>
         {typeof d.rating === 'number' && <KernelRating label="Note" value={d.rating} size={16} />}
       </header>
-      {photo ? (
-        <PhotoImg photo={photo} className="post-photo" alt={photo.alt ?? `Foto: ${title}`} />
-      ) : (
-        <div className="post-photo is-placeholder" role="img" aria-label={`Foto: ${title}`} style={{ background: pick(s.id) }}>
-          <Mark size={120} color="var(--kernel)" />
-        </div>
-      )}
+      <button type="button" className="photo-open" onClick={() => setDetail(true)} aria-label={`Beitrag öffnen: ${title}`}>
+        {photo ? (
+          <PhotoImg photo={photo} className="post-photo" alt={photo.alt ?? `Foto: ${title}`} zoom={false} />
+        ) : (
+          <div className="post-photo is-placeholder" aria-hidden="true" style={{ background: pick(s.id) }}>
+            <Mark size={120} color="var(--kernel)" />
+          </div>
+        )}
+      </button>
       <div className="post-body">
         <div className="post-actions">
           <button className={`social-btn${liked ? ' is-on' : ''}`} aria-pressed={liked} onClick={() => toggleLike(s.id)}>
@@ -60,10 +64,10 @@ export function PostCard({ session: s, author, mine }: { session: Session; autho
             {likes.length > 0 && <span className="t-counter">{likes.length}</span>}
             <span className="sr-only">Like</span>
           </button>
-          <span className="social-btn" aria-label={`${comments} Kommentare`}>
+          <button className="social-btn" onClick={() => setDetail(true)} aria-label={`${comments} Kommentare, Beitrag öffnen`}>
             <Icon name="comment" size={22} />
             {comments > 0 && <span className="t-counter">{comments}</span>}
-          </span>
+          </button>
           {mine && (
             <button className="icon-btn post-edit" onClick={() => setEditing(true)} aria-label="Plopp-Moment bearbeiten oder löschen">
               <Icon name="edit" size={22} />
@@ -85,6 +89,7 @@ export function PostCard({ session: s, author, mine }: { session: Session; autho
           </ul>
         )}
       </div>
+      {detail && <PostDetail session={s} author={author} mine={mine} onClosed={() => setDetail(false)} onEdit={() => setEditing(true)} />}
       {editing && <EditSession session={s} onClose={() => setEditing(false)} />}
     </article>
   );

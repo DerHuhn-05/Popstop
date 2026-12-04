@@ -10,6 +10,7 @@ import { SessionCard } from './SessionCard';
 import { EditSession } from './EditSession';
 import { fmtDate, fmtMoney } from '../lib/format';
 import { MapView } from '../components/map/MapView';
+import { askConfirm } from '../components/Confirm';
 
 const TABS = ['Übersicht', 'Länder', 'Städte', 'Ort-Arten', 'Plopp-Momente'] as const;
 type Tab = (typeof TABS)[number];
@@ -189,8 +190,8 @@ function Sessions() {
             </button>
             <button
               className="btn btn-quiet btn-sm danger"
-              onClick={() => {
-                if (confirm('Diesen Plopp-Moment löschen? Das lässt sich nicht rückgängig machen.')) deleteSession(s.id);
+              onClick={async () => {
+                if (await askConfirm('Das lässt sich nicht rückgängig machen.', { title: 'Plopp-Moment löschen?', ok: 'Löschen', danger: true })) deleteSession(s.id);
               }}
             >
               Löschen

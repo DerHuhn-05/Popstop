@@ -5,6 +5,7 @@ import { currencyOf } from '../domain/geo';
 import type { Session, SessionDetails } from '../domain/types';
 import { Sheet } from '../components/ui';
 import { DetailsForm } from './DetailsForm';
+import { askConfirm } from '../components/Confirm';
 
 export function EditSession({ session, onClose, onToast }: { session: Session; onClose: () => void; onToast?: (t: string) => void }) {
   const friends = useStore((s) => s.friends);
@@ -27,8 +28,8 @@ export function EditSession({ session, onClose, onToast }: { session: Session; o
           </button>
           <button
             className="btn btn-quiet danger"
-            onClick={() => {
-              if (confirm('Diesen Plopp-Moment löschen? Das lässt sich nicht rückgängig machen.')) {
+            onClick={async () => {
+              if (await askConfirm('Das lässt sich nicht rückgängig machen.', { title: 'Plopp-Moment löschen?', ok: 'Löschen', danger: true })) {
                 deleteSession(session.id);
                 onClose();
               }

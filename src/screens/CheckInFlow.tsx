@@ -12,6 +12,7 @@ import { cities } from '../domain/stats';
 import type { BadgeDef } from '../domain/badges';
 import { endPractice } from '../lib/tour';
 import { missingRequired } from '../domain/options';
+import { askConfirm } from '../components/Confirm';
 
 export type FlowMode = 'ask' | 'button' | 'late' | 'practice';
 
@@ -143,9 +144,9 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
   };
 
   /** Verwerfen: Bei einem noch nicht gespeicherten Plopp passiert nichts, es gibt auch keine Sperre. */
-  const discard = () => {
+  const discard = async () => {
     const edited = details && JSON.stringify(details) !== initialDetails.current;
-    if (edited && !confirm('Plopp verwerfen? Deine Angaben gehen verloren.')) return;
+    if (edited && !(await askConfirm('Deine Angaben gehen verloren.', { title: 'Plopp verwerfen?', ok: 'Verwerfen', cancel: 'Weitermachen', danger: true }))) return;
     close();
   };
 

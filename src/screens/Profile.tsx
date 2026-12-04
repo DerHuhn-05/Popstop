@@ -15,6 +15,7 @@ import { SlideOver } from '../components/SlideOver';
 import { locate, LOCATE_ERRORS } from '../lib/location';
 import { Legal, type LegalPage } from './Legal';
 import { userById } from '../data/store';
+import { askConfirm } from '../components/Confirm';
 
 const THEMES: [Theme, string][] = [
   ['system', 'System'],
@@ -64,7 +65,7 @@ function SettingsScreen({ onBack }: { onBack: () => void }) {
     } else logout();
   };
   const doDelete = async () => {
-    if (!confirm('Konto löschen? Alle Plopp-Momente, Fotos und Badges werden sofort gelöscht.')) return;
+    if (!(await askConfirm('Alle Plopp-Momente, Fotos und Badges werden sofort gelöscht. Das lässt sich nicht rückgängig machen.', { title: 'Konto löschen?', ok: 'Endgültig löschen', danger: true }))) return;
     const st = getState();
     if (st.cloud && st.account) {
       // Erst die Dateien (Fotos, Profilbild), dann die Daten. Klappt etwas nicht, bleibt alles stehen und man kann es noch mal versuchen.

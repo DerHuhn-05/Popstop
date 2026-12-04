@@ -18,6 +18,7 @@ import { signupUrl } from '../../lib/auth';
 import { Sheet } from '../../components/ui';
 import { Legal, type LegalPage } from '../Legal';
 import { squareAvatar } from '../../lib/image';
+import { askConfirm } from '../../components/Confirm';
 
 export type Draft = {
   email: string;
@@ -232,10 +233,10 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
     next();
   });
 
-  const back = () => {
+  const back = async () => {
     if (step === 0 || (resume && step === 1)) {
       const dirty = Object.entries(draft).some(([k, v]) => v !== EMPTY[k as keyof Draft]);
-      if (!dirty || confirm('Registrierung abbrechen? Deine Angaben gehen verloren.')) {
+      if (!dirty || (await askConfirm('Deine Angaben gehen verloren.', { title: 'Registrierung abbrechen?', ok: 'Abbrechen', cancel: 'Weitermachen', danger: true }))) {
         clearDraft();
         onCancel();
       }
