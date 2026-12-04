@@ -91,6 +91,10 @@ export function PopButton({ disabled, busy, onPop, hint }: { disabled?: boolean;
         <span className="pop-corn" aria-hidden="true">
           <Mark size={104} color="var(--ink)" />
         </span>
+        <span className="pop-bits" aria-hidden="true">
+          <i />
+          <i />
+        </span>
       </button>
       <p id="pop-hint" className="pop-label t-headline" aria-live="polite">
         {label}

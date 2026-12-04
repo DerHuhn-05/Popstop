@@ -126,26 +126,47 @@
 .pop-ring-bg { stroke: rgba(23, 20, 28, .14); }
 .pop-ring-fill { stroke: var(--ink); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
 .pop-kernel { display: grid; transition: opacity .15s ease; }
-/* zwei Körner: links aufrecht, rechts kopfüber */
-.pop-k1 { translate: -30px 8px; rotate: -12deg; }
-.pop-k2 { translate: 30px -8px; rotate: 168deg; }
-.pop-corn { opacity: 0; transform: scale(.4); transition: transform .3s ease .08s, opacity .15s ease .08s; }
+/* zwei Körner, bewusst ungleich: anderer Winkel, andere Größe, anderer Platz */
+.pop-k1 { translate: -34px 12px; rotate: -28deg; scale: 1; }
+.pop-k2 { translate: 28px -16px; rotate: 141deg; scale: .82; }
+.pop-corn { opacity: 0; transform: scale(.3); }
+.pop-bits { position: relative; width: 0; height: 0; }
+.pop-bits i { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--ink); opacity: 0; }
 .pop-label { min-height: 1.5em; text-align: center; }
 
-/* Halten: Knopf wird etwas kleiner, der Ring füllt sich, die Körner zittern gegenläufig */
+/* Halten: Ring füllt sich, die Körner zittern nicht im Takt (andere Dauer, Richtung, Drehung) */
 .is-holding .pop-btn { transform: scale(.95); }
 .is-holding .pop-ring-fill { stroke-dashoffset: 0; transition: stroke-dashoffset .9s linear; }
-.is-holding .pop-k1 { animation: shake-a .4s linear infinite; }
-.is-holding .pop-k2 { animation: shake-b .4s linear infinite; }
-@keyframes shake-a { 0%, 100% { translate: -30px 8px; } 25% { translate: -32px 8px; } 75% { translate: -28px 8px; } }
-@keyframes shake-b { 0%, 100% { translate: 30px -8px; } 25% { translate: 28px -8px; } 75% { translate: 32px -8px; } }
+.is-holding .pop-k1 { animation: shake-a .31s linear infinite; }
+.is-holding .pop-k2 { animation: shake-b .47s linear .08s infinite; }
+@keyframes shake-a {
+  0%, 100% { translate: -34px 12px; rotate: -28deg; }
+  30% { translate: -37px 10px; rotate: -35deg; }
+  65% { translate: -31px 14px; rotate: -21deg; }
+}
+@keyframes shake-b {
+  0%, 100% { translate: 28px -16px; rotate: 141deg; }
+  20% { translate: 27px -19px; rotate: 130deg; }
+  50% { translate: 30px -14px; rotate: 152deg; }
+  80% { translate: 26px -17px; rotate: 137deg; }
+}
 
-/* Plopp: ein Korn fliegt weg, das andere wird zu Popcorn */
+/* Plopp: ein Korn schießt schnell weg, das andere wird mit Schwung zu Popcorn, zwei Teilchen fliegen davon */
 .is-popped .pop-ring-fill { stroke-dashoffset: 0; }
-.is-popped .pop-k2 { animation: fly .5s ease-in forwards; }
-.is-popped .pop-k1 { opacity: 0; }
-.is-popped .pop-corn { opacity: 1; transform: scale(1); }
-@keyframes fly { from { translate: 30px -8px; opacity: 1; visibility: visible; } to { translate: 150px -170px; rotate: 420deg; opacity: 0; visibility: hidden; } }
+.is-popped .pop-corn { opacity: 1; transform: none; }
+.is-popped .pop-kernel { opacity: 0; }
+.is-popped .pop-k2 { animation: fly .22s cubic-bezier(.5, 0, 1, .6) forwards; }
+.is-popped .pop-k1 { animation: k1-out .12s ease-in forwards; }
+.is-popped .pop-corn { animation: corn-pop .55s cubic-bezier(.2, 1.4, .4, 1) .05s both; }
+.is-popped .pop-btn { animation: pop-bounce .45s cubic-bezier(.34, 1.56, .64, 1); }
+.is-popped .pop-bits i:first-child { animation: bit-1 .5s ease-out .12s both; }
+.is-popped .pop-bits i:last-child { animation: bit-2 .5s ease-out .16s both; }
+@keyframes fly { from { translate: 28px -16px; opacity: 1; visibility: visible; } to { translate: 170px -200px; rotate: 560deg; opacity: 0; visibility: hidden; } }
+@keyframes k1-out { to { opacity: 0; scale: .2; } }
+@keyframes corn-pop { 0% { opacity: 0; transform: scale(.3) rotate(-18deg); } 45% { opacity: 1; transform: scale(1.4) rotate(6deg); } 70% { transform: scale(.92) rotate(-2deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes pop-bounce { 0% { transform: scale(.95); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes bit-1 { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(-84px, -70px) scale(.5); } }
+@keyframes bit-2 { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(78px, -88px) scale(.5); } }
 
 /* Gesperrt (20 Minuten nach einem Plopp): blass */
 .pop-wrap.is-off .pop-btn { background: var(--butter-soft); cursor: default; }
@@ -165,7 +186,7 @@ body.is-holding .home-rest, body.is-holding .tabbar, body.is-holding .hero .btn-
 .app.is-flow .content { padding-bottom: var(--space-8); }
 
 @media (prefers-reduced-motion: reduce) {
-  .is-holding .pop-kernel, .is-popped .pop-k2, .inline-flow { animation: none; }
+  .is-holding .pop-kernel, .is-popped .pop-k2, .is-popped .pop-k1, .is-popped .pop-corn, .is-popped .pop-btn, .is-popped .pop-bits i, .inline-flow { animation: none; }
 }
 
 /* ---------- Popi und die Tour ---------- */
