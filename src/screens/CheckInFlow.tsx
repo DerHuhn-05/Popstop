@@ -223,6 +223,11 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
   if (inline)
     return (
       <section className="card inline-card" aria-label={title}>
+        <div className="inline-bar">
+          <button className="icon-btn icon-btn-ring" onClick={step.k === 'done' ? discard : close} aria-label="Plopp abbrechen, nichts wird gespeichert">
+            <Icon name="close" size={22} />
+          </button>
+        </div>
         {body}
       </section>
     );

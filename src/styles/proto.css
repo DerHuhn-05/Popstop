@@ -145,7 +145,7 @@
 .is-popped .pop-k2 { animation: fly .5s ease-in forwards; }
 .is-popped .pop-k1 { opacity: 0; }
 .is-popped .pop-corn { opacity: 1; transform: scale(1); }
-@keyframes fly { from { translate: 30px -8px; opacity: 1; } to { translate: 150px -170px; rotate: 420deg; opacity: 0; } }
+@keyframes fly { from { translate: 30px -8px; opacity: 1; visibility: visible; } to { translate: 150px -170px; rotate: 420deg; opacity: 0; visibility: hidden; } }
 
 /* Gesperrt (20 Minuten nach einem Plopp): blass */
 .pop-wrap.is-off .pop-btn { background: var(--butter-soft); cursor: default; }
@@ -220,3 +220,11 @@ body.tour-open { overflow: hidden; }
 .social-btn { min-width: 0; width: auto; flex: none; gap: 6px; padding: 0 var(--space-2); }
 .social-btn:first-child { padding-left: 0; }
 .social-btn .t-counter { font-size: 20px; font-variant-numeric: tabular-nums; }
+
+/* Kein seitliches Scrollen: nur die Karte lässt sich mit dem Finger seitlich verschieben */
+html, body { overflow-x: clip; overscroll-behavior-x: none; }
+.app, .content, .screen { overflow-x: clip; max-width: 100%; }
+.friend-row, .photo-strip, .segmented, .legal-table { flex-wrap: wrap; overflow: visible; }
+.legal-table { display: table; table-layout: fixed; word-break: break-word; }
+.inline-bar { position: sticky; top: var(--space-2); z-index: 4; height: 0; display: flex; justify-content: flex-end; }
+.inline-bar .icon-btn { margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-2)) 0 0; background: var(--surface); }
