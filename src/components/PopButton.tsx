@@ -54,7 +54,7 @@ export function PopButton({ disabled, busy, onPop, hint }: { disabled?: boolean;
     phase === 'popped' ? 'Plopp!' : phase === 'holding' ? 'Weiter halten …' : disabled ? hint ?? 'Gerade nicht' : 'Gedrückt halten zum Ploppen';
 
   return (
-    <div className={`pop-wrap is-${phase}${disabled && phase === 'idle' ? ' is-off' : ''}`}>
+    <div data-tour="pop" className={`pop-wrap is-${phase}${disabled && phase === 'idle' ? ' is-off' : ''}`}>
       <button
         type="button"
         className="pop-btn"

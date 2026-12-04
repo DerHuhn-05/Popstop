@@ -3,6 +3,7 @@ import { type Comment, addComment, blockUser, deleteComment, removeFriend, toggl
 import type { Profile } from '../domain/types';
 import { cities, statsOf } from '../domain/stats';
 import { MapView } from '../components/map/MapView';
+import { startTour } from '../lib/tour';
 import { Header, Empty, Sheet } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { SessionCard } from './SessionCard';
@@ -59,7 +60,13 @@ export function Feed() {
         ))}
       </div>
       {sorted.length === 0 ? (
-        <Empty>Noch nichts von deinen Freunden. Teil dein Profil, damit sie dich finden.</Empty>
+        <Empty>
+          Noch nichts von deinen Freunden. Teil dein Profil, damit sie dich finden.
+          <br />
+          <button className="link" onClick={() => startTour('friends')}>
+            Popi erklärt dir, wie Freunde funktionieren
+          </button>
+        </Empty>
       ) : (
         <div className="stack-3">
           {sorted.slice(0, page * PAGE).map((s) => (

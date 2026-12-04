@@ -256,7 +256,7 @@ export function FriendSearch() {
   const typed = q.trim().replace(/^@/, '').length;
   return (
     <div className="stack-3">
-      <div className="search-field">
+      <div className="search-field" data-tour="search">
         <Icon name="search" size={22} />
         <input
           type="search"

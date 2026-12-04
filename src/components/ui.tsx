@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { Mascot } from './Mascot';
 import { Icon, Mark } from './Icon';
 
 export function Chip({ selected, onClick, children, disabled }: { selected?: boolean; onClick?: () => void; children: ReactNode; disabled?: boolean }) {
@@ -110,23 +111,11 @@ export function Toast({ children, onDone, ms = 6000 }: { children: ReactNode; on
   );
 }
 
-/** Leerer Zustand: ein einzelnes Korn mit zwei Augen, das sich umsieht. */
+/** Leerer Zustand: Popi, das Popcorn-Maskottchen, sieht sich um. */
 export function Empty({ children }: { children: ReactNode }) {
   return (
     <div className="empty">
-      <svg viewBox="0 0 64 64" width="96" height="96" aria-hidden="true">
-        <g fill="var(--butter)">
-          <circle cx="24" cy="26" r="12" />
-          <circle cx="40" cy="24" r="11" />
-          <circle cx="32" cy="38" r="13" />
-          <circle cx="19" cy="41" r="8" />
-          <circle cx="45" cy="40" r="8" />
-        </g>
-        <g fill="var(--ink)" className="empty-eyes">
-          <circle cx="28" cy="33" r="2.2" />
-          <circle cx="37" cy="33" r="2.2" />
-        </g>
-      </svg>
+      <Mascot size={96} />
       <p className="t-subhead muted">{children}</p>
     </div>
   );

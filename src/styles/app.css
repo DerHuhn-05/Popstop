@@ -284,7 +284,7 @@ textarea.input { resize: vertical; }
 }
 @keyframes toast-in { from { transform: translate(-50%, -120%); } to { transform: translate(-50%, 0); } }
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-3); padding: var(--space-6) var(--space-4); }
-.empty-eyes { animation: look 4s ease-in-out 1; }
+.mascot-eyes { animation: look 4s ease-in-out 1; }
 @keyframes look { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
 
 .legal ul { padding-left: var(--space-5); }

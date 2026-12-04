@@ -40,7 +40,7 @@ export function Home({ flow, onCheckIn, onFlowClose, onEditingChange, onToast }:
         <h1 className="t-large-title">Popcorn gefunden?</h1>
         <PopButton disabled={wait > 0} busy={inline} onPop={() => onCheckIn('button')} hint={wait > 0 ? `Nächster Plopp in ${formatCountdown(wait)}` : undefined} />
         {!inline && (
-          <button className="btn btn-quiet" onClick={() => onCheckIn('late')}>
+          <button className="btn btn-quiet" data-tour="late" onClick={() => onCheckIn('late')}>
             <Icon name="clock" size={20} /> Hatte vorhin Popcorn
           </button>
         )}

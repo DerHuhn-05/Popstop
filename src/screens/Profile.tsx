@@ -5,6 +5,7 @@ import {
 } from '../data/store';
 import { ratingCounts, statsOf } from '../domain/stats';
 import { PostCard } from './PostCard';
+import { startTour } from '../lib/tour';
 import { enablePush, pushState, type PushState } from '../lib/push';
 import { deleteMyData, deleteMyFiles, saveNotificationPrefs, savePushSubscription, signOut } from '../lib/auth';
 import { Avatar, Empty, Header, Sheet, Toggle } from '../components/ui';
@@ -164,7 +165,7 @@ function SettingsScreen({ onBack }: { onBack: () => void }) {
         {panel === 'edit' && <EditProfile onDone={() => setPanel(null)} />}
         {panel === 'privacy' && <WhoSeesWhat />}
         {panel === 'location' && <LocationHelp />}
-        {panel === 'help' && <Help />}
+        {panel === 'help' && <Help onClose={() => setPanel(null)} />}
         {panel === 'perm-notif' && <NotifHelp />}
         {panel === 'blocked' && (
           <div className="stack-3">
@@ -292,10 +293,18 @@ function LocationHelp() {
   );
 }
 
-function Help() {
+function Help({ onClose }: { onClose: () => void }) {
   return (
     <div className="stack-6">
       <h2 className="t-title-2">Hilfe und Kontakt</h2>
+      <details className="card">
+        <summary className="t-headline">Tour mit Popi</summary>
+        <p className="t-body">Popi zeigt dir die App Schritt für Schritt.</p>
+        <button className="btn btn-primary btn-sm" onClick={() => {
+            onClose();
+            startTour();
+          }}>Tour starten</button>
+      </details>
       <details className="card">
         <summary className="t-headline">Wie ploppe ich?</summary>
         <p className="t-body">Halt das Maiskorn auf der Startseite gedrückt, bis es ploppt (gut eine Sekunde). Danach kannst du direkt Foto, Note und mehr eintragen. Zwischen zwei Plopps liegen 20 Minuten.</p>
@@ -361,7 +370,7 @@ export function ProfileScreen() {
       <Header
         title="Profil"
         right={
-          <button className="icon-btn icon-btn-ring" onClick={() => setView('settings')} aria-label="Einstellungen">
+          <button className="icon-btn icon-btn-ring" data-tour="settings" onClick={() => setView('settings')} aria-label="Einstellungen">
             <Icon name="gear" size={22} />
           </button>
         }

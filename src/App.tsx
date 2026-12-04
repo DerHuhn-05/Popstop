@@ -18,6 +18,8 @@ import { SignupWizard } from './screens/signup/SignupWizard';
 import { signOut } from './lib/auth';
 import { Mark } from './components/Icon';
 import { PushAsk, shouldAskPush } from './components/PushAsk';
+import { Tour } from './components/Tour';
+import { startTour, tourFor, tourSeen } from './lib/tour';
 
 type Tab = 'start' | 'collection' | 'friends' | 'badges' | 'profile';
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -88,6 +90,15 @@ export function App() {
     };
   }, [cloud, account?.id]);
 
+  // Beim ersten Mal (nach der Einführung) startet Popi die Tour. Wer sie überspringt, sieht sie nicht wieder von selbst.
+  useEffect(() => {
+    if (!account || !onboarded) return;
+    tourFor(account.id);
+    if (tourSeen(account.id)) return;
+    const t = setTimeout(() => startTour(), 900);
+    return () => clearTimeout(t);
+  }, [account?.id, onboarded]);
+
   // Nach dem ersten Plopp einmal nach Mitteilungen fragen (nur wenn der Browser es kann und der Server dafür eingerichtet ist).
   useEffect(() => {
     if (cloud && account && onboarded && !flow && shouldAskPush(sessionCount)) {
@@ -139,7 +150,7 @@ export function App() {
       </div>
       <nav className="tabbar" aria-label="Hauptnavigation">
         {TABS.map((t) => (
-          <button key={t.id} className={`tab${tab === t.id ? ' is-active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} onClick={() => switchTab(t.id)}>
+          <button key={t.id} data-tour={`tab-${t.id}`} className={`tab${tab === t.id ? ' is-active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} onClick={() => switchTab(t.id)}>
             <span className="tab-icon">
               <Icon name={t.icon} size={22} selected={tab === t.id} />
               {t.id === 'friends' && openAsks > 0 && <span className="tab-badge" aria-hidden="true">{openAsks}</span>}
@@ -161,6 +172,7 @@ export function App() {
         />
       )}
       {flow && flow !== 'button' && <CheckInFlow mode={flow} onClose={() => setFlow(null)} onEditingChange={setEditing} onToast={setToast} />}
+      {!flow && <Tour onGoTab={switchTab} />}
       {pushAsk && <PushAsk onClose={() => setPushAsk(false)} />}
       {toast && <Toast onDone={closeToast}>{toast}</Toast>}
     </div>

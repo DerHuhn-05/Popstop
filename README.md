@@ -160,3 +160,7 @@ Ohne die Variablen läuft die App wie bisher als lokale Vorschau.
 - **Wegwerf-Adressen:** Liste in `src/domain/disposable.ts` (Hinweis im Formular) und in `supabase/functions/popstop-signup/index.ts` (wird wirklich durchgesetzt). Die Funktion danach neu deployen.
 - **Kleine Hürden:** verstecktes Feld (Honeypot), Mindestzeit von 2,5 s im Formular, 5 Konten je Aufrufer und Stunde, Suche nach Benutzernamen erst ab 3 Zeichen.
 - **Aufräumen (0011):** `popstop.cleanup_orphans()` löscht Popstop-Konten ohne Profil, die älter als 2 Tage sind. Läuft täglich per pg_cron, sofern die Erweiterung aktiv ist, sonst von Hand: `select popstop.cleanup_orphans();`.
+
+## Tour mit Popi
+
+Beim ersten Start nach der Einführung führt **Popi**, das Popcorn-Maskottchen (dasselbe Wesen wie bei leeren Listen), in 12 Schritten durch die App: Ploppen, Formular, Nachtragen, Standort-Datenschutz, Sammlung, Statistik, Freunde, Liken, Badges, Profil. Die Schritte stehen in `src/lib/tour.ts`, die Oberfläche in `src/components/Tour.tsx`. Die Tour lässt sich **einklappen** (kleines Popi-Symbol unten, Tipp öffnet sie wieder) und **überspringen** (immer sichtbar, auch eingeklappt). „Schon gesehen“ steht je Konto im Browser (`popstop:tour:<id>`). Neu starten: Profil → Einstellungen → Hilfe und Kontakt → Tour starten, oder in der leeren Freundesliste „Popi erklärt dir, wie Freunde funktionieren“.
