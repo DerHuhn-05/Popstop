@@ -4,7 +4,7 @@ import type { Place, Profile, Session, SessionDetails } from '../domain/types';
 import { Sheet } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { DetailsForm } from './DetailsForm';
-import { checkIn, sayNo, undoCheckIn, updateDetails, useStore, StorageFullError, type CheckInResult } from '../data/store';
+import { checkIn, previewCheckIn, sayNo, undoCheckIn, updateDetails, useStore, StorageFullError, type CheckInResult } from '../data/store';
 import { locate, LOCATE_ERRORS } from '../lib/location';
 import { canUndo, formatCountdown, RULES } from '../domain/rules';
 import { currencyOf } from '../domain/geo';
@@ -19,7 +19,7 @@ type Step =
   | { k: 'locating' }
   | { k: 'error'; msg: string }
   | { k: 'late' }
-  | { k: 'done'; result: Extract<CheckInResult, { ok: true }> };
+  | { k: 'done'; result: Extract<CheckInResult, { ok: true }>; committed: boolean };
 
 const DEMO_PLACES: Place[] = [
   { countryCode: 'DE', country: 'Deutschland', region: 'Berlin', city: 'Berlin', lat: 52.524, lon: 13.411 },
@@ -60,10 +60,17 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
     if (step.k === 'done') visit('form');
   }, [step.k, onEditingChange]);
 
-  const finish = (r: CheckInResult) => {
+  const cancelled = useRef(false); // abgebrochen, bevor der Ort da war
+  const committedId = useRef<string | null>(null); // Plopp ist gespeichert (nach „Fertig“ oder beim Nachtragen)
+  const initialDetails = useRef('');
+
+  const finish = (r: CheckInResult, committed = true) => {
+    if (cancelled.current) return;
     if (r.ok) {
-      setStep({ k: 'done', result: r });
+      setStep({ k: 'done', result: r, committed });
+      if (committed) committedId.current = r.session.id;
       setDetails(r.session.details);
+      initialDetails.current = JSON.stringify(r.session.details);
     } else if (r.reason === 'cooldown') {
       setStep({ k: 'error', msg: `Nächster Plopp in ${formatCountdown(r.waitMs ?? 0)}.` });
     } else {
@@ -74,8 +81,10 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
   const run = async () => {
     setStep({ k: 'locating' });
     const res = await locate();
+    if (cancelled.current) return;
     if (!res.ok) return setStep({ k: 'error', msg: LOCATE_ERRORS[res.reason] });
-    finish(checkIn({ place: res.place, accuracy: res.accuracy }));
+    // Noch nichts speichern: der Plopp zählt erst mit „Fertig“ (dann startet auch die Sperre für den nächsten).
+    finish(previewCheckIn({ place: res.place, accuracy: res.accuracy }), false);
   };
 
   const started = useRef(false);
@@ -87,6 +96,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
   }, []);
 
   const close = () => {
+    cancelled.current = true;
     onEditingChange(false);
     onClose();
   };
@@ -94,7 +104,16 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
   const save = () => {
     if (step.k === 'done' && details) {
       try {
-        const b = updateDetails(step.result.session.id, details);
+        let id = committedId.current;
+        if (!id) {
+          const r = checkIn({ place: step.result.session.place, accuracy: step.result.session.accuracy, at: step.result.session.at });
+          if (!r.ok) {
+            onToast(r.reason === 'cooldown' ? `Nächster Plopp in ${formatCountdown(r.waitMs ?? 0)}.` : 'Das hat nicht geklappt.');
+            return close();
+          }
+          id = committedId.current = r.session.id;
+        }
+        const b = updateDetails(id, details);
         if (b.length) onToast(`Badge erreicht: ${b.map((x) => x.name).join(', ')}`);
         else onToast('Geploppt');
       } catch (e) {
@@ -102,6 +121,13 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
         return;
       }
     }
+    close();
+  };
+
+  /** Verwerfen: Bei einem noch nicht gespeicherten Plopp passiert nichts, es gibt auch keine Sperre. */
+  const discard = () => {
+    const edited = details && JSON.stringify(details) !== initialDetails.current;
+    if (edited && !confirm('Plopp verwerfen? Deine Angaben gehen verloren.')) return;
     close();
   };
 
@@ -140,6 +166,9 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
           </div>
           <h2 className="t-title-2">Wo bist du gerade?</h2>
           <p className="t-subhead muted">Wir lösen deinen Standort in Stadt, Region und Land auf. Die genaue Position speichern wir nicht.</p>
+          <button className="btn btn-secondary" onClick={close}>
+            Abbrechen
+          </button>
         </div>
       )}
 
@@ -151,7 +180,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
             <button className="btn btn-primary" onClick={run}>
               Noch mal versuchen
             </button>
-            {demo && <DemoPlacePicker onPick={(p) => finish(checkIn({ place: p, accuracy: 15 }))} />}
+            {demo && <DemoPlacePicker onPick={(p) => finish(previewCheckIn({ place: p, accuracy: 15 }), false)} />}
             {inline && (
               <button className="btn btn-quiet" onClick={close}>
                 Abbrechen
@@ -171,6 +200,8 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
           setDetails={setDetails}
           friends={friends}
           badges={step.result.badges}
+          committed={step.committed}
+          onDiscard={discard}
           onUndo={() => {
             if (undoCheckIn(step.result.session.id)) {
               onToast('Plopp zurückgenommen');
@@ -196,18 +227,20 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
   );
 }
 
-function DoneStep({ result, now, details, setDetails, friends, badges, onUndo, onSave }: {
+function DoneStep({ result, now, details, setDetails, friends, badges, committed, onDiscard, onUndo, onSave }: {
   result: Extract<CheckInResult, { ok: true }>;
   now: number;
   details: SessionDetails;
   setDetails: (d: SessionDetails) => void;
   friends: Profile[];
   badges: BadgeDef[];
+  committed: boolean;
+  onDiscard: () => void;
   onUndo: () => void;
   onSave: () => void;
 }) {
   const s = result.session;
-  const undoable = canUndo(s, now);
+  const undoable = committed && canUndo(s, now);
   const undoLeft = s.createdAt + RULES.undoMin * 60_000 - now;
   return (
     <div className="stack-6">
@@ -242,6 +275,11 @@ function DoneStep({ result, now, details, setDetails, friends, badges, onUndo, o
         {undoable && (
           <button className="btn btn-quiet" onClick={onUndo}>
             Fehlklick? Zurücknehmen ({formatCountdown(undoLeft)})
+          </button>
+        )}
+        {!committed && (
+          <button className="btn btn-quiet" onClick={onDiscard}>
+            Abbrechen, nichts speichern
           </button>
         )}
       </div>

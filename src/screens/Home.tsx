@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useStore } from '../data/store';
 import { cooldownLeft, formatCountdown } from '../domain/rules';
 import { statsOf } from '../domain/stats';
@@ -26,6 +26,12 @@ export function Home({ flow, onCheckIn, onFlowClose, onEditingChange, onToast }:
   }, []);
   const wait = cooldownLeft(sessions, now);
   const inline = flow === 'button';
+  // Ist das Formular zu, steht die Seite sonst mitten im Feed: zurück nach oben zum Knopf.
+  const wasInline = useRef(false);
+  useEffect(() => {
+    if (wasInline.current && !inline) window.scrollTo(0, 0);
+    wasInline.current = inline;
+  }, [inline]);
   const st = statsOf(sessions);
   const feed = useMemo(() => [...sessions, ...friendSessions].sort((a, b) => b.at - a.at).slice(0, 8), [sessions, friendSessions]);
 

@@ -264,7 +264,9 @@ export type CheckInResult =
   | { ok: true; session: Session; novelty: Novelty; badges: BadgeDef[] }
   | { ok: false; reason: 'cooldown' | 'late-window'; waitMs?: number };
 
-export function checkIn(input: { place: Place; accuracy?: number; late?: boolean; at?: number }): CheckInResult {
+type CheckInInput = { place: Place; accuracy?: number; late?: boolean; at?: number };
+
+function build(input: CheckInInput): { ok: true; session: Session } | { ok: false; reason: 'cooldown' | 'late-window'; waitMs?: number } {
   const now = Date.now();
   const late = !!input.late;
   const at = input.at ?? now;
@@ -274,16 +276,32 @@ export function checkIn(input: { place: Place; accuracy?: number; late?: boolean
     const wait = cooldownLeft(state.sessions, now);
     if (wait > 0) return { ok: false, reason: 'cooldown', waitMs: wait };
   }
-  const session: Session = {
-    id: state.cloud ? crypto.randomUUID() : uid(),
-    userId: state.account?.id ?? 'me',
-    at,
-    createdAt: now,
-    late,
-    place: input.place,
-    accuracy: late ? undefined : input.accuracy,
-    details: emptyDetails(),
+  return {
+    ok: true,
+    session: {
+      id: state.cloud ? crypto.randomUUID() : uid(),
+      userId: state.account?.id ?? 'me',
+      at,
+      createdAt: now,
+      late,
+      place: input.place,
+      accuracy: late ? undefined : input.accuracy,
+      details: emptyDetails(),
+    },
   };
+}
+
+/** Nur ansehen, was ein Plopp bringen würde (neu? Badges?), ohne etwas zu speichern. Die Sperre für den nächsten Plopp startet erst mit `checkIn`. */
+export function previewCheckIn(input: CheckInInput): CheckInResult {
+  const b = build(input);
+  if (!b.ok) return b;
+  return { ok: true, session: b.session, novelty: noveltyOf(state.sessions, b.session), badges: newlyEarned(state.sessions, [b.session, ...state.sessions]) };
+}
+
+export function checkIn(input: CheckInInput): CheckInResult {
+  const b = build(input);
+  if (!b.ok) return b;
+  const session = b.session;
   const before = state.sessions;
   const after = [session, ...before];
   set({ ...state, sessions: after, prompt: {} });

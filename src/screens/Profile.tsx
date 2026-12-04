@@ -308,11 +308,11 @@ function Help({ onClose }: { onClose: () => void }) {
       </details>
       <details className="card">
         <summary className="t-headline">Wie ploppe ich?</summary>
-        <p className="t-body">Halt das Maiskorn auf der Startseite gedrückt, bis es ploppt (gut eine Sekunde). Danach kannst du direkt Foto, Note und mehr eintragen. Zwischen zwei Plopps liegen 20 Minuten.</p>
+        <p className="t-body">Halt das Maiskorn auf der Startseite gedrückt, bis es ploppt (gut eine Sekunde). Danach kannst du direkt Foto, Note und mehr eintragen. Erst mit „Fertig“ zählt der Plopp, vorher kannst du abbrechen. Danach liegen 20 Minuten bis zum nächsten.</p>
       </details>
       <details className="card">
         <summary className="t-headline">Ich habe aus Versehen geploppt.</summary>
-        <p className="t-body">Du kannst einen Plopp 10 Minuten lang zurücknehmen. Danach löschst du ihn in der Sammlung unter Plopp-Momente.</p>
+        <p className="t-body">Vor „Fertig“ kannst du jederzeit abbrechen, dann wird nichts gespeichert. Danach löschst du ihn in der Sammlung unter Plopp-Momente.</p>
       </details>
       <details className="card">
         <summary className="t-headline">Ich hatte vorhin Popcorn, aber die App war zu.</summary>
