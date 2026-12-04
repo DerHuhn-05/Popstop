@@ -228,3 +228,23 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; }
 .legal-table { display: table; table-layout: fixed; word-break: break-word; }
 .inline-bar { position: sticky; top: var(--space-2); z-index: 4; height: 0; display: flex; justify-content: flex-end; }
 .inline-bar .icon-btn { margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-2)) 0 0; background: var(--surface); }
+
+/* ---------- Formular: Pflicht und Optional, Regler, Auswahlfelder ---------- */
+.req { display: inline-block; vertical-align: middle; margin-left: var(--space-2); padding: 2px 9px; border-radius: 999px; background: var(--ink); color: var(--surface); font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.sect { text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: var(--ink-muted); }
+.note-card.has-error { box-shadow: inset 0 0 0 2px var(--danger, #D1242F); }
+.slide { display: flex; flex-direction: column; gap: 4px; }
+.slide-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.slide-ends { display: flex; justify-content: space-between; }
+.slide input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; margin: 0; background: transparent; cursor: pointer; }
+.slide input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: var(--line); }
+.slide input[type=range]::-moz-range-track { height: 8px; border-radius: 999px; background: var(--line); }
+.slide input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%; border: 0; background: var(--ink); }
+.slide input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--ink); }
+.slide input[type=range].is-unset::-webkit-slider-thumb { background: var(--surface); box-shadow: inset 0 0 0 2px var(--line-strong); }
+.slide input[type=range].is-unset::-moz-range-thumb { background: var(--surface); box-shadow: inset 0 0 0 2px var(--line-strong); }
+.seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); padding: var(--space-1); border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.seg3 button { min-height: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; font-weight: 500; }
+.seg3 button.is-on { background: var(--butter); color: #17141C; font-weight: 700; }
+.faq .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.faq select.input { width: 100%; min-width: 0; }

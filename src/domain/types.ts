@@ -31,6 +31,8 @@ export type SessionDetails = {
   origin?: string;
   price?: { amount: number; currency: string };
   duds?: string;
+  sweetSalty?: number; // 1 = süß, 5 = salzig
+  again?: 'ja' | 'vielleicht' | 'nein'; // würde ich noch mal essen
   occasion?: string;
   note?: string;
   friends: string[]; // usernames

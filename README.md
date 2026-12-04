@@ -170,3 +170,10 @@ Ohne die Variablen läuft die App wie bisher als lokale Vorschau.
 - „Schon gesehen“ gilt je Bereich und Konto: im Browser (`popstop:tour:<id>`) und bei echten Konten in den Konto-Metadaten (`popstop_tour`), damit nichts auf einem zweiten Gerät noch mal kommt.
 - Wer ploppt, hat die Start-Erklärung erledigt; das Formular wird beim ersten Mal erklärt.
 - Noch mal sehen: Profil → Einstellungen → Hilfe und Kontakt → „Erklärungen zurücksetzen“, oder in der leeren Freundesliste „Popi erklärt dir, wie Freunde funktionieren“.
+
+## Bewertung im Plopp-Formular
+
+- **Pflicht** (mit schwarzem „Pflicht“-Schild): **Foto** (entfällt, solange der Foto-Speicher voll ist) und **Gesamtnote** (1 bis 5). Tippt man „Fertig“ ohne sie, wird nichts gespeichert; die fehlenden Felder werden rot gemeldet und die Seite springt dorthin. Gilt nur für neue Plopps; das Nachtragen und das Bearbeiten alter Plopps verlangen nichts. Festgelegt in `missingRequired()` (`src/domain/options.ts`).
+- **Optional** (alles andere, in fünf Zeilen zum Aufklappen): Ort und Stimmung, Geschmack und Portion, Detailbewertung, Preis und Anlass, Wer war dabei und Notiz.
+- **Weniger Einzel-Elemente:** Statt Chip-Wänden und 25 Punkten gibt es Auswahlfelder (Ort, Geschmack, Portion, Herkunft, Blindgänger) und Regler von 1 bis 5 mit Beschriftung an beiden Enden (Detailbewertungen).
+- **Neu:** Regler „Süß oder salzig?“ (`sweetSalty`) und „Würdest du es noch mal essen?“ (`again`: Ja, Vielleicht, Nein). Beides liegt wie die übrigen Angaben im JSON `details`, es ist keine Migration nötig.

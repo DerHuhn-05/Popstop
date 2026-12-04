@@ -4,13 +4,14 @@ import type { Place, Profile, Session, SessionDetails } from '../domain/types';
 import { Sheet } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { DetailsForm } from './DetailsForm';
-import { checkIn, practiceResult, previewCheckIn, sayNo, undoCheckIn, updateDetails, useStore, StorageFullError, type CheckInResult } from '../data/store';
+import { checkIn, getState, practiceResult, previewCheckIn, sayNo, undoCheckIn, updateDetails, useStore, StorageFullError, type CheckInResult } from '../data/store';
 import { locate, LOCATE_ERRORS } from '../lib/location';
 import { canUndo, formatCountdown, RULES } from '../domain/rules';
 import { currencyOf } from '../domain/geo';
 import { cities } from '../domain/stats';
 import type { BadgeDef } from '../domain/badges';
 import { endPractice } from '../lib/tour';
+import { missingRequired } from '../domain/options';
 
 export type FlowMode = 'ask' | 'button' | 'late' | 'practice';
 
@@ -62,6 +63,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
   const cancelled = useRef(false); // abgebrochen, bevor der Ort da war
   const committedId = useRef<string | null>(null); // Plopp ist gespeichert (nach „Fertig“ oder beim Nachtragen)
   const initialDetails = useRef('');
+  const [tried, setTried] = useState(false); // „Fertig“ wurde versucht: fehlende Pflichtangaben zeigen
 
   const finish = (r: CheckInResult, committed = true) => {
     if (cancelled.current) return;
@@ -108,6 +110,17 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
       return close();
     }
     if (step.k === 'done' && details) {
+      // Neuer Plopp: Foto und Gesamtnote sind Pflicht (das Foto nur, solange noch Platz im Foto-Speicher ist).
+      if (!committedId.current) {
+        const st = getState();
+        const miss = missingRequired(details, !(st.cloud && st.photoSpace !== undefined && st.photoSpace <= 0));
+        if (miss.length) {
+          setTried(true);
+          requestAnimationFrame(() => document.querySelector('[data-missing]')?.scrollIntoView({ block: 'center' }));
+          onToast(miss.length === 2 ? 'Bitte füge ein Foto hinzu und vergib eine Gesamtnote.' : miss[0] === 'photo' ? 'Bitte füge ein Foto hinzu.' : 'Bitte vergib eine Gesamtnote.');
+          return;
+        }
+      }
       try {
         let id = committedId.current;
         if (!id) {
@@ -207,6 +220,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
           badges={step.result.badges}
           committed={step.committed}
           practice={mode === 'practice'}
+          tried={tried}
           onDiscard={discard}
           onUndo={() => {
             if (undoCheckIn(step.result.session.id)) {
@@ -238,7 +252,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
   );
 }
 
-function DoneStep({ result, now, details, setDetails, friends, badges, committed, practice, onDiscard, onUndo, onSave }: {
+function DoneStep({ result, now, details, setDetails, friends, badges, committed, practice, tried, onDiscard, onUndo, onSave }: {
   result: Extract<CheckInResult, { ok: true }>;
   now: number;
   details: SessionDetails;
@@ -247,6 +261,7 @@ function DoneStep({ result, now, details, setDetails, friends, badges, committed
   badges: BadgeDef[];
   committed: boolean;
   practice: boolean;
+  tried: boolean;
   onDiscard: () => void;
   onUndo: () => void;
   onSave: () => void;
@@ -285,7 +300,7 @@ function DoneStep({ result, now, details, setDetails, friends, badges, committed
           </ul>
         )}
       </div>
-      <DetailsForm value={details} onChange={setDetails} currency={currencyOf(s.place.countryCode)} friends={friends} />
+      <DetailsForm value={details} onChange={setDetails} currency={currencyOf(s.place.countryCode)} friends={friends} required={practice ? 'show' : committed ? undefined : 'enforce'} showErrors={tried} />
       <div className="sheet-actions">
         <button className="btn btn-primary btn-lg" data-tour="done" onClick={onSave}>
           Fertig

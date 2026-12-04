@@ -24,9 +24,9 @@ export const SECTIONS: Record<Section, TourStep[]> = {
   ],
   // Probe-Plopp: das echte Formular, aber nichts wird gespeichert und keine Pause startet.
   practice: [
-    { target: 'photo', mood: 'wave', text: 'Mach ein Foto von deinem Popcorn: mit der Kamera oder aus dem Album.' },
+    { target: 'photo', mood: 'wave', text: 'Foto und Gesamtnote sind Pflicht. Mach erst ein Foto: mit der Kamera oder aus dem Album.' },
     { target: 'rating', mood: 'idle', text: 'Bewerte es mit deiner Gesamtnote.' },
-    { target: 'faq', mood: 'happy', text: 'Es gibt noch mehr zu bewerten: Detailbewertung, wer dabei war, Notiz und mehr.' },
+    { target: 'faq', mood: 'happy', text: 'Alles hier ist freiwillig: Stimmung, Geschmack, Detailbewertung, Preis und mehr.' },
     { target: 'done', mood: 'happy', text: 'Tipp auf „Fertig“, dann ist dein Plopp gespeichert. Jetzt nur zur Übung: Es wird nichts gespeichert.' },
   ],
   collection: [

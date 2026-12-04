@@ -18,12 +18,29 @@ export const ORIGINS = ['Kino', 'Stand', 'Supermarkt fertig', 'Mikrowelle', 'sel
 export const DUDS = ['Keine', 'Wenige', 'Viele'] as const;
 
 export const DETAIL_RATINGS = [
-  { key: 'crisp', label: 'Knusprigkeit' },
-  { key: 'fresh', label: 'Frische' },
-  { key: 'taste', label: 'Würze/Süße' },
-  { key: 'butter', label: 'Butter/Fett' },
-  { key: 'value', label: 'Preis-Leistung' },
+  { key: 'crisp', label: 'Knusprigkeit', low: 'weich', high: 'knusprig' },
+  { key: 'fresh', label: 'Frische', low: 'alt', high: 'frisch' },
+  { key: 'taste', label: 'Würze', low: 'fad', high: 'würzig' },
+  { key: 'butter', label: 'Butter', low: 'trocken', high: 'buttrig' },
+  { key: 'value', label: 'Preis-Leistung', low: 'teuer', high: 'fair' },
+] as const;
+export const AGAIN = [
+  { v: 'ja', label: 'Ja' },
+  { v: 'vielleicht', label: 'Vielleicht' },
+  { v: 'nein', label: 'Nein' },
 ] as const;
 
 export const NOTE_MAX = 280;
 export const PHOTOS_MAX = 1;
+
+/**
+ * Pflichtangaben für einen neuen Plopp: Foto und Gesamtnote. Alles andere ist freiwillig.
+ * Ist der Foto-Speicher voll (`photoPossible` false), entfällt die Foto-Pflicht.
+ */
+export type Missing = 'photo' | 'rating';
+export function missingRequired(d: { photos: unknown[]; rating?: number }, photoPossible: boolean): Missing[] {
+  const m: Missing[] = [];
+  if (photoPossible && d.photos.length === 0) m.push('photo');
+  if (typeof d.rating !== 'number') m.push('rating');
+  return m;
+}
