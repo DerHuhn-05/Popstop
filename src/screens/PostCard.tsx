@@ -54,12 +54,12 @@ export function PostCard({ session: s, author, mine }: { session: Session; autho
         <div className="post-actions">
           <button className={`social-btn${liked ? ' is-on' : ''}`} aria-pressed={liked} onClick={() => toggleLike(s.id)}>
             <Icon name="like" size={22} selected={liked} />
-            <span className="t-counter">{likes.length || ''}</span>
+            {likes.length > 0 && <span className="t-counter">{likes.length}</span>}
             <span className="sr-only">Like</span>
           </button>
           <span className="social-btn" aria-label={`${comments} Kommentare`}>
             <Icon name="comment" size={22} />
-            <span className="t-counter">{comments || ''}</span>
+            {comments > 0 && <span className="t-counter">{comments}</span>}
           </span>
           {mine && (
             <button

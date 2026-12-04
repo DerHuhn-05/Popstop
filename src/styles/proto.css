@@ -206,3 +206,9 @@ body.tour-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .tour-hole, .mascot-eyes circle, .mascot-wave, .tour-dim, .tour-popi { animation: none; } }
 
 .post-delete { margin-left: auto; min-height: 44px; padding: 0 var(--space-2); }
+
+/* Like und Kommentar: linksbündig, jede Taste ist so breit wie Symbol plus Zahl, die zweite rückt entsprechend nach */
+.social, .post-actions { justify-content: flex-start; gap: var(--space-2); }
+.social-btn { min-width: 0; width: auto; flex: none; gap: 6px; padding: 0 var(--space-2); }
+.social-btn:first-child { padding-left: 0; }
+.social-btn .t-counter { font-size: 20px; font-variant-numeric: tabular-nums; }
