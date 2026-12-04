@@ -26,4 +26,4 @@ export const DETAIL_RATINGS = [
 ] as const;
 
 export const NOTE_MAX = 280;
-export const PHOTOS_MAX = 3;
+export const PHOTOS_MAX = 1;

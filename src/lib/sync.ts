@@ -144,11 +144,11 @@ export function pushDetails(id: string, details: SessionDetails, removedPaths: s
   enqueue(async (c) => {
     const me = getState().account?.id;
     if (!me) return;
-    const photos: { id: string; path: string; alt?: string }[] = [];
+    const photos: { id: string; path: string }[] = [];
     const uploaded: Record<string, string> = {};
     for (const p of details.photos) {
       if (p.path) {
-        photos.push({ id: p.id, path: p.path, alt: p.alt });
+        photos.push({ id: p.id, path: p.path });
         continue;
       }
       if (!p.dataUrl) continue;
@@ -162,7 +162,7 @@ export function pushDetails(id: string, details: SessionDetails, removedPaths: s
       } catch (e) {
         console.error('[popstop sync] Vorschaubild', e); // ohne Vorschaubild zeigt die App das große Foto
       }
-      photos.push({ id: p.id, path, alt: p.alt });
+      photos.push({ id: p.id, path });
       uploaded[p.id] = path;
     }
     const { photos: _local, ...rest } = details;

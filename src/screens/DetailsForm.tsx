@@ -68,7 +68,7 @@ export function DetailsForm({
         <label className={`photo-tile${full ? ' is-disabled' : ''}`}>
           <Icon name="album" size={32} />
           <span>Foto aus Album</span>
-          <input type="file" accept="image/*" multiple hidden disabled={full} onChange={(e) => addPhotos(e.target.files)} />
+          <input type="file" accept="image/*" hidden disabled={full} onChange={(e) => addPhotos(e.target.files)} />
         </label>
       </div>
       {d.photos.length > 0 && (
@@ -76,12 +76,6 @@ export function DetailsForm({
           {d.photos.map((p) => (
             <figure key={p.id} className="photo">
               <PhotoImg photo={p} />
-              <input
-                className="input input-sm"
-                placeholder="Bildbeschreibung (optional)"
-                value={p.alt ?? ''}
-                onChange={(e) => up({ photos: d.photos.map((x) => (x.id === p.id ? { ...x, alt: e.target.value || undefined } : x)) })}
-              />
               <button type="button" className="btn btn-quiet btn-sm" onClick={() => up({ photos: d.photos.filter((x) => x.id !== p.id) })}>
                 Entfernen
               </button>
