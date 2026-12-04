@@ -1,6 +1,6 @@
 # Popstop
 
-Popcorn sammeln, überall auf der Welt. Beim Öffnen fragt Popstop: **„Isst du gerade Popcorn?“** Ein Ja bestimmt den Standort, löst ihn in Stadt, Region und Land auf und legt die Session in deiner Sammlung ab. Vibe, Ort-Art, Geschmack und Note sind freiwillig.
+Popcorn sammeln, überall auf der Welt. Auf der Startseite hält man das Maiskorn 1,25 Sekunden gedrückt, bis es zu Popcorn ploppt. Das bestimmt den Standort, löst ihn in Stadt, Region und Land auf und legt die Session in deiner Sammlung ab. Vibe, Ort-Art, Geschmack und Note sind freiwillig.
 
 - Anforderungen: [Popstop: Inhalte & Features](https://claude.ai/artifact/Jth5zosX2FNRNFKb7DqUcZ)
 - Branding und Design System: [Popstop – Branding](https://claude.ai/artifact/Gd7XWP8TssTi3wA4XFFHeQ)

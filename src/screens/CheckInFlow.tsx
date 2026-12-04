@@ -35,7 +35,8 @@ function headline(r: Extract<CheckInResult, { ok: true }>): string {
   return `Dein ${n.nthHere}. Popcorn in ${s.place.city}.`;
 }
 
-export function CheckInFlow({ mode, onClose, onEditingChange, onToast }: {
+export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }: {
+  inline?: boolean; // auf der Startseite statt des Feeds, nicht als Fenster
   mode: FlowMode;
   onClose: () => void;
   onEditingChange: (editing: boolean) => void;
@@ -104,8 +105,8 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast }: {
 
   const title = step.k === 'done' ? 'Geploppt' : step.k === 'late' ? 'Hatte vorhin Popcorn' : 'Popcorn ploppen';
 
-  return (
-    <Sheet open onClose={step.k === 'done' ? save : close} title={title} dismissable={step.k !== 'locating'}>
+  const body = (
+    <>
       {step.k === 'ask' && (
         <div className="ask">
           <div className="ask-art" aria-hidden="true">
@@ -149,6 +150,11 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast }: {
               Noch mal versuchen
             </button>
             {demo && <DemoPlacePicker onPick={(p) => finish(checkIn({ place: p, accuracy: 15 }))} />}
+            {inline && (
+              <button className="btn btn-quiet" onClick={close}>
+                Abbrechen
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -172,6 +178,18 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast }: {
           onSave={save}
         />
       )}
+    </>
+  );
+
+  if (inline)
+    return (
+      <section className="card inline-card" aria-label={title} ref={(el) => el?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })}>
+        {body}
+      </section>
+    );
+  return (
+    <Sheet open onClose={step.k === 'done' ? save : close} title={title} dismissable={step.k !== 'locating'}>
+      {body}
     </Sheet>
   );
 }

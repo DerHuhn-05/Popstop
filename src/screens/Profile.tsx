@@ -297,8 +297,8 @@ function Help() {
     <div className="stack-6">
       <h2 className="t-title-2">Hilfe und Kontakt</h2>
       <details className="card">
-        <summary className="t-headline">Warum fragt Popstop beim Öffnen nach Popcorn?</summary>
-        <p className="t-body">So ploppst du mit einem Tipp. Nach einem Plopp fragen wir 20 Minuten nicht, nach einem Nein 2 Stunden.</p>
+        <summary className="t-headline">Wie ploppe ich?</summary>
+        <p className="t-body">Halt das Maiskorn auf der Startseite gedrückt, bis es ploppt (gut eine Sekunde). Danach kannst du direkt Foto, Note und mehr eintragen. Zwischen zwei Plopps liegen 20 Minuten.</p>
       </details>
       <details className="card">
         <summary className="t-headline">Ich habe aus Versehen geploppt.</summary>

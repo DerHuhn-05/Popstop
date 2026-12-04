@@ -5,9 +5,16 @@ import { statsOf } from '../domain/stats';
 import { Icon } from '../components/Icon';
 import { Wordmark, Empty } from '../components/ui';
 import { PostCard } from './PostCard';
-import type { FlowMode } from './CheckInFlow';
+import { CheckInFlow, type FlowMode } from './CheckInFlow';
+import { PopButton } from '../components/PopButton';
 
-export function Home({ onCheckIn }: { onCheckIn: (m: FlowMode) => void; onOpenFeed?: () => void }) {
+export function Home({ flow, onCheckIn, onFlowClose, onEditingChange, onToast }: {
+  flow: FlowMode | null;
+  onCheckIn: (m: FlowMode) => void;
+  onFlowClose: () => void;
+  onEditingChange: (editing: boolean) => void;
+  onToast: (t: string) => void;
+}) {
   const sessions = useStore((s) => s.sessions);
   const account = useStore((s) => s.account);
   const friendSessions = useStore((s) => s.friendSessions);
@@ -18,39 +25,42 @@ export function Home({ onCheckIn }: { onCheckIn: (m: FlowMode) => void; onOpenFe
     return () => clearInterval(t);
   }, []);
   const wait = cooldownLeft(sessions, now);
+  const inline = flow === 'button';
   const st = statsOf(sessions);
   const feed = useMemo(() => [...sessions, ...friendSessions].sort((a, b) => b.at - a.at).slice(0, 8), [sessions, friendSessions]);
 
   return (
     <main className="screen">
-      <header className="home-head">
+      <header className="home-head home-rest">
         <Wordmark />
       </header>
 
       <section className="hero">
-        <p className="t-subhead muted">Hallo {account?.firstName || '@' + account?.username}</p>
+        <p className="t-subhead muted home-rest">Hallo {account?.firstName || '@' + account?.username}</p>
         <h1 className="t-large-title">Popcorn gefunden?</h1>
-        <button className="popcorn-btn" onClick={() => onCheckIn('button')} disabled={wait > 0}>
-          <Icon name="popcorn" size={28} />
-          <span>Popcorn ploppen</span>
-        </button>
-        {wait > 0 ? (
-          <p className="t-footnote muted" aria-live="polite">
-            Nächster Plopp in <span className="t-counter">{formatCountdown(wait)}</span>
-          </p>
-        ) : null}
-        <button className="btn btn-quiet" onClick={() => onCheckIn('late')}>
-          <Icon name="clock" size={20} /> Hatte vorhin Popcorn
-        </button>
+        <PopButton disabled={wait > 0} busy={inline} onPop={() => onCheckIn('button')} hint={wait > 0 ? `Nächster Plopp in ${formatCountdown(wait)}` : undefined} />
+        {!inline && (
+          <button className="btn btn-quiet" onClick={() => onCheckIn('late')}>
+            <Icon name="clock" size={20} /> Hatte vorhin Popcorn
+          </button>
+        )}
       </section>
 
-      <section className="stat-row" aria-label="Deine Sammlung">
+      {inline && (
+        <div className="inline-flow">
+          <CheckInFlow inline mode="button" onClose={onFlowClose} onEditingChange={onEditingChange} onToast={onToast} />
+        </div>
+      )}
+
+      {!inline && (
+      <>
+      <section className="stat-row home-rest" aria-label="Deine Sammlung">
         <Counter value={st.countries} label={st.countries === 1 ? 'Land' : 'Länder'} delay={0} />
         <Counter value={st.cities} label={st.cities === 1 ? 'Stadt' : 'Städte'} delay={0.15} />
         <Counter value={st.sessions} label="Plopp-Momente" delay={0.3} />
       </section>
 
-      <section className="stack-3">
+      <section className="stack-3 home-rest">
         <h2 className="t-title-2">Neu bei dir und deinen Freunden</h2>
         {feed.length === 0 ? (
           <Empty>Noch kein Popcorn in deiner Sammlung. Der erste Bissen zählt.</Empty>
@@ -58,6 +68,8 @@ export function Home({ onCheckIn }: { onCheckIn: (m: FlowMode) => void; onOpenFe
           feed.map((s) => <PostCard key={s.id} session={s} mine={s.userId === account?.id || sessions.includes(s)} author={friends.find((f) => f.id === s.userId)} />)
         )}
       </section>
+      </>
+      )}
     </main>
   );
 }

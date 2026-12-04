@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { getState, useStore } from './data/store';
-import { shouldAsk } from './domain/rules';
+import { useStore } from './data/store';
 import { Icon, type IconName } from './components/Icon';
 import { Toast } from './components/ui';
 import { Home } from './screens/Home';
@@ -55,21 +54,6 @@ export function App() {
   const setEditing = useCallback((v: boolean) => {
     editing.current = v;
   }, []);
-
-  // „Isst du gerade Popcorn?“ bei jedem Öffnen, solange keine Sperre läuft.
-  useEffect(() => {
-    if (!account || !onboarded) return;
-    const ask = () => {
-      const s = getState();
-      if (document.visibilityState === 'visible' && !flow && shouldAsk({ sessions: s.sessions, prompt: s.prompt, now: Date.now(), editing: editing.current })) {
-        setFlow('ask');
-      }
-    };
-    ask();
-    document.addEventListener('visibilitychange', ask);
-    return () => document.removeEventListener('visibilitychange', ask);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [account?.id, onboarded]);
 
   // Beim Start: gibt es eine gespeicherte Anmeldung? Und reagieren, wenn sie woanders endet.
   useEffect(() => {
@@ -145,9 +129,9 @@ export function App() {
   if (!onboarded) return <Onboarding />;
 
   return (
-    <div className="app">
+    <div className={`app${flow === 'button' ? ' is-flow' : ''}`}>
       <div className="content" key={tab}>
-        {tab === 'start' && <Home onCheckIn={setFlow} onOpenFeed={() => switchTab('friends')} />}
+        {tab === 'start' && <Home flow={flow} onCheckIn={setFlow} onFlowClose={() => setFlow(null)} onEditingChange={setEditing} onToast={setToast} />}
         {tab === 'collection' && <Collection />}
         {tab === 'friends' && <Feed />}
         {tab === 'badges' && <Badges />}
@@ -176,7 +160,7 @@ export function App() {
           }}
         />
       )}
-      {flow && <CheckInFlow mode={flow} onClose={() => setFlow(null)} onEditingChange={setEditing} onToast={setToast} />}
+      {flow && flow !== 'button' && <CheckInFlow mode={flow} onClose={() => setFlow(null)} onEditingChange={setEditing} onToast={setToast} />}
       {pushAsk && <PushAsk onClose={() => setPushAsk(false)} />}
       {toast && <Toast onDone={closeToast}>{toast}</Toast>}
     </div>
