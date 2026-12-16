@@ -15,7 +15,7 @@ const FAQ = { name: 'faq' } as Record<string, string>;
 
 /** Pflicht-Kennzeichnung neben einer Überschrift. */
 function Req({ show }: { show: boolean }) {
-  return show ? <span className="req">Pflicht</span> : null;
+  return show ? <span className="req" role="img" aria-label="Pflichtangabe" title="Pflichtangabe">!</span> : null;
 }
 
 /** Regler von 1 bis 5 mit Beschriftung an beiden Enden. Solange er nicht angefasst wurde, ist er grau („–“). */
@@ -27,9 +27,12 @@ function Slider5({ label, low, high, value, onChange }: { label: string; low: st
         {value === undefined ? (
           <span className="t-footnote muted">nicht bewertet</span>
         ) : (
-          <button type="button" className="link muted" onClick={() => onChange(undefined)} aria-label={`${label} zurücksetzen`}>
-            {value} von 5 · zurücksetzen
-          </button>
+          <span className="slide-val">
+            <span className="t-footnote muted">{value} von 5</span>
+            <button type="button" className="clear-btn" onClick={() => onChange(undefined)} aria-label={`${label} zurücksetzen`}>
+              <Icon name="close" size={16} />
+            </button>
+          </span>
         )}
       </div>
       <input
@@ -63,14 +66,21 @@ function Pick<T extends string>({ label, options, value, onChange }: { label: st
   );
 }
 
-function Acc({ title, val, children }: { title: string; val?: ReactNode; children: ReactNode }) {
+function Acc({ title, val, onReset, children }: { title: string; val?: ReactNode; onReset: () => void; children: ReactNode }) {
   return (
     <details className="acc" {...FAQ}>
       <summary>
         <span>{title}</span>
         <span className="val">{val}</span>
       </summary>
-      <div className="stack-6">{children}</div>
+      <div className="stack-6">
+        {children}
+        {val ? (
+          <button type="button" className="btn btn-secondary btn-sm acc-reset" onClick={onReset}>
+            <Icon name="close" size={16} /> Diesen Abschnitt zurücksetzen
+          </button>
+        ) : null}
+      </div>
     </details>
   );
 }
@@ -166,7 +176,7 @@ export function DetailsForm({
           </div>
         )}
         <div className="faq" data-tour="faq">
-          <Acc title="Ort und Stimmung" val={[d.placeType === 'Sonstiges' && d.placeOther ? d.placeOther : d.placeType, vibeVal].filter(Boolean).join(' · ') || undefined}>
+          <Acc title="Ort und Stimmung" onReset={() => up({ placeType: undefined, placeOther: undefined, vibes: [] })} val={[d.placeType === 'Sonstiges' && d.placeOther ? d.placeOther : d.placeType, vibeVal].filter(Boolean).join(' · ') || undefined}>
             <Pick label="Wo bist du?" options={PLACE_TYPES} value={d.placeType} onChange={(v) => up({ placeType: v })} />
             {d.placeType === 'Sonstiges' && (
               <input className="input input-accent" aria-label="Anderer Ort" placeholder="Wo bist du? Direkt eintippen" maxLength={60} value={d.placeOther ?? ''} onChange={(e) => up({ placeOther: e.target.value || undefined })} />
@@ -174,7 +184,7 @@ export function DetailsForm({
             <ChipGroup label="Stimmung" options={VIBES} value={d.vibes as (typeof VIBES)[number][]} onChange={(v) => up({ vibes: v })} max={MAX_VIBES} />
           </Acc>
 
-          <Acc title="Geschmack und Portion" val={[d.flavor === 'Sonstiges' && d.flavorOther ? d.flavorOther : d.flavor, d.size].filter(Boolean).join(' · ') || undefined}>
+          <Acc title="Geschmack und Portion" onReset={() => up({ flavor: undefined, flavorOther: undefined, size: undefined, sweetSalty: undefined, origin: undefined, duds: undefined })} val={[d.flavor === 'Sonstiges' && d.flavorOther ? d.flavorOther : d.flavor, d.size].filter(Boolean).join(' · ') || undefined}>
             <div className="field-row">
               <Pick label="Geschmack" options={FLAVORS} value={d.flavor} onChange={(v) => up({ flavor: v })} />
               <Pick label="Portion" options={SIZES} value={d.size} onChange={(v) => up({ size: v })} />
@@ -189,7 +199,7 @@ export function DetailsForm({
             </div>
           </Acc>
 
-          <Acc title="Detailbewertung" val={avg}>
+          <Acc title="Detailbewertung" onReset={() => up({ ratings: {}, again: undefined })} val={rated.length ? avg : d.again ? 'Angaben' : undefined}>
             {DETAIL_RATINGS.map((r) => (
               <Slider5 key={r.key} label={r.label} low={r.low} high={r.high} value={d.ratings?.[r.key]} onChange={(v) => up({ ratings: { ...d.ratings, [r.key]: v } })} />
             ))}
@@ -205,7 +215,7 @@ export function DetailsForm({
             </fieldset>
           </Acc>
 
-          <Acc title="Preis und Anlass" val={d.price ? `${priceText} ${d.price.currency}` : undefined}>
+          <Acc title="Preis und Anlass" onReset={() => { setPriceText(''); up({ price: undefined, occasion: undefined }); }} val={[d.price ? `${priceText} ${d.price.currency}` : '', d.occasion ?? ''].filter(Boolean).join(' · ') || undefined}>
             <label className="between price-row">
               <span className="t-subhead">Preis</span>
               <span className="price-input">
@@ -231,7 +241,7 @@ export function DetailsForm({
             </label>
           </Acc>
 
-          <Acc title="Wer war dabei, Notiz" val={[d.friends.length ? d.friends.map((f) => '@' + f).join(', ') : '', d.note ? 'Notiz' : ''].filter(Boolean).join(' · ') || undefined}>
+          <Acc title="Wer war dabei, Notiz" onReset={() => up({ friends: [], note: undefined })} val={[d.friends.length ? d.friends.map((f) => '@' + f).join(', ') : '', d.note ? 'Notiz' : ''].filter(Boolean).join(' · ') || undefined}>
             {friends.length === 0 ? (
               <p className="t-subhead muted">Noch keine Freunde zur Auswahl.</p>
             ) : (

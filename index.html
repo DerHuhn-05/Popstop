@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://photon.komoot.io https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#FFC83D" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Popstop" />
@@ -12,11 +14,20 @@
   <link rel="apple-touch-icon" href="./icons/app-icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" />
+  <style>
+    html, body { margin: 0; background: #FFFBF3; }
+    #splash { position: fixed; inset: 0; display: grid; place-items: center; background: #FFFBF3; }
+    #splash div { width: 144px; height: 144px; border-radius: 40px; background: #FFC83D; display: grid; place-items: center; animation: sp .5s cubic-bezier(.2,.8,.2,1) both; }
+    #splash img { width: 84px; height: 84px; }
+    @media (prefers-color-scheme: dark) { html, body, #splash { background: #17141C; } }
+    @keyframes sp { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+  </style>
   <title>Popstop</title>
 </head>
 <body>
-  <div id="root"></div>
+  <div id="root"><div id="splash" aria-busy="true" aria-label="Popstop lädt"><div><img src="./icons/popstop-mark.svg" alt="" /></div></div></div>
   <script type="module" src="/src/main.tsx"></script>
+  <!-- Schrift am Ende: der Ladebildschirm erscheint sofort, die Schrift blockiert ihn nicht -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" />
 </body>
 </html>

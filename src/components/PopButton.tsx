@@ -2,8 +2,9 @@
 // dann fliegt eins weg und das andere ploppt zu Popcorn. Loslassen vorher bricht ab. Geht auch mit der Tastatur (Leertaste oder Enter halten).
 import { useEffect, useRef, useState } from 'react';
 import { Mark } from './Icon';
+import { buzz } from '../lib/haptics';
 
-export const HOLD_MS = 900;
+export const HOLD_MS = 810;
 
 function Kernel() {
   return (
@@ -37,10 +38,10 @@ export function PopButton({ disabled, busy, onPop, hint }: { disabled?: boolean;
   const start = () => {
     if (disabled || busy || phase !== 'idle') return;
     setPhase('holding');
-    navigator.vibrate?.(10);
+    buzz(12);
     timer.current = window.setTimeout(() => {
       setPhase('popped');
-      navigator.vibrate?.([30, 40, 60]);
+      buzz([30, 40, 60]);
       onPop();
     }, HOLD_MS);
   };

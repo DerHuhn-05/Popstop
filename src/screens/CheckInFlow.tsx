@@ -150,7 +150,7 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
     close();
   };
 
-  const title = step.k === 'done' ? 'Geploppt' : step.k === 'late' ? 'Hatte vorhin Popcorn' : 'Popcorn ploppen';
+  const title = step.k === 'done' ? 'Geploppt' : step.k === 'late' ? 'Nachtragen' : 'Popcorn ploppen';
 
   const body = (
     <>
@@ -361,7 +361,7 @@ function LatePicker({ sessions, onPick }: { sessions: Session[]; onPick: (p: Pla
 
   return (
     <div className="stack-6">
-      <h2 className="t-title-2">Hatte vorhin Popcorn</h2>
+      <h2 className="t-title-2">Popcorn nachtragen</h2>
       <p className="t-subhead muted">
         Bis {RULES.lateMaxH} Stunden später. Ohne GPS, mit einem Ort aus deiner Sammlung. Neue Länder zählen dabei nicht für Badges.
       </p>

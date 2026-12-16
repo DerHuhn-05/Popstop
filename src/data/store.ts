@@ -39,7 +39,7 @@ export type State = {
   onboarded: boolean;
   sessions: Session[];
   prompt: { noUntil?: number };
-  settings: { theme: Theme; notifications: NotificationPrefs };
+  settings: { theme: Theme; notifications: NotificationPrefs; haptics?: boolean };
   friends: Profile[];
   friendSessions: Session[];
   likes: Record<string, string[]>; // sessionId -> userIds
@@ -495,6 +495,10 @@ export function unblockUser(id: string) {
 
 export function setTheme(theme: Theme) {
   set({ ...state, settings: { ...state.settings, theme } });
+}
+
+export function setHaptics(on: boolean) {
+  set({ ...state, settings: { ...state.settings, haptics: on } });
 }
 
 export function setNotification(k: keyof NotificationPrefs, v: boolean) {

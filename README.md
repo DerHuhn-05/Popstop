@@ -177,3 +177,10 @@ Ohne die Variablen läuft die App wie bisher als lokale Vorschau.
 - **Optional** (alles andere, in fünf Zeilen zum Aufklappen): Ort und Stimmung, Geschmack und Portion, Detailbewertung, Preis und Anlass, Wer war dabei und Notiz.
 - **Weniger Einzel-Elemente:** Statt Chip-Wänden und 25 Punkten gibt es Auswahlfelder (Ort, Geschmack, Portion, Herkunft, Blindgänger) und Regler von 1 bis 5 mit Beschriftung an beiden Enden (Detailbewertungen).
 - **Neu:** Regler „Süß oder salzig?“ (`sweetSalty`) und „Würdest du es noch mal essen?“ (`again`: Ja, Vielleicht, Nein). Beides liegt wie die übrigen Angaben im JSON `details`, es ist keine Migration nötig.
+
+## Sicherheit (Stand der Prüfung)
+
+- Datenbank: Row Level Security auf allen Tabellen, `security definer`-Funktionen mit festem `search_path`, Funktionsrechte nur für Angemeldete, Foto-Speicher nur im eigenen Ordner, Längenlimits für Notiz, Kommentare und Fotos pro Plopp.
+- Browser: Inhaltsrichtlinie (CSP) per Meta-Tag in `index.html` (Skripte nur von der eigenen Seite, Verbindungen nur zu Supabase und dem Ortsdienst). Kommt eine neue externe Adresse dazu, muss sie dort eingetragen werden.
+- Abhängigkeiten: `npm audit --omit=dev` ohne Funde (maplibre-gl 5.24.2).
+- Offen: Gefällt-mir und Kommentare haben noch keine Ratenbegrenzung auf dem Server.

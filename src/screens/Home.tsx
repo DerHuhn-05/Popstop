@@ -54,8 +54,8 @@ export function Home({ flow, onCheckIn, onFlowClose, onEditingChange, onToast }:
             } else onCheckIn('button');
           }} hint={wait > 0 ? `Nächster Plopp in ${formatCountdown(wait)}` : undefined} />
         {!inline && (
-          <button className="btn btn-quiet" data-tour="late" onClick={() => onCheckIn('late')}>
-            <Icon name="clock" size={20} /> Hatte vorhin Popcorn
+          <button className="btn btn-secondary btn-lg late-btn" data-tour="late" onClick={() => onCheckIn('late')}>
+            <Icon name="clock" size={22} /> Nachtragen
           </button>
         )}
       </section>

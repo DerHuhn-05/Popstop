@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { useStore } from './data/store';
 import { Icon, type IconName } from './components/Icon';
 import { Toast } from './components/ui';
@@ -44,7 +43,7 @@ export function App() {
   const account = useStore((s) => s.account);
   const onboarded = useStore((s) => s.onboarded);
   const [resume, setResume] = useState<string | null>(null); // angemeldet, aber noch kein Popstop-Profil
-  const [restoring, setRestoring] = useState(AUTH_CONFIGURED); // gespeicherte Sitzung prüfen, bevor etwas erscheint
+  const [restoring, setRestoring] = useState(AUTH_CONFIGURED && !(account && onboarded)); // ohne lokalen Stand: Sitzung prüfen, bevor etwas erscheint; sonst sofort starten und im Hintergrund prüfen
   const [tab, setTab] = useState<Tab>('start');
   const [flow, setFlow] = useState<FlowMode | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -61,8 +60,8 @@ export function App() {
   useEffect(() => {
     if (!AUTH_CONFIGURED) return;
     let off = () => {};
-    // Hängt die Prüfung (z. B. kein Netz), geht es nach 5 Sekunden trotzdem weiter.
-    const giveUp = setTimeout(() => setRestoring(false), 5000);
+    // Hängt die Prüfung (z. B. kein Netz), geht es nach 2,5 Sekunden trotzdem weiter.
+    const giveUp = setTimeout(() => setRestoring(false), 2500);
     restoreSession()
       .then((r) => r.kind === 'needs_profile' && setResume(r.email))
       .catch((e) => console.error('[popstop] Sitzung', e))
@@ -120,15 +119,13 @@ export function App() {
 
   const closeToast = useCallback(() => setToast(null), []);
 
-  // Weicher Wechsel zwischen den Reitern: der Bildschirm blendet über, die Leiste bleibt stehen.
+  // Reiterwechsel wie bei iOS: Die Leiste bleibt fest im Vordergrund, nur der Inhalt gleitet kurz in Wechselrichtung ein.
+  const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
   const switchTab = (t: Tab) => {
     if (t === tab) return;
-    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const dir = TABS.findIndex((x) => x.id === t) > TABS.findIndex((x) => x.id === tab) ? 'fwd' : 'back';
-    document.documentElement.dataset.dir = dir;
-    if (doc.startViewTransition && !calm) doc.startViewTransition(() => flushSync(() => setTab(t)));
-    else setTab(t);
+    setDir(TABS.findIndex((x) => x.id === t) > TABS.findIndex((x) => x.id === tab) ? 'fwd' : 'back');
+    window.scrollTo(0, 0);
+    setTab(t);
   };
 
   if (restoring)
@@ -154,7 +151,7 @@ export function App() {
 
   return (
     <div className={`app${flow === 'button' || flow === 'practice' ? ' is-flow' : ''}`}>
-      <div className="content" key={tab}>
+      <div className="content" key={tab} data-dir={dir}>
         {tab === 'start' && <Home flow={flow} onCheckIn={setFlow} onFlowClose={() => setFlow(null)} onEditingChange={setEditing} onToast={setToast} />}
         {tab === 'collection' && <Collection />}
         {tab === 'friends' && <Feed />}

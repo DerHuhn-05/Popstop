@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  deleteAccount, exportData, getState, logout, setNotification, signOutCloud, setTheme, unblockUser, updateProfile, useStore,
+  deleteAccount, exportData, getState, logout, setNotification, setHaptics, signOutCloud, setTheme, unblockUser, updateProfile, useStore,
   type Theme,
 } from '../data/store';
 import { ratingCounts, statsOf } from '../domain/stats';
@@ -11,6 +11,7 @@ import { deleteMyData, deleteMyFiles, saveNotificationPrefs, savePushSubscriptio
 import { Avatar, Empty, Header, Sheet, Toggle } from '../components/ui';
 import { squareAvatar } from '../lib/image';
 import { Icon } from '../components/Icon';
+import { buzz } from '../lib/haptics';
 import { SlideOver } from '../components/SlideOver';
 import { locate, LOCATE_ERRORS } from '../lib/location';
 import { Legal, type LegalPage } from './Legal';
@@ -127,6 +128,13 @@ function SettingsScreen({ onBack }: { onBack: () => void }) {
               {l}
             </button>
           ))}
+        </div>
+      </section>
+
+      <section className="stack-3">
+        <h2 className="t-headline">Gefühl</h2>
+        <div className="list card">
+          <Toggle label="Vibration" hint="Beim Ploppen kurz spürbar. Geht nur auf Geräten, die es zulassen (nicht auf dem iPhone)." checked={settings.haptics !== false} onChange={(v) => { setHaptics(v); if (v) buzz(20); }} />
         </div>
       </section>
 
@@ -318,7 +326,7 @@ function Help({ onClose }: { onClose: () => void }) {
       </details>
       <details className="card">
         <summary className="t-headline">Ich hatte vorhin Popcorn, aber die App war zu.</summary>
-        <p className="t-body">Tipp auf „Hatte vorhin Popcorn“. Das geht bis 24 Stunden später mit einem Ort aus deiner Sammlung.</p>
+        <p className="t-body">Tipp auf „Nachtragen“. Das geht bis 24 Stunden später mit einem Ort aus deiner Sammlung.</p>
       </details>
     </div>
   );
