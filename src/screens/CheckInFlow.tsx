@@ -365,11 +365,11 @@ function LatePicker({ sessions, onPick }: { sessions: Session[]; onPick: (p: Pla
     let dataUrl: string | undefined;
     try { dataUrl = await shrinkImage(f); } catch { /* Foto nicht lesbar */ }
     if (dataUrl) setPhoto({ id: uid(), dataUrl });
-    if (!t) return setPhotoNote('Aus diesem Foto lässt sich keine Zeit lesen. Stell die Zeit bitte selbst ein.');
+    if (!t) return setPhotoNote('Bitte stell die Zeit selbst ein.');
     const n = Date.now();
-    if (t.at > n || n - t.at > RULES.lateMaxH * 3_600_000) return setPhotoNote(`Das Foto ist älter als ${RULES.lateMaxH} Stunden. Stell die Zeit bitte selbst ein.`);
+    if (t.at > n || n - t.at > RULES.lateMaxH * 3_600_000) return setPhotoNote(`Das Foto ist älter als ${RULES.lateMaxH} Stunden.`);
     setWhen(toLocalInput(t.at));
-    setPhotoNote(t.source === 'exif' ? 'Zeit aus dem Foto übernommen.' : 'Zeit aus der Datei übernommen. Bitte kurz prüfen.');
+    if (t.source === 'file') setPhotoNote('Bitte prüf kurz die Zeit.');
   };
 
   if (!places.length)
@@ -399,7 +399,7 @@ function LatePicker({ sessions, onPick }: { sessions: Session[]; onPick: (p: Pla
       <div className="field">
         <span className="t-headline">Foto zum Nachtragen (optional)</span>
         <label className="btn btn-secondary">
-          <Icon name="album" size={22} /> {photo ? 'Anderes Foto wählen' : 'Foto wählen und Zeit übernehmen'}
+          <Icon name="album" size={22} /> {photo ? 'Anderes Foto wählen' : 'Foto wählen'}
           <input type="file" accept="image/*" hidden onChange={(e) => { takePhoto(e.target.files?.[0]); e.target.value = ''; }} />
         </label>
         {photo && <img className="late-thumb" src={photo.dataUrl} alt="Gewähltes Foto" />}
