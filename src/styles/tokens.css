@@ -15,7 +15,7 @@
   --danger: #C8281C;
   --success: #167A4C;
   --focus-ring: #3D2BFF;
-  --font-display: "Bricolage Grotesque", -apple-system, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", -apple-system, system-ui, sans-serif;
   --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
   --font-numeric: -apple-system, "SF Pro Rounded", ui-rounded, system-ui, sans-serif;
   --space-1: 4px;

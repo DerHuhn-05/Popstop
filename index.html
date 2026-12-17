@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://photon.komoot.io https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://photon.komoot.io https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#FFC83D" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -12,8 +12,6 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icons/popstop-mark.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icons/app-icon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <style>
     html, body { margin: 0; background: #FFFBF3; }
     #splash { position: fixed; inset: 0; display: grid; place-items: center; background: #FFFBF3; }
@@ -27,7 +25,5 @@
 <body>
   <div id="root"><div id="splash" aria-busy="true" aria-label="Popstop lädt"><div><img src="./icons/popstop-mark.svg" alt="" /></div></div></div>
   <script type="module" src="/src/main.tsx"></script>
-  <!-- Schrift am Ende: der Ladebildschirm erscheint sofort, die Schrift blockiert ihn nicht -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" />
 </body>
 </html>

@@ -52,41 +52,64 @@ export function Legal({ page }: { page: LegalPage }) {
         </thead>
         <tbody>
           <tr>
-            <td>Standort (nur während der Nutzung)</td>
-            <td>Stadt, Region und Land bestimmen; Position wird danach verworfen</td>
-            <td>Nutzungsvertrag</td>
-            <td>gespeichert nur Land, Region, Stadt, Zeitpunkt, Genauigkeit, bis du sie löschst</td>
+            <td data-label="Daten">Konto: E-Mail-Adresse, Passwort (nur als Hash), Benutzername</td>
+            <td data-label="Wofür">Anmelden, Konto verwalten; die E-Mail-Adresse sieht kein anderer Nutzer</td>
+            <td data-label="Rechtsgrundlage">Nutzungsvertrag</td>
+            <td data-label="Wie lange">bis du das Konto löschst; nicht abgeschlossene Registrierungen werden nach 2 Tagen gelöscht</td>
           </tr>
           <tr>
-            <td>Foto (eines je Plopp-Moment)</td>
-            <td>Plopp-Momente zeigen, nur für Freunde</td>
-            <td>Nutzungsvertrag</td>
-            <td>bis du sie löschst; verkleinert, ohne Aufnahmeort</td>
+            <td data-label="Daten">Profil: Vorname, Nachname (optional), Stadt, Profilbild (optional)</td>
+            <td data-label="Wofür">Freunde finden und erkennen, nur für Nutzer mit Popstop-Profil bzw. Freunde sichtbar</td>
+            <td data-label="Rechtsgrundlage">Nutzungsvertrag</td>
+            <td data-label="Wie lange">bis du sie änderst oder das Konto löschst</td>
           </tr>
           <tr>
-            <td>Preise und Bewertungen</td>
-            <td>Statistik, nur für Freunde sichtbar</td>
-            <td>freiwillige Angabe, Nutzungsvertrag</td>
-            <td>bis du sie löschst</td>
+            <td data-label="Daten">Standort (nur während der Nutzung)</td>
+            <td data-label="Wofür">Stadt, Region und Land bestimmen; die genaue Position wird danach verworfen</td>
+            <td data-label="Rechtsgrundlage">Nutzungsvertrag</td>
+            <td data-label="Wie lange">gespeichert nur Land, Region, Stadt, Zeitpunkt, Genauigkeit, bis du sie löschst</td>
           </tr>
           <tr>
-            <td>Push-Mitteilungen</td>
-            <td>Anfragen, Freunde, Likes, Kommentare</td>
-            <td>Einwilligung, jederzeit widerrufbar</td>
-            <td>bis zum Widerruf</td>
+            <td data-label="Daten">Foto (eines je Plopp-Moment)</td>
+            <td data-label="Wofür">Plopp-Momente zeigen, nur für deine Freunde; wir lesen nur das Bild, das du auswählst, nicht deine Galerie</td>
+            <td data-label="Rechtsgrundlage">Nutzungsvertrag</td>
+            <td data-label="Wie lange">bis du es oder den Plopp-Moment löschst; verkleinert, ohne Aufnahmeort</td>
           </tr>
           <tr>
-            <td>Lokaler Speicher im Browser</td>
-            <td>Anmeldung, Einstellungen, Offline-Cache</td>
-            <td>unbedingt erforderlich (§ 25 Abs. 2 TDDDG)</td>
-            <td>bis zum Abmelden</td>
+            <td data-label="Daten">Bewertungen, Preis, Notiz und weitere Angaben zum Plopp</td>
+            <td data-label="Wofür">Statistik und Feed, nur für Freunde sichtbar</td>
+            <td data-label="Rechtsgrundlage">freiwillige Angabe, Nutzungsvertrag</td>
+            <td data-label="Wie lange">bis du sie löschst</td>
+          </tr>
+          <tr>
+            <td data-label="Daten">Freunde, Anfragen, Sperren, Likes, Kommentare, Meldungen</td>
+            <td data-label="Wofür">Soziale Funktionen; Kommentare und Likes sind für Freunde des Autors sichtbar; Meldungen sieht nur das Betreuerteam</td>
+            <td data-label="Rechtsgrundlage">Nutzungsvertrag, berechtigtes Interesse (Missbrauchsschutz)</td>
+            <td data-label="Wie lange">bis du sie löschst bzw. bis zur Kontolöschung</td>
+          </tr>
+          <tr>
+            <td data-label="Daten">Push-Mitteilungen (Abo-Adresse deines Geräts)</td>
+            <td data-label="Wofür">Freundschaftsanfrage, Freund hat Popcorn gegessen, Erinnerung nach über 10 Tagen</td>
+            <td data-label="Rechtsgrundlage">Einwilligung, jederzeit widerrufbar</td>
+            <td data-label="Wie lange">bis zum Widerruf oder zur Kontolöschung</td>
+          </tr>
+          <tr>
+            <td data-label="Daten">IP-Adresse bei der Registrierung</td>
+            <td data-label="Wofür">Schutz vor Missbrauch (höchstens 5 Registrierungen pro Stunde); nur im Arbeitsspeicher, nicht gespeichert</td>
+            <td data-label="Rechtsgrundlage">berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO)</td>
+            <td data-label="Wie lange">wenige Stunden, danach verworfen</td>
+          </tr>
+          <tr>
+            <td data-label="Daten">Lokaler Speicher im Browser (Anmeldung, Einstellungen, Tutorial-Stand, Foto-Zwischenspeicher)</td>
+            <td data-label="Wofür">Betrieb der App, Offline-Nutzung</td>
+            <td data-label="Rechtsgrundlage">unbedingt erforderlich (§ 25 Abs. 2 TDDDG)</td>
+            <td data-label="Wie lange">bis zum Abmelden bzw. bis du die Browserdaten löschst</td>
           </tr>
         </tbody>
       </table>
       <p className="t-body">
         Ortsauflösung: Die Position geht an Photon (komoot) und wird dort mit Ländergrenzen und Städten verglichen; dabei werden IP-Adresse und Position
-        übertragen. Weitere Empfänger: Supabase (Frankfurt), GitHub Pages, Push-Dienste von Apple,
-        Google und Mozilla. Kartendaten © OpenStreetMap-Mitwirkende.
+        übertragen. Weitere Empfänger: Supabase (Datenbank, Anmeldung und Foto-Speicher, Auftragsverarbeiter), GitHub Pages (Hosting; dort fallen übliche Server-Protokolle mit IP-Adresse an) und die Push-Dienste von Apple, Google und Mozilla (nur wenn du Mitteilungen erlaubst). Schriften und Kartengrenzen laden aus der App selbst, es gibt keine Werbung und kein Tracking. Ländergrenzen: Natural Earth; Ortsdaten © OpenStreetMap-Mitwirkende (über Photon).
       </p>
       <p className="t-body">
         Deine Rechte: Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit (in der App unter „Daten exportieren“).
