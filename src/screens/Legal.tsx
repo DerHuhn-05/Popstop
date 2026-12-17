@@ -8,7 +8,7 @@ export function Legal({ page }: { page: LegalPage }) {
     return (
       <article className="legal stack-3">
         <h2 className="t-title-2">Impressum</h2>
-        <p className="t-footnote muted">Angaben nach § 5 DDG</p>
+        <p className="t-footnote muted">Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG)</p>
         <p className="t-body">
           {LEGAL.operator}
           <br />
@@ -18,7 +18,12 @@ export function Legal({ page }: { page: LegalPage }) {
           <br />
           E-Mail: {LEGAL.email}
         </p>
-        <p className="t-body">Verantwortlich nach § 18 Abs. 2 MStV: {LEGAL.responsible}</p>
+        <p className="t-body">
+          <strong>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV:</strong>
+          <br />
+          {LEGAL.responsible}
+        </p>
+        <p className="t-footnote muted">Popstop ist ein privates, nicht kommerzielles Projekt für einen Freundeskreis. Ländergrenzen: Natural Earth; Ortsdaten © OpenStreetMap-Mitwirkende.</p>
         <p className="t-footnote muted">English: The German version of this page is legally binding.</p>
       </article>
     );
