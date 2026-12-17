@@ -44,3 +44,55 @@ export async function makeThumb(dataUrl: string, max = 720, quality = 0.7): Prom
   c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('thumb'))), 'image/jpeg', quality));
 }
+
+/** Aufnahmezeit eines gewählten Fotos: erst aus den Bilddaten (EXIF, nur JPEG), sonst Änderungsdatum der Datei. Nur im Browser gelesen, nichts davon wird gespeichert. */
+export async function photoTakenAt(file: File): Promise<{ at: number; source: 'exif' | 'file' } | undefined> {
+  try {
+    const buf = await file.slice(0, 131072).arrayBuffer();
+    const v = new DataView(buf);
+    if (v.getUint16(0) === 0xffd8) {
+      let p = 2;
+      while (p + 4 < v.byteLength) {
+        const marker = v.getUint16(p);
+        const len = v.getUint16(p + 2);
+        if (marker === 0xffe1 && v.getUint32(p + 4) === 0x45786966) {
+          const t = p + 10; // Start des TIFF-Teils
+          const le = v.getUint16(t) === 0x4949;
+          const u16 = (o: number) => v.getUint16(t + o, le);
+          const u32 = (o: number) => v.getUint32(t + o, le);
+          const find = (ifd: number, tag: number): number | undefined => {
+            const n = u16(ifd);
+            for (let i = 0; i < n; i++) {
+              const e = ifd + 2 + i * 12;
+              if (u16(e) === tag) return e;
+            }
+          };
+          const text = (e: number) => {
+            const cnt = u32(e + 4);
+            const off = cnt > 4 ? u32(e + 8) : e + 8;
+            let s = '';
+            for (let i = 0; i < cnt - 1; i++) s += String.fromCharCode(v.getUint8(t + off + i));
+            return s;
+          };
+          const ifd0 = u32(4);
+          const exifPtr = find(ifd0, 0x8769);
+          const sub = exifPtr !== undefined ? u32(exifPtr + 8) : undefined;
+          const e = (sub !== undefined ? find(sub, 0x9003) : undefined) ?? find(ifd0, 0x0132);
+          if (e !== undefined) {
+            const m = text(e).match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);
+            if (m) {
+              const at = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
+              if (Number.isFinite(at)) return { at, source: 'exif' };
+            }
+          }
+          break;
+        }
+        if ((marker & 0xff00) !== 0xff00) break;
+        p += 2 + len;
+      }
+    }
+  } catch {
+    /* kein lesbarer Zeitstempel */
+  }
+  return file.lastModified ? { at: file.lastModified, source: 'file' } : undefined;
+}

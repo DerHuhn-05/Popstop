@@ -345,3 +345,4 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; }
   .legal-table td:first-child { font-weight: 700; }
   .legal-table td:first-child::before { content: none; }
 }
+.late-thumb { width: 96px; height: 96px; object-fit: cover; border-radius: var(--radius-md); }

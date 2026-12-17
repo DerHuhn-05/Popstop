@@ -71,7 +71,7 @@ export function Legal({ page }: { page: LegalPage }) {
           </tr>
           <tr>
             <td data-label="Daten">Foto (eines je Plopp-Moment)</td>
-            <td data-label="Wofür">Plopp-Momente zeigen, nur für deine Freunde; wir lesen nur das Bild, das du auswählst, nicht deine Galerie</td>
+            <td data-label="Wofür">Plopp-Momente zeigen, nur für deine Freunde; wir lesen nur das Bild, das du auswählst, nicht deine Galerie; beim Nachtragen kann daraus die Aufnahmezeit übernommen werden (im Browser gelesen, nicht gespeichert)</td>
             <td data-label="Rechtsgrundlage">Nutzungsvertrag</td>
             <td data-label="Wie lange">bis du es oder den Plopp-Moment löschst; verkleinert, ohne Aufnahmeort</td>
           </tr>

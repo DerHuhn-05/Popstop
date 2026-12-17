@@ -1,6 +1,6 @@
 // „Isst du gerade Popcorn?“ → Ja: Standort → Stadt, Region, Land → Sammlung → freiwillig Vibe & Co.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Place, Profile, Session, SessionDetails } from '../domain/types';
+import type { Photo, Place, Profile, Session, SessionDetails } from '../domain/types';
 import { Sheet } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { DetailsForm } from './DetailsForm';
@@ -13,6 +13,8 @@ import type { BadgeDef } from '../domain/badges';
 import { endPractice } from '../lib/tour';
 import { missingRequired } from '../domain/options';
 import { askConfirm } from '../components/Confirm';
+import { photoTakenAt, shrinkImage } from '../lib/image';
+import { uid } from '../lib/format';
 
 export type FlowMode = 'ask' | 'button' | 'late' | 'practice';
 
@@ -209,7 +211,11 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
         </div>
       )}
 
-      {step.k === 'late' && <LatePicker sessions={sessions} onPick={(place, at) => finish(checkIn({ place, at, late: true }))} />}
+      {step.k === 'late' && <LatePicker sessions={sessions} onPick={(place, at, photo) => {
+        const r = checkIn({ place, at, late: true });
+        finish(r);
+        if (r.ok && photo) setDetails({ ...r.session.details, photos: [photo] });
+      }} />}
 
       {step.k === 'done' && details && (
         <DoneStep
@@ -342,7 +348,7 @@ function toLocalInput(ms: number) {
   return d.toISOString().slice(0, 16);
 }
 
-function LatePicker({ sessions, onPick }: { sessions: Session[]; onPick: (p: Place, at: number) => void }) {
+function LatePicker({ sessions, onPick }: { sessions: Session[]; onPick: (p: Place, at: number, photo?: Photo) => void }) {
   const places = useMemo(() => cities(sessions), [sessions]);
   const [key, setKey] = useState(places[0]?.key ?? '');
   const now = Date.now();
@@ -350,6 +356,21 @@ function LatePicker({ sessions, onPick }: { sessions: Session[]; onPick: (p: Pla
   const at = new Date(when).getTime();
   const valid = Number.isFinite(at) && at <= now && now - at <= RULES.lateMaxH * 3_600_000;
   const chosen = places.find((p) => p.key === key);
+  const [photo, setPhoto] = useState<Photo | undefined>();
+  const [photoNote, setPhotoNote] = useState('');
+  const takePhoto = async (f: File | undefined) => {
+    if (!f) return;
+    setPhotoNote('');
+    const t = await photoTakenAt(f);
+    let dataUrl: string | undefined;
+    try { dataUrl = await shrinkImage(f); } catch { /* Foto nicht lesbar */ }
+    if (dataUrl) setPhoto({ id: uid(), dataUrl });
+    if (!t) return setPhotoNote('Aus diesem Foto lässt sich keine Zeit lesen. Stell die Zeit bitte selbst ein.');
+    const n = Date.now();
+    if (t.at > n || n - t.at > RULES.lateMaxH * 3_600_000) return setPhotoNote(`Das Foto ist älter als ${RULES.lateMaxH} Stunden. Stell die Zeit bitte selbst ein.`);
+    setWhen(toLocalInput(t.at));
+    setPhotoNote(t.source === 'exif' ? 'Zeit aus dem Foto übernommen.' : 'Zeit aus der Datei übernommen. Bitte kurz prüfen.');
+  };
 
   if (!places.length)
     return (
@@ -375,6 +396,15 @@ function LatePicker({ sessions, onPick }: { sessions: Session[]; onPick: (p: Pla
           ))}
         </select>
       </label>
+      <div className="field">
+        <span className="t-headline">Foto zum Nachtragen (optional)</span>
+        <label className="btn btn-secondary">
+          <Icon name="album" size={22} /> {photo ? 'Anderes Foto wählen' : 'Foto wählen und Zeit übernehmen'}
+          <input type="file" accept="image/*" hidden onChange={(e) => { takePhoto(e.target.files?.[0]); e.target.value = ''; }} />
+        </label>
+        {photo && <img className="late-thumb" src={photo.dataUrl} alt="Gewähltes Foto" />}
+        {photoNote && <span className="t-footnote muted" role="status">{photoNote}</span>}
+      </div>
       <label className="field">
         <span className="t-headline">Wann?</span>
         <input
@@ -390,7 +420,7 @@ function LatePicker({ sessions, onPick }: { sessions: Session[]; onPick: (p: Pla
       <button
         className="btn btn-primary btn-lg"
         disabled={!valid || !chosen}
-        onClick={() => chosen && onPick({ countryCode: chosen.countryCode, country: chosen.country, region: chosen.region, city: chosen.city, lat: chosen.lat, lon: chosen.lon }, at)}
+        onClick={() => chosen && onPick({ countryCode: chosen.countryCode, country: chosen.country, region: chosen.region, city: chosen.city, lat: chosen.lat, lon: chosen.lon }, at, photo)}
       >
         Nachtragen
       </button>
