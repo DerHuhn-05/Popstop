@@ -40,6 +40,8 @@ const MESSAGES: Record<string, string> = {
   cooldown: 'Du hast gerade erst geploppt. Der nächste Plopp geht in 20 Minuten.',
   inaccurate: 'Der Standort ist zu ungenau.',
   late_window: 'Ein Nachtrag geht nur bis 24 Stunden danach.',
+  late_too_close: 'Um diese Zeit hast du schon geploppt. Ein Nachtrag braucht 20 Minuten Abstand.',
+  rate_limit: 'Langsam! Warte kurz, bevor du weiter kommentierst oder likest.',
   place_not_in_collection: 'Dieser Ort ist nicht in deiner Sammlung.',
   undo_window: 'Zurücknehmen geht nur in den ersten 10 Minuten.',
   user_not_found: 'Diesen Benutzernamen gibt es nicht.',

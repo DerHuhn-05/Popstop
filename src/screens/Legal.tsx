@@ -60,7 +60,7 @@ export function Legal({ page }: { page: LegalPage }) {
             <td data-label="Daten">Konto: E-Mail-Adresse, Passwort (nur als Hash), Benutzername</td>
             <td data-label="Wofür">Anmelden, Konto verwalten; die E-Mail-Adresse sieht kein anderer Nutzer</td>
             <td data-label="Rechtsgrundlage">Nutzungsvertrag</td>
-            <td data-label="Wie lange">bis du das Konto löschst; nicht abgeschlossene Registrierungen werden nach 2 Tagen gelöscht</td>
+            <td data-label="Wie lange">Popstop-Daten bis du das Konto löschst. Die Anmeldung (E-Mail, Passwort) ist mit einer anderen App des Betreibers geteilt und bleibt dabei bestehen; auf Anfrage per E-Mail löschen wir sie ganz. Nicht abgeschlossene Registrierungen werden nach 2 Tagen gelöscht</td>
           </tr>
           <tr>
             <td data-label="Daten">Profil: Vorname, Nachname (optional), Stadt, Profilbild (optional)</td>

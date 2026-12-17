@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Place, Profile, Session, SessionDetails } from '../domain/types';
 import { emptyDetails } from '../domain/types';
-import { cooldownLeft, noPauseUntil, canUndo, lateAllowed } from '../domain/rules';
+import { cooldownLeft, noPauseUntil, canUndo, lateAllowed, RULES } from '../domain/rules';
 import { newlyEarned, type BadgeDef } from '../domain/badges';
 import { noveltyOf, type Novelty } from '../domain/stats';
 import { uid } from '../lib/format';
@@ -262,16 +262,17 @@ export function exportData(): string {
 
 export type CheckInResult =
   | { ok: true; session: Session; novelty: Novelty; badges: BadgeDef[] }
-  | { ok: false; reason: 'cooldown' | 'late-window'; waitMs?: number };
+  | { ok: false; reason: 'cooldown' | 'late-window' | 'late-close'; waitMs?: number };
 
 type CheckInInput = { place: Place; accuracy?: number; late?: boolean; at?: number };
 
-function build(input: CheckInInput): { ok: true; session: Session } | { ok: false; reason: 'cooldown' | 'late-window'; waitMs?: number } {
+function build(input: CheckInInput): { ok: true; session: Session } | { ok: false; reason: 'cooldown' | 'late-window' | 'late-close'; waitMs?: number } {
   const now = Date.now();
   const late = !!input.late;
   const at = input.at ?? now;
   if (late) {
     if (!lateAllowed(at, now)) return { ok: false, reason: 'late-window' };
+    if (state.sessions.some((s) => Math.abs(s.at - at) < RULES.cooldownMin * 60_000)) return { ok: false, reason: 'late-close' };
   } else {
     const wait = cooldownLeft(state.sessions, now);
     if (wait > 0) return { ok: false, reason: 'cooldown', waitMs: wait };

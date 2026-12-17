@@ -77,6 +77,8 @@ export function CheckInFlow({ mode, onClose, onEditingChange, onToast, inline }:
       initialDetails.current = JSON.stringify(r.session.details);
     } else if (r.reason === 'cooldown') {
       setStep({ k: 'error', msg: `Nächster Plopp in ${formatCountdown(r.waitMs ?? 0)}.` });
+    } else if (r.reason === 'late-close') {
+      setStep({ k: 'error', msg: `Um diese Zeit hast du schon geploppt. Ein Nachtrag braucht ${RULES.cooldownMin} Minuten Abstand.` });
     } else {
       setStep({ k: 'error', msg: `Nachtragen geht nur bis ${RULES.lateMaxH} Stunden später.` });
     }

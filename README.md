@@ -117,7 +117,7 @@ Popstop legt alles ins eigene Schema `popstop` und ändert nichts in `public`, w
 
 **Einrichten**
 1. Vorher eine Sicherung ziehen (Dashboard → Database → Backups oder `pg_dump`).
-2. Im SQL Editor `0001_popstop_schema.sql`, `0002_popstop_places.sql` und `0003_popstop_map.sql` und `0004_popstop_social.sql`, `0005_popstop_signup.sql`, `0006_popstop_no_age.sql`, `0007_popstop_push.sql`, `0008_popstop_sync.sql`, `0009_popstop_social_cleanup.sql`, `0010_popstop_photo_space.sql` und `0011_popstop_orphans.sql` nacheinander ausführen, danach die Orte importieren (siehe oben). Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
+2. Im SQL Editor `0001_popstop_schema.sql`, `0002_popstop_places.sql` und `0003_popstop_map.sql` und `0004_popstop_social.sql`, `0005_popstop_signup.sql`, `0006_popstop_no_age.sql`, `0007_popstop_push.sql`, `0008_popstop_sync.sql`, `0009_popstop_social_cleanup.sql`, `0010_popstop_photo_space.sql`, `0011_popstop_orphans.sql` und `0012_popstop_hardening.sql` nacheinander ausführen, danach die Orte importieren (siehe oben). Beide lassen sich nicht aus Versehen auf Tresenschicht los: Teil 2 nutzt PostGIS dort, wo es schon liegt (z. B. `public`), und installiert es nur, falls es fehlt.
 3. Unter Project Settings → API → *Exposed schemas* `popstop` hinzufügen. Ohne das erreicht die App das Schema nicht.
 4. In der App `createClient(url, key, { db: { schema: 'popstop' } })` verwenden.
 
@@ -183,4 +183,5 @@ Ohne die Variablen läuft die App wie bisher als lokale Vorschau.
 - Datenbank: Row Level Security auf allen Tabellen, `security definer`-Funktionen mit festem `search_path`, Funktionsrechte nur für Angemeldete, Foto-Speicher nur im eigenen Ordner, Längenlimits für Notiz, Kommentare und Fotos pro Plopp.
 - Browser: Inhaltsrichtlinie (CSP) per Meta-Tag in `index.html` (Skripte nur von der eigenen Seite, Verbindungen nur zu Supabase und dem Ortsdienst). Kommt eine neue externe Adresse dazu, muss sie dort eingetragen werden.
 - Abhängigkeiten: `npm audit --omit=dev` ohne Funde (maplibre-gl 5.24.2).
-- Offen: Gefällt-mir und Kommentare haben noch keine Ratenbegrenzung auf dem Server.
+- Absicherung (0012): Details je Plopp höchstens 16 KB, höchstens 30 Kommentare und 150 Likes je Person in 10 Minuten, Nachträge brauchen 20 Minuten Abstand zu anderen Plopps, die alte Nachtrag-Funktion ist gesperrt, das Aufräumen löscht nur Konten, die sich nach der Registrierung nie wieder angemeldet haben.
+- Bekannte Grenzen: Der Ort wird auf dem Gerät aufgelöst, wer die API direkt anspricht, kann also einen falschen Ort angeben (betrifft nur die eigene Sammlung). Ohne E-Mail-Bestätigung kann jemand mit einer fremden E-Mail-Adresse ein Konto anlegen.
