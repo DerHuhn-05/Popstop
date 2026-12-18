@@ -78,18 +78,33 @@ function enqueue(job: (c: PopstopClient) => PromiseLike<unknown>) {
       report(e);
     } finally {
       pending--;
-      if (pending === 0) refresh();
+      if (pending === 0) refresh(true);
     }
   });
 }
 
 /** Feed und Freunde vom Server holen und den lokalen Stand angleichen. Wartet, solange noch Änderungen unterwegs sind. */
-export async function refresh(): Promise<void> {
+let lastRefresh = 0;
+let bundled = true; // sync_all (Migration 0014) vorhanden? Sonst vier einzelne Aufrufe.
+type Res = { data: unknown; error: { message?: string; code?: string } | null };
+
+/** Stand vom Server holen. `force`: auch wenn gerade erst geladen wurde (sonst höchstens alle 20 s). */
+export async function refresh(force = false): Promise<void> {
   const st = getState();
   if (!st.cloud || !st.account || pending > 0) return;
+  if (!force && Date.now() - lastRefresh < 20_000) return;
+  lastRefresh = Date.now();
   try {
     const c = await getClient();
-    const [feed, ov, soc, cap] = await Promise.all([c.rpc('feed'), c.rpc('friend_overview'), c.rpc('social'), c.rpc('photo_capacity')]);
+    let feed: Res, ov: Res, soc: Res, cap: Res;
+    const all = bundled ? await c.rpc('sync_all') : null;
+    if (all && !all.error) {
+      const d = all.data as { feed: unknown; overview: unknown; social: unknown; capacity: unknown };
+      [feed, ov, soc, cap] = [{ data: d.feed, error: null }, { data: d.overview, error: null }, { data: d.social, error: null }, { data: d.capacity, error: null }];
+    } else {
+      if (all?.error) bundled = false; // Funktion fehlt noch: ab jetzt einzeln
+      [feed, ov, soc, cap] = await Promise.all([c.rpc('feed'), c.rpc('friend_overview'), c.rpc('social'), c.rpc('photo_capacity')]);
+    }
     const space = (cap.data as { remaining_photos?: number } | null)?.remaining_photos;
     if (typeof space === 'number') setPhotoSpace(space); // fehlt die Funktion (Migration 0010), bleibt es ohne Warnung
     if (feed.error) throw feed.error;
@@ -183,31 +198,60 @@ const withThumbs = (paths: string[]) => paths.flatMap((p) => [p, thumbPath(p)]);
 
 const urls = new Map<string, { url: string; until: number }>();
 const URL_KEY = 'popstop:photo-urls';
+const URL_TTL = 2 * 86_400; // Sekunden: Adressen bleiben 2 Tage gleich, damit der Browser die Bilder aus dem Cache nimmt
+const URL_RENEW = 12 * 3_600_000; // erneuern, wenn weniger als 12 Std. übrig sind
 try {
-  // Adressen überleben ein Neuladen, solange sie gültig sind: so greift der Zwischenspeicher des Browsers und dieselben Bilder werden nicht noch mal geladen.
-  for (const [k, v] of Object.entries(JSON.parse(sessionStorage.getItem(URL_KEY) ?? '{}') as Record<string, { url: string; until: number }>)) if (v.until > Date.now()) urls.set(k, v);
+  sessionStorage.removeItem(URL_KEY); // älterer Speicherort
+  for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(URL_KEY) ?? '{}') as Record<string, { url: string; until: number }>)) if (v.until - URL_RENEW > Date.now()) urls.set(k, v);
 } catch {
   /* ohne Zwischenspeicher weiter */
 }
-
-/** Zeitlich begrenzte Adresse für ein gespeichertes Foto (eigene und die von Freunden). */
-export async function photoUrl(path: string): Promise<string | undefined> {
-  const hit = urls.get(path);
-  if (hit && hit.until > Date.now()) return hit.url;
-  try {
-    const c = await getClient();
-    const { data, error } = await c.storage.from(BUCKET).createSignedUrl(path, 3600);
-    if (error || !data) return undefined;
-    urls.set(path, { url: data.signedUrl, until: Date.now() + 50 * 60_000 });
+let saveTimer = 0;
+function saveUrls() {
+  clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => {
     try {
-      sessionStorage.setItem(URL_KEY, JSON.stringify(Object.fromEntries(urls)));
+      const entries = [...urls].filter(([, v]) => v.until - URL_RENEW > Date.now()).slice(-1500);
+      localStorage.setItem(URL_KEY, JSON.stringify(Object.fromEntries(entries)));
     } catch {
       /* voll: egal */
     }
-    return data.signedUrl;
+  }, 300);
+}
+
+// Alle Anfragen eines Moments in einem Aufruf bündeln (ein Feed mit 20 Fotos = 1 Anfrage statt 20).
+let queue: { path: string; done: (u: string | undefined) => void }[] = [];
+let flushTimer = 0;
+async function flush() {
+  const batch = queue;
+  queue = [];
+  const paths = [...new Set(batch.map((q) => q.path))];
+  const got = new Map<string, string>();
+  try {
+    const c = await getClient();
+    const { data } = await c.storage.from(BUCKET).createSignedUrls(paths, URL_TTL);
+    for (const d of data ?? []) {
+      if (d.signedUrl && d.path && !d.error) {
+        got.set(d.path, d.signedUrl);
+        urls.set(d.path, { url: d.signedUrl, until: Date.now() + URL_TTL * 1000 });
+      }
+    }
+    saveUrls();
   } catch {
-    return undefined;
+    /* unten: undefined */
   }
+  for (const q of batch) q.done(got.get(q.path));
+}
+
+/** Zeitlich begrenzte Adresse für ein gespeichertes Foto (eigene und die von Freunden). */
+export function photoUrl(path: string): Promise<string | undefined> {
+  const hit = urls.get(path);
+  if (hit && hit.until - URL_RENEW > Date.now()) return Promise.resolve(hit.url);
+  return new Promise((done) => {
+    queue.push({ path, done });
+    clearTimeout(flushTimer);
+    flushTimer = window.setTimeout(flush, 30);
+  });
 }
 
 export function pushUndo(id: string, paths: string[] = []) {

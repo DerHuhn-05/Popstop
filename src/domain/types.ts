@@ -57,6 +57,7 @@ export type Profile = {
   lastName: string;
   city: string;
   avatar?: string; // verkleinertes Profilbild (data URL)
+  avatarPath?: string; // Speicherort des Profilbilds, damit es nicht bei jedem Start neu geladen wird
   email?: string;
 };
 

@@ -1,6 +1,7 @@
 // Anmeldung, Registrierung und Profil gegen Supabase. Jede Funktion liefert { ok: true, … } oder
 // { ok: false, code, message } mit deutscher Meldung, wirft nie.
 import type { Profile } from '../domain/types';
+import { getState } from '../data/store';
 import { appUrl, getClient, type PopstopClient } from './supabase';
 
 export type AuthCode =
@@ -289,10 +290,17 @@ export function loadProfile(userId: string): Promise<Result<{ profile: Profile |
     if (!data) return { ok: true, profile: null };
     const profile = toProfile(data as ProfileRow);
     const path = (data as ProfileRow).avatar_path;
-    if (path) {
+    const cached = getState().account;
+    if (path && cached?.id === userId && cached.avatarPath === path && cached.avatar) {
+      profile.avatar = cached.avatar; // unverändert: nicht noch mal laden
+      profile.avatarPath = path;
+    } else if (path) {
       try {
         const file = await c.storage.from('popstop-avatars').download(path);
-        if (file.data) profile.avatar = await blobToDataUrl(file.data);
+        if (file.data) {
+          profile.avatar = await blobToDataUrl(file.data);
+          profile.avatarPath = path;
+        }
       } catch {
         /* ohne Bild weiter */
       }
