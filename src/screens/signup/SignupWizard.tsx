@@ -13,7 +13,7 @@ import { AUTH_CONFIGURED } from '../../lib/supabase';
 import { RESERVED_USERNAMES, USERNAME_MAX, normalizeUsername, passwordChecks, usernameError } from '../../domain/account';
 import { ACCESS_ORDER, FINISH_ORDER, PROFILE_ORDER, accessErrors, finishErrors, firstInvalid, profileErrors } from '../../domain/signup';
 import { Icon } from '../../components/Icon';
-import { startPow } from '../../lib/pow';
+import { startPow, powError } from '../../lib/pow';
 import { signupUrl } from '../../lib/auth';
 import { Sheet } from '../../components/ui';
 import { Legal, type LegalPage } from '../Legal';
@@ -198,7 +198,7 @@ export function SignupWizard({ onCancel, resume }: { onCancel: () => void; resum
         if (captcha === undefined) {
           setBusy(false);
           solve();
-          setServerError('Die Sicherheitsprüfung hat nicht geklappt. Versuch es noch mal.');
+          setServerError(`Die Sicherheitsprüfung hat nicht geklappt (${powError || 'unbekannt'}). Versuch es noch mal.`);
           return fail('email');
         }
         const r = await signUpInstant(draft.email, password, { captcha, hp, ms: Date.now() - openedAt.current });

@@ -21,7 +21,7 @@ const MESSAGES: Record<AuthCode, string> = {
   mail_failed: 'Die Bestätigungs-Mail konnte nicht verschickt werden. Der Mailversand (SMTP) in Supabase ist nicht richtig eingerichtet oder wird vom Anbieter abgelehnt.',
   signup_blocked: 'Das Konto konnte nicht angelegt werden: Beim Speichern des neuen Kontos schlägt in der Datenbank eine Regel fehl (vermutlich ein Trigger auf auth.users aus einer anderen App im selben Projekt). Das muss in Supabase behoben werden.',
   disposable: 'Wegwerf-Adressen sind nicht erlaubt. Nimm bitte deine normale E-Mail-Adresse.',
-  captcha: 'Die Sicherheitsprüfung hat nicht geklappt. Versuch es noch mal.',
+  captcha: 'Die Sicherheitsprüfung hat nicht geklappt (vom Server abgelehnt, evtl. abgelaufen). Versuch es noch mal.',
   invalid_username: 'Dieser Benutzername ist nicht erlaubt.',
   no_session: 'Du bist nicht angemeldet. Melde dich noch mal an.',
   network: 'Keine Verbindung zum Server. Prüf dein Netz und versuch es noch mal.',
