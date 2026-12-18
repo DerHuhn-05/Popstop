@@ -36,7 +36,7 @@ Es gibt genau drei Anlässe, jeder mit eigenem Schalter in den Einstellungen:
 
 1. **Neue Freundschaftsanfrage:** jemand will dich hinzufügen.
 2. **Freund isst Popcorn:** ein Freund hat geploppt.
-3. **Erinnerung:** du hast seit mehr als 10 Tagen nicht geploppt. Höchstens einmal in 14 Tagen, an einem zufällig verteilten Tag (fester Wurf je Nutzer und Tag, im Mittel nach etwa 4 Tagen), nie am selben Tag oder am Tag nach einer anderen Mitteilung.
+3. **Erinnerung:** du hast seit mehr als 10 Tagen nicht geploppt. Danach alle 10 Tage wieder, solange kein Plopp kommt, jedes Mal mit einem zufälligen Spruch (Liste in der Edge Function). Nie am selben Tag oder am Tag nach einer anderen Mitteilung (Migration 0013).
 
 Fertig: Regel in `src/domain/push.ts` und als SQL in `supabase/migrations/0007_popstop_push.sql`
 (`reminder_candidates`, `push_targets`, `log_push`, Tabellen `push_subscriptions` und `push_log`),

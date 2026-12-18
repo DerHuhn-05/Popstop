@@ -2,28 +2,19 @@
 //   friendRequest  jemand will dich als Freund hinzufügen
 //   friendPopcorn  ein Freund isst gerade Popcorn
 //   inactivity     du hast seit mehr als 10 Tagen nicht geploppt
-// Die Erinnerung (inactivity) kommt höchstens einmal in 14 Tagen, an einem zufällig verteilten Tag,
-// und nie am Tag nach einer anderen Mitteilung. Dieselbe Regel steht als SQL in Migration 0007.
+// Die Erinnerung (inactivity) kommt alle 10 Tage ohne Plopp (höchstens einmal in 10 Tagen), mit einem zufälligen Spruch,
+// und nie am Tag nach einer anderen Mitteilung. Dieselbe Regel steht als SQL in Migration 0013.
 
 export type PushKind = 'friendRequest' | 'friendPopcorn' | 'inactivity';
 export type PushEntry = { kind: PushKind; at: number };
 
 export const INACTIVE_DAYS = 10;
-export const REMINDER_GAP_DAYS = 14;
-/** Wahrscheinlichkeit pro berechtigtem Tag, damit die Erinnerung im Mittel nach etwa 4 Tagen kommt. */
-export const REMINDER_ONE_IN = 4;
+export const REMINDER_GAP_DAYS = 10;
 const DAY = 86_400_000;
 
 /** Kalendertag als fortlaufende Zahl (Zeitzone über Minuten-Versatz). */
 export function dayNumber(ms: number, tzOffsetMin = 0): number {
   return Math.floor((ms + tzOffsetMin * 60_000) / DAY);
-}
-
-/** Fester Zufall je Nutzer und Tag: dieselbe Antwort bei jedem Lauf, gleichmäßig verteilt. */
-export function dayRoll(userKey: string, day: number): number {
-  let h = 2166136261;
-  for (const c of `${userKey}|${day}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
-  return h % REMINDER_ONE_IN;
 }
 
 export type ReminderInput = {
@@ -45,5 +36,5 @@ export function reminderDue(i: ReminderInput): boolean {
   const today = dayNumber(i.now, tz);
   if (i.pushes.some((p) => dayNumber(p.at, tz) === today - 1)) return false; // nie am Tag nach einer Mitteilung
   if (i.pushes.some((p) => dayNumber(p.at, tz) === today)) return false; // höchstens eine Erinnerung pro Tag
-  return dayRoll(i.userKey, today) === 0;
+  return true;
 }

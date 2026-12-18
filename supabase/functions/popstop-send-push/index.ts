@@ -1,5 +1,5 @@
 // Popstop: Versand-Job für Mitteilungen (Supabase Edge Function, Deno).
-// Drei Anlässe: Freundschaftsanfrage, Freund isst Popcorn, Erinnerung nach mehr als 10 Tagen (Regeln: Migration 0007).
+// Drei Anlässe: Freundschaftsanfrage, Freund isst Popcorn, Erinnerung nach mehr als 10 Tagen (Regeln: Migration 0007, Abstand: 0013).
 //
 // Aufrufe (alle mit Kopfzeile  x-push-secret: <PUSH_SECRET>):
 //   • Database Webhook auf popstop.friendships (INSERT)  →  Anfrage an den Empfänger
@@ -16,6 +16,22 @@ webpush.setVapidDetails(Deno.env.get('POPSTOP_VAPID_SUBJECT') ?? 'mailto:kontakt
 
 // Schema „popstop“, nicht „public“ (Tresenschicht bleibt unberührt).
 const db = createClient(url, serviceKey, { db: { schema: 'popstop' }, auth: { persistSession: false } });
+
+/** Sprüche für die Erinnerung nach 10 Tagen ohne Plopp: [Titel, Text]. */
+const REMINDERS: [string, string][] = [
+  ['Popi vermisst dich', 'Zehn Tage ohne Plopp. Popi sitzt allein auf dem Sofa und starrt die leere Schüssel an.'],
+  ['Kernige Frage', 'Bist du noch da oder schon zu Mais zurückverwandelt?'],
+  ['Achtung, Entzug', 'Deine Sammlung hat seit 10 Tagen kein Popcorn mehr gesehen. Sie wird langsam knatschig.'],
+  ['Plopp-Alarm', 'Irgendwo da draußen wartet ein Eimer Popcorn nur auf dich.'],
+  ['Süß oder salzig?', 'Egal was, Hauptsache mal wieder. Dein Popcorn-Konto staubt ein.'],
+  ['Leise rieselt das Salz', 'Zehn Tage Funkstille. Zeit für einen Kinoabend, oder?'],
+  ['Popi hat nachgezählt', '0 Plopps in 10 Tagen. Das ist selbst für einen Blindgänger wenig.'],
+  ['Nicht vergessen', 'Popcorn ist kein Snack, Popcorn ist eine Lebenseinstellung.'],
+  ['Hallo, jemand zu Hause?', 'Deine Freunde ploppen fleißig. Nur so als Hinweis.'],
+  ['Mais-Meldung', 'Laut Popi ist heute ein ausgezeichneter Tag für Popcorn. Wie eigentlich jeder Tag.'],
+  ['Es knistert', 'Noch nicht vor Freude, aber das lässt sich mit einem Plopp ändern.'],
+  ['Kleiner Schubs', 'Ein Film, eine Schüssel, ein Plopp. Mehr braucht es nicht.'],
+];
 
 type Target = { user_id: string; endpoint: string; p256dh: string; auth: string };
 type Kind = 'friend_request' | 'friend_popcorn' | 'inactivity';
@@ -46,15 +62,18 @@ Deno.serve(async (req) => {
   if (req.headers.get('x-push-secret') !== secret) return new Response('unauthorized', { status: 401 });
   const body = await req.json().catch(() => ({}));
 
-  // Erinnerungen (täglich)
+  // Erinnerungen: Der Job läuft täglich, aber reminder_candidates liefert nur, wer seit über 10 Tagen nicht geploppt
+  // und seit 10 Tagen keine Erinnerung bekommen hat. Jeder bekommt einen zufälligen Spruch.
   if (body.kind === 'reminders') {
     const { data, error } = await db.rpc('reminder_candidates');
     if (error) return new Response(error.message, { status: 500 });
-    const n = await send('inactivity', (data ?? []) as Target[], {
-      title: 'Lange nichts geploppt',
-      body: 'Seit über 10 Tagen kein Popcorn in deiner Sammlung. Ein Plopp wartet.',
-      tag: 'popstop-reminder',
-    });
+    const byUser = new Map<string, Target[]>();
+    for (const t of (data ?? []) as Target[]) byUser.set(t.user_id, [...(byUser.get(t.user_id) ?? []), t]);
+    let n = 0;
+    for (const targets of byUser.values()) {
+      const [title, text] = REMINDERS[Math.floor(Math.random() * REMINDERS.length)];
+      n += await send('inactivity', targets, { title, body: text, tag: 'popstop-reminder' });
+    }
     return Response.json({ sent: n });
   }
 
